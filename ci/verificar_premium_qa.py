@@ -10,6 +10,7 @@ import urllib.request
 import uuid
 from verificar_cuidado_qa import verificar_cuidado
 from verificar_recordatorios_qa import verificar_recordatorios
+from verificar_pdf_qa import verificar_pdf
 
 
 def verificar_premium(sql, base_url, secreto_ci, mailpit_url, reiniciar_backend):
@@ -112,9 +113,10 @@ def verificar_premium(sql, base_url, secreto_ci, mailpit_url, reiniciar_backend)
             base_url = reiniciar_backend()
 
         recordatorios = verificar_recordatorios(sql, http, token, cuentas, reiniciar)
+        pdf = verificar_pdf(sql, http, token, cuentas, base_url)
         return {"casos": len(casos), "perfil_suscripcion_y_cupo_coherentes": True,
                 "aislamiento_entre_cuentas": True, "sin_cobros_reales": True,
-                "cuidado_compartido": cuidado, "recordatorios_recurrentes": recordatorios}
+                "cuidado_compartido": cuidado, "recordatorios_recurrentes": recordatorios, "exportacion_pdf": pdf}
     finally:
         for id_usuario in cuentas:
             sql(f"""DELETE FROM log_auditoria WHERE actor_id='{id_usuario}';

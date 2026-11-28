@@ -12,7 +12,7 @@ Módulo	Estado
 Cuidado compartido (CU4, CU25)	C01 a C13 implementadas y verificadas al 25/11/2026: persistencia, invitaciones, gestión de vínculos, permisos por operación, recordatorios del día y emails después del commit. Corrección de recordatorios: todos consultan cualquier fecha y confirman solo en el día correspondiente, sin límite por hora, con indicadores temporales. Suite CI: 727 pruebas aprobadas; Docker con Mailpit aprobado. Colección Postman manual preparada; pendiente C14: revisión de entrega, cierre de Postman y PR. Ver docs/cuidado_compartido.md y docs/cuidado_compartido_api.md.
 Pagos y suscripciones (CU26)	SuscripcionService vacío; Pago sin service ni controller
 Calendario (CU15)	No existe
-Exportación PDF (CU12)	No existe
+Exportación PDF (CU12)	Implementada en feature-exportacion-pdf: descarga gratuita del historial completo para propietario/Familia/Cuidador, sin foto ni datos del propietario. Ver docs/exportacion_pdf.md para contrato y pruebas.
 
 Pendientes transversales: notificaciones push (bloqueado por development build del front), adjuntos (bloqueado por decisión de almacenamiento). El endpoint de recordatorios del día quedó implementado en C11; la recurrencia y programación de avisos siguen pendientes.
 

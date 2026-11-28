@@ -11,5 +11,6 @@ public enum TipoAccionAuditoria {
     LOGOUT,
     SHARE,
     UNSHARE,
-    CONFIRM
+    CONFIRM,
+    EXPORT
 }
