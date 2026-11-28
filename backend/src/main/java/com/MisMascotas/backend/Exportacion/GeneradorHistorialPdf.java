@@ -46,6 +46,7 @@ public class GeneradorHistorialPdf {
         static final Texto FECHA_EVENTO = new Texto(11, NEGRO, true, 0);
         static final Texto TIPO = new Texto(8.5f, ACENTO, true, 0.8f);
         static final Texto ETIQUETA = new Texto(9, GRIS, false, 0);
+        static final Texto ETIQUETA_MASCOTA = new Texto(ETIQUETA.tamano(), ETIQUETA.color(), false, MARCA.espaciado());
         static final Texto VALOR = new Texto(10.5f, NEGRO, false, 0);
         static final Texto PIE = new Texto(8, GRIS, false, 0);
         static final float MARGEN = 48;
@@ -156,9 +157,9 @@ public class GeneradorHistorialPdf {
             this.documento = documento;
             this.fuente = fuente;
             this.datos = datos;
-            nombre = envolver("Mascota: " + datos.nombreMascota(), Estilos.MASCOTA, Estilos.ANCHO);
+            nombre = envolver(datos.nombreMascota(), Estilos.MASCOTA, Estilos.ANCHO);
             altoEncabezado = Estilos.MARGEN_SUPERIOR + Estilos.MARCA_A_TITULO + Estilos.TITULO_A_LINEA
-                    + Estilos.LINEA_A_NOMBRE + nombre.size() * Estilos.LINEA_NOMBRE
+                    + Estilos.LINEA_A_NOMBRE + (nombre.size() + 1) * Estilos.LINEA_NOMBRE
                     + Estilos.NOMBRE_A_META + Estilos.META_A_REGISTROS;
         }
 
@@ -173,6 +174,8 @@ public class GeneradorHistorialPdf {
             y -= Estilos.TITULO_A_LINEA;
             linea(y, Estilos.NEGRO, Estilos.GROSOR_CABECERA);
             y -= Estilos.LINEA_A_NOMBRE;
+            texto("MASCOTA", Estilos.MARGEN, y, Estilos.ETIQUETA_MASCOTA);
+            y -= Estilos.LINEA_NOMBRE;
             for (var parte : nombre) {
                 texto(parte, Estilos.MARGEN, y, Estilos.MASCOTA);
                 y -= Estilos.LINEA_NOMBRE;

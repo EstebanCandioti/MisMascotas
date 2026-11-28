@@ -97,7 +97,10 @@ class GeneradorHistorialPdfTests {
             var lector = new Posiciones();
             lector.getText(pdf);
             var caracteres = lector.caracteres.stream().filter(t -> Math.abs(t.getFontSizeInPt() - 17) < 0.01).toList();
-            assertThat(juntar(caracteres).replaceAll("\\s", "")).isEqualTo(("Mascota: " + nombre).replaceAll("\\s", ""));
+            assertThat(juntar(caracteres).replaceAll("\\s", "")).isEqualTo(nombre.replaceAll("\\s", ""));
+            var etiqueta = lector.caracteres.stream().filter(t -> Math.abs(t.getFontSize() - 9) < 0.01
+                    && t.getYDirAdj() < caracteres.getFirst().getYDirAdj()).toList();
+            assertThat(juntar(etiqueta)).isEqualTo("MASCOTA");
             assertThat(caracteres.stream().map(TextPosition::getYDirAdj).distinct().count()).isGreaterThanOrEqualTo(2);
             for (var t : caracteres) {
                 assertThat(t.getXDirAdj()).isGreaterThanOrEqualTo(0);
