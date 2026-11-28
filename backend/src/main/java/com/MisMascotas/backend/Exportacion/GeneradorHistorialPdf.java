@@ -34,8 +34,8 @@ public class GeneradorHistorialPdf {
 
     /** Paleta, tipografía y distancias en puntos PDF. No modifican los datos. */
     private static final class Estilos {
-        // Mismo --violet (#7955F8) que el tema del frontend web.
-        static final Color ACENTO = new Color(121, 85, 248);
+        // Violeta #3D2A9E aprobado para el historial clínico.
+        static final Color ACENTO = new Color(61, 42, 158);
         static final Color NEGRO = new Color(28, 28, 28);
         static final Color GRIS = new Color(102, 102, 102);
         static final Color SEPARADOR = new Color(187, 192, 194);

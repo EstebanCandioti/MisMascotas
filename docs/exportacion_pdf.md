@@ -8,7 +8,7 @@ Para el MVP, el PDF no lleva foto. Por decisión del usuario, tampoco incluye da
 
 ### Presentación visual
 
-El generador conserva Apache PDFBox 3.0.8 y la fuente ya embebida. No se agregaron dependencias, fuentes, imágenes ni archivos de recursos. La marca aparece en mayúsculas pequeñas y grises, seguida del título grande en violeta `#7955F8` y una línea negra gruesa. El acento coincide con `--violet` de `frontend/app/globals.css`, también presente en el front web activo. El nombre de la mascota ocupa el segundo nivel de jerarquía. Fecha de generación y cantidad de registros se presentan juntas en una línea gris.
+El generador conserva Apache PDFBox 3.0.8 y la fuente ya embebida. No se agregaron dependencias, fuentes, imágenes ni archivos de recursos. La marca aparece en mayúsculas pequeñas y grises, seguida del título grande en violeta `#3D2A9E`, elegido para este PDF, y una línea negra gruesa. La etiqueta «MASCOTA» aparece pequeña y gris, con espaciado entre letras; debajo, el nombre completo conserva su tamaño y negrita y ocupa el segundo nivel de jerarquía. Fecha de generación y cantidad de registros se presentan juntas en una línea gris.
 
 Cada registro tiene fecha destacada a la izquierda y tipo en mayúsculas a la derecha, con espaciado entre letras. Las etiquetas grises y los valores negros ocupan columnas alineadas. Título y tipos comparten el único color de acento; los textos también se distinguen por tamaño, peso y contenido al imprimir en blanco y negro.
 
@@ -122,6 +122,6 @@ Se ejecutaron las seis pruebas actuales de `GeneradorHistorialPdfTests`, sin fal
 | Observaciones de 255 caracteres | Texto completo en varias líneas, dentro de la columna de valores y sin invadir las etiquetas. |
 | Un registro mayor que una hoja A4 | Se conserva todo el texto en cuatro páginas, con indicación de continuación. Es la excepción acordada al bloque indivisible. |
 
-Se renderizaron y revisaron las muestras con acento `#3D2A9E`. La comparación del texto de todas las páginas confirma que estas variantes conservan el contenido y la paginación de los PDFs generados por Java. Son muestras de color: el generador y QA conservan `#7955F8`. Los datos de las muestras son ficticios.
+Se renderizaron y revisaron las muestras con acento `#3D2A9E`. La comparación del texto de todas las páginas confirmó que estas variantes conservaron el contenido y la paginación de los PDFs generados por Java. Tras aprobar el diseño, se aplicó `#3D2A9E` en la constante de producción del generador y se separó la etiqueta «MASCOTA» del nombre. Los datos de las muestras son ficticios.
 
 La impresión física queda **pendiente por decisión del usuario**. La única impresora física disponible, MP-4200 TH, es monocromática y utiliza papel de tickets de 48/80 mm. No se imprimió el documento ni se validó el violeta en papel A4 a color. La revisión digital no sustituye esa comprobación.
