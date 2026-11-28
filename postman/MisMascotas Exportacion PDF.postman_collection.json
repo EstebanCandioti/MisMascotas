@@ -1,0 +1,731 @@
+{
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{rec04TokenEnUso}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const token = [pm.environment.get(\"accessToken\"), pm.collectionVariables.get(\"rec04Token\"), pm.variables.get(\"rec04Token\"), pm.variables.get(\"accessToken\")]",
+          "  .filter(valor => typeof valor === \"string\")",
+          "  .map(valor => valor.trim().replace(/^Bearer\\s+/i, \"\"))",
+          "  .find(Boolean);",
+          "pm.variables.set(\"rec04TokenEnUso\", token || \"\");"
+        ]
+      }
+    }
+  ],
+  "info": {
+    "name": "MisMascotas — Exportación PDF del historial clínico",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Requiere backend actualizado con exportación PDF. Usar MisMascotas Local: completar email/password e iniciar sesión con 00-01, pegar código de Mailpit en rec04Codigo y ejecutar 00-02. La sesión se guarda en accessToken. Ejecutar 01 completa con Runner. Crea una mascota propia y tres eventos y los elimina lógicamente al finalizar. Usar una cuenta QA con al menos un lugar libre para mascota. La descarga es gratuita. Las respuestas PDF son binarias; para ver un archivo, usar Send and Download en 06 antes de que el Runner termine y borre la mascota. Los errores esperados forman parte de los casos exitosos. Los permisos compartidos y el contenido clínico se prueban además con PostgreSQL y Docker."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string",
+      "description": "URL del backend QA actualizado."
+    },
+    {
+      "key": "rec04Token",
+      "value": "",
+      "type": "string",
+      "description": "Token vigente para usar la colección sin un entorno que tenga accessToken."
+    },
+    {
+      "key": "rec04Email",
+      "value": "",
+      "type": "string",
+      "description": "Email de una cuenta QA existente."
+    },
+    {
+      "key": "rec04Password",
+      "value": "",
+      "type": "string",
+      "description": "Contraseña local de esa cuenta."
+    },
+    {
+      "key": "rec04Codigo",
+      "value": "",
+      "type": "string",
+      "description": "Último código recibido."
+    },
+    {
+      "key": "rec04PreAuth",
+      "value": "",
+      "type": "string",
+      "description": "Automático. Token temporal previo al código."
+    },
+    {
+      "key": "pdfMascotaId",
+      "value": "",
+      "type": "string",
+      "description": "Automático. Datos de la corrida PDF."
+    },
+    {
+      "key": "pdfVacunaId",
+      "value": "",
+      "type": "string",
+      "description": "Automático. Datos de la corrida PDF."
+    },
+    {
+      "key": "pdfConsultaId",
+      "value": "",
+      "type": "string",
+      "description": "Automático. Datos de la corrida PDF."
+    },
+    {
+      "key": "pdfPesoId",
+      "value": "",
+      "type": "string",
+      "description": "Automático. Datos de la corrida PDF."
+    },
+    {
+      "key": "pdfNombre",
+      "value": "",
+      "type": "string",
+      "description": "Automático. Datos de la corrida PDF."
+    }
+  ],
+  "item": [
+    {
+      "name": "00 — Preparar sesión y mascota",
+      "description": "Usá una cuenta QA existente. Podés pegar un accessToken vigente en rec04Token o seleccionar un entorno con accessToken para saltar las dos solicitudes de sesión.",
+      "item": [
+        {
+          "name": "01 — Iniciar sesión",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Seleccioná MisMascotas Local y cargá email y password en el entorno. Si usás la colección sin entorno, cargá rec04Email y rec04Password en sus Variables. Usá el último código que llegue a Mailpit.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{rec04CuerpoLogin}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.environment.get(\"email\") || pm.variables.get(\"rec04Email\");",
+                  "const password = pm.environment.get(\"password\") || pm.variables.get(\"rec04Password\");",
+                  "if (!email || !password) throw new Error(\"Completá email y password en el entorno o rec04Email y rec04Password en la colección.\");",
+                  "pm.collectionVariables.unset(\"rec04PreAuth\");",
+                  "pm.variables.set(\"rec04CuerpoLogin\", JSON.stringify({ email, password }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const token = pm.response.json().token;",
+                  "  pm.test(\"Recibe el token de preautenticación\", () => pm.expect(token).to.be.a(\"string\").and.not.empty);",
+                  "  if (token) pm.collectionVariables.set(\"rec04PreAuth\", token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Verificar código",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/verificar-codigo",
+            "description": "Pegá el último código de Mailpit en rec04Codigo del entorno MisMascotas Local. Con HTTP 200 se guarda accessToken automáticamente en ese entorno y se limpia el código. Si usás la colección sin entorno, el código se lee de sus Variables y el token queda en rec04Token.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{rec04PreAuth}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{rec04CuerpoCodigo}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"rec04PreAuth\")) throw new Error(\"Ejecutá antes 00-01 — Iniciar sesión.\");",
+                  "const codigo = pm.environment.get(\"rec04Codigo\") || pm.collectionVariables.get(\"rec04Codigo\");",
+                  "if (!codigo) throw new Error(\"Completá rec04Codigo con el último código recibido.\");",
+                  "pm.variables.set(\"rec04CuerpoCodigo\", JSON.stringify({ codigo }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const token = pm.response.json().accessToken;",
+                  "  pm.test(\"Recibe el token de acceso\", () => pm.expect(token).to.be.a(\"string\").and.not.empty);",
+                  "  if (token && pm.environment.has(\"accessToken\")) {",
+                  "    pm.environment.set(\"accessToken\", token);",
+                  "    pm.collectionVariables.set(\"rec04Token\", \"\");",
+                  "  } else if (token) {",
+                  "    pm.collectionVariables.set(\"rec04Token\", token);",
+                  "  }",
+                  "  if (pm.environment.has(\"rec04Codigo\")) pm.environment.set(\"rec04Codigo\", \"\");",
+                  "  pm.collectionVariables.set(\"rec04Codigo\", \"\");",
+                  "  pm.collectionVariables.set(\"rec04PreAuth\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Listar mis mascotas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas",
+            "description": "Copiá el idMascota de una mascota QA propia a rec04MascotaId. Podés omitir este paso si ya tenés su UUID.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"rec04TokenEnUso\")) throw new Error(\"Falta un accessToken. Ejecutá 00-01 y 00-02 con el código de Mailpit, pegá rec04Token en Variables de esta colección o elegí un entorno con accessToken.\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 — Exportación PDF MVP",
+      "item": [
+        {
+          "name": "01 — Crear mascota QA Free sin foto",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/mascotas",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{pdfNombre}}\",\n  \"especie\": \"Perro\",\n  \"fechaNacimiento\": \"2020-01-01\",\n  \"fechaAproximada\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for (const v of [\"pdfMascotaId\",\"pdfVacunaId\",\"pdfConsultaId\",\"pdfPesoId\"]) pm.collectionVariables.unset(v);",
+                  "pm.collectionVariables.set(\"pdfNombre\",\"PDF QA \"+Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  " const m=pm.response.json(); pm.collectionVariables.set(\"pdfMascotaId\",m.idMascota);",
+                  " pm.test(\"Mascota de esta corrida\",()=>pm.expect(m.nombre).to.eql(pm.variables.get(\"pdfNombre\")));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Rechazar historial vacío",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/historial-clinico/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code===409) pm.test(\"HISTORIAL_SIN_REGISTROS\",()=>pm.expect(pm.response.json().codigo).to.eql(\"HISTORIAL_SIN_REGISTROS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 — Registrar vacuna",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/eventos-clinicos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"VACUNA\",\n  \"observaciones\": \"Observaciones con tildes: evolución clínica.\",\n  \"nombre\": \"Vacuna de prueba\",\n  \"fecha\": \"2024-01-01T15:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code===201) pm.collectionVariables.set(\"pdfVacunaId\",pm.response.json().idEvento);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 — Registrar consulta",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/eventos-clinicos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"CONSULTA_VETERINARIA\",\n  \"observaciones\": \"Observaciones con tildes: evolución clínica.\",\n  \"nombre\": \"Control general\",\n  \"motivo\": \"Revisión clínica\",\n  \"diagnostico\": \"Sin novedades\",\n  \"fecha\": \"2024-03-01T15:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code===201) pm.collectionVariables.set(\"pdfConsultaId\",pm.response.json().idEvento);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 — Registrar peso",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/eventos-clinicos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"PESO\",\n  \"observaciones\": \"Observaciones con tildes: evolución clínica.\",\n  \"valorPeso\": 12.3,\n  \"fecha\": \"2024-03-01T15:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code===201) pm.collectionVariables.set(\"pdfPesoId\",pm.response.json().idEvento);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 — Descargar PDF completo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/historial-clinico/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code===200) {",
+                  " pm.test(\"PDF binario completo\",()=> {",
+                  "   const texto=pm.response.text();",
+                  "   pm.expect(texto.startsWith(\"%PDF-\")).to.eql(true);",
+                  "   pm.expect(texto.trimEnd().endsWith(\"%%EOF\")).to.eql(true);",
+                  "   pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+                  " });",
+                  " pm.test(\"Descarga con nombre y sin caché\",()=> {",
+                  "   pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.eql('attachment; filename=\"historial-clinico-'+pm.variables.get(\"pdfMascotaId\")+'.pdf\"');",
+                  "   pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+                  "   pm.expect(Number(pm.response.headers.get(\"Content-Length\"))).to.be.greaterThan(100);",
+                  " });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Repetir descarga sin cupo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/historial-clinico/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code===200) {",
+                  " pm.test(\"PDF binario completo\",()=> {",
+                  "   const texto=pm.response.text();",
+                  "   pm.expect(texto.startsWith(\"%PDF-\")).to.eql(true);",
+                  "   pm.expect(texto.trimEnd().endsWith(\"%%EOF\")).to.eql(true);",
+                  "   pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+                  " });",
+                  " pm.test(\"Descarga con nombre y sin caché\",()=> {",
+                  "   pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.eql('attachment; filename=\"historial-clinico-'+pm.variables.get(\"pdfMascotaId\")+'.pdf\"');",
+                  "   pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+                  "   pm.expect(Number(pm.response.headers.get(\"Content-Length\"))).to.be.greaterThan(100);",
+                  " });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Comprobar historial sin cambios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/eventos-clinicos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code===200) pm.test(\"Conserva los tres eventos\",()=>{",
+                  " const ids=pm.response.json().map(e=>e.idEvento);",
+                  " pm.expect(ids).to.have.members([\"pdfVacunaId\",\"pdfConsultaId\",\"pdfPesoId\"].map(v=>pm.variables.get(v)));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Rechazar descarga sin sesión",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/historial-clinico/pdf",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Rechazar UUID inválido",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/no-es-uuid/historial-clinico/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Rechazar mascota inexistente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/00000000-0000-0000-0000-000000000000/historial-clinico/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — Eliminar vacuna",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/eventos-clinicos/{{pdfVacunaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Descargar con los eventos restantes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/historial-clinico/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code===200) {",
+                  " pm.test(\"PDF binario completo\",()=> {",
+                  "   const texto=pm.response.text();",
+                  "   pm.expect(texto.startsWith(\"%PDF-\")).to.eql(true);",
+                  "   pm.expect(texto.trimEnd().endsWith(\"%%EOF\")).to.eql(true);",
+                  "   pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+                  " });",
+                  " pm.test(\"Descarga con nombre y sin caché\",()=> {",
+                  "   pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.eql('attachment; filename=\"historial-clinico-'+pm.variables.get(\"pdfMascotaId\")+'.pdf\"');",
+                  "   pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+                  "   pm.expect(Number(pm.response.headers.get(\"Content-Length\"))).to.be.greaterThan(100);",
+                  " });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Eliminar consulta",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/eventos-clinicos/{{pdfConsultaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Eliminar peso",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/eventos-clinicos/{{pdfPesoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 — Rechazar historial con todos los eventos eliminados",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/historial-clinico/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code===409) pm.test(\"HISTORIAL_SIN_REGISTROS\",()=>pm.expect(pm.response.json().codigo).to.eql(\"HISTORIAL_SIN_REGISTROS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 — Eliminar mascota de prueba",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 — Rechazar exportación de mascota eliminada",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/mascotas/{{pdfMascotaId}}/historial-clinico/pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"rec04TokenEnUso\")) throw new Error(\"Iniciá sesión en la carpeta 00 con MisMascotas Local.\");"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

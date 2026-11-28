@@ -134,6 +134,7 @@ def verificar(imagen_db, imagen_backend):
         premium = verificar_premium(sql, "http://127.0.0.1:" + puerto, secreto_ci, mailpit_url, reiniciar_backend)
         cuidado = premium.pop("cuidado_compartido")
         recordatorios = premium.pop("recordatorios_recurrentes")
+        pdf = premium.pop("exportacion_pdf")
 
         # Una actualización/recreación del contenedor debe conservar el volumen y sus cambios.
         id_ = str(uuid.uuid4())
@@ -148,7 +149,7 @@ def verificar(imagen_db, imagen_backend):
         assert sql("SELECT max(version::int) FROM flyway_schema_history WHERE success") == version_final
         print(json.dumps(dict(seed=cantidades, version_base=9, version_final=int(version_final), baseline_sin_reaplicar_sql=True,
                               backend_http=401, datos_persisten_al_recrear=True, premium=premium,
-                              cuidado_compartido=cuidado, recordatorios_recurrentes=recordatorios)))
+                              cuidado_compartido=cuidado, recordatorios_recurrentes=recordatorios, exportacion_pdf=pdf)))
     finally:
         for nombre in (backend, mailpit, db):
             retirar_contenedor(nombre)

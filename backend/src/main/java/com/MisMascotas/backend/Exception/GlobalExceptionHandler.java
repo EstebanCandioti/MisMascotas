@@ -22,6 +22,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(HistorialSinRegistrosException.class)
+    public ResponseEntity<ErrorResponse> historialSinRegistros(HistorialSinRegistrosException ex) {
+        return buildResponse(HttpStatus.CONFLICT, "HISTORIAL_SIN_REGISTROS", ex.getMessage());
+    }
+
     @ExceptionHandler(CuidadoCompartidoException.class)
     public ResponseEntity<ErrorResponse> handleCuidadoCompartido(CuidadoCompartidoException ex) {
         return buildResponse(ex.isExpirada() ? HttpStatus.GONE : HttpStatus.CONFLICT, ex.getCodigo(), ex.getMessage());
