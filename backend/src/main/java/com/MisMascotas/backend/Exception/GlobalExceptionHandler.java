@@ -22,6 +22,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(EsperaCodigoVerificacionException.class)
+    public ResponseEntity<ErrorResponse> esperaCodigoVerificacion(EsperaCodigoVerificacionException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(org.springframework.http.HttpHeaders.RETRY_AFTER, Long.toString(ex.getSegundosRestantes()))
+                .body(new ErrorResponse("ESPERA_CODIGO_VERIFICACION", ex.getMessage(), Instant.now()));
+    }
+
     @ExceptionHandler(HistorialSinRegistrosException.class)
     public ResponseEntity<ErrorResponse> historialSinRegistros(HistorialSinRegistrosException ex) {
         return buildResponse(HttpStatus.CONFLICT, "HISTORIAL_SIN_REGISTROS", ex.getMessage());

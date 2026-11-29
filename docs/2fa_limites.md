@@ -1,0 +1,163 @@
+# Límites de verificación y emisión del 2FA
+
+## Alcance
+
+Cada código admite cinco reservas de verificación. La reserva se guarda antes de comparar el valor, en una transacción independiente. La cuenta conserva un único código disponible y debe respetar una espera creciente para emitir otro. No se bloquean cuentas ni se cambian las reglas de JWT, contraseña o refresh.
+
+Esta política reemplaza el conteo posterior de fallos documentado en [2fa_transaccional.md](2fa_transaccional.md). Los endpoints y DTO exitosos no cambian. Los errores de código incorrecto o agotado siguen siendo `400 / CODIGO_INVALIDO`; el vencido conserva `410 / CODIGO_EXPIRADO`, salvo que corresponda rechazar una nueva emisión por espera.
+
+## Verificación
+
+1. `AuthService` valida el token de preautenticación.
+2. `IntentosDosFactoresService.reservar` abre una transacción `REQUIRES_NEW`, bloquea la cuenta y comprueba que esté activa. Busca el código disponible y verifica presupuesto y vencimiento. Confirma una reserva y devuelve su ID.
+3. Esa transacción termina antes de abrir la de sesión. No se mantiene una conexión exterior esperando otra para reservar.
+4. `VerificacionDosFactoresService` bloquea la misma cuenta y consume exclusivamente el ID reservado. Consumo, marca de éxito, refresh y auditoría pendiente se confirman juntos.
+5. Si falla la sesión, el código queda sin usar y sin marca de éxito. La reserva no se devuelve. Si era la quinta, el código queda agotado aunque siga sin usar.
+
+La reserva ejecuta un `UPDATE` condicional equivalente a:
+
+```sql
+UPDATE codigo_verificacion
+SET intentos_verificacion = intentos_verificacion + 1
+WHERE id_codigo = :id AND usuario_id = :usuario
+  AND usado = false AND expira_en > :ahora
+  AND intentos_verificacion < :limite;
+```
+
+Solo una fila modificada concede una reserva. La comparación se realiza en el consumo:
+
+```sql
+UPDATE codigo_verificacion
+SET usado = true, verificado_en = :ahora
+WHERE id_codigo = :id_reservado AND usuario_id = :usuario
+  AND codigo = :valor AND usado = false AND expira_en > :ahora;
+```
+
+El consumo no vuelve a exigir `intentos_verificacion < 5`: después de cuatro fallos, la quinta reserva debe poder acertar. El valor correcto también ocupa una reserva. El contador representa reservas, no exclusivamente fallos.
+
+Las tres operaciones que compiten por la cuenta —reserva, emisión y sesión— usan el mismo orden de bloqueo: usuario primero, código después. Así una emisión no cambia el código que una solicitud ya reservó ni puede completar el consumo de su reemplazo. PostgreSQL impone además la unicidad del código disponible.
+
+## Emisión y espera
+
+La emisión aplica una sola política a registro, login y reemplazo automático de un código vencido. Bajo el bloqueo de la cuenta se comprueba la espera, se invalidan los códigos anteriores y se guarda el nuevo. El correo se solicita después del commit. Si la emisión hace rollback, el código anterior conserva su disponibilidad y no se envía correo.
+
+| Emisiones de la racha antes del pedido | Espera desde la última emisión |
+|---|---|
+| 0 | Sin espera |
+| 1 | 1 minuto |
+| 2 | 5 minutos |
+| 3 | 15 minutos |
+| 4 o más | 60 minutos |
+
+Ejemplo: primer código a las 10:00; segundo permitido a las 10:01. Si se emite allí, el tercero se permite a las 10:06. Rechazar un pedido a las 10:03 no mueve ese horario.
+
+La racha se reinicia al confirmar una verificación y su sesión, o al completar 24 horas sin emitir códigos. El refresh no interviene. Un pedido rechazado no modifica fechas ni invalida el código actual. Durante la espera se puede verificar el código actual si todavía es válido y tiene presupuesto.
+
+Se consultan solo las cuatro emisiones más recientes: alcanzan para decidir el nivel máximo. La lectura se detiene ante una marca de verificación exitosa o una pausa de al menos 24 horas entre emisiones. No se usa una ventana móvil de las últimas 24 horas: emitir cada 23 horas conserva la racha y alcanza el nivel máximo.
+
+`orden_emision` es una identidad de PostgreSQL que desempata emisiones con la misma fecha. Permite emitir inmediatamente después de un éxito sin confundir ese código con el anterior. No es un identificador público. Las fechas de emisión se guardan con precisión de microsegundos, como PostgreSQL, para evitar redondeos hacia el futuro.
+
+## Contrato HTTP
+
+Se mantienen `POST /auth/register`, `/auth/login`, `/auth/verificar-codigo` y `/auth/refresh`.
+
+Cuando no se permite emitir otro código:
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 60
+Access-Control-Expose-Headers: Authorization, Content-Disposition, Retry-After
+Content-Type: application/json
+```
+
+```json
+{
+  "codigo": "ESPERA_CODIGO_VERIFICACION",
+  "mensaje": "Esperá 60 segundos antes de pedir otro código",
+  "timestamp": "2026-11-29T12:00:00Z"
+}
+```
+
+`Retry-After` contiene segundos positivos redondeados hacia arriba. La fecha del ejemplo es ilustrativa. El header se expone por CORS para que la web pueda mostrar la espera. No se implementa una cuenta regresiva en el frontend en este cambio.
+
+| Caso | Respuesta |
+|---|---|
+| Incorrecto, agotado, consumido o reemplazado | `400 / CODIGO_INVALIDO` |
+| Vencido y reemplazo permitido | Se confirma el reemplazo; `410 / CODIGO_EXPIRADO` |
+| Vencido pero su reemplazo debe esperar | `429 / ESPERA_CODIGO_VERIFICACION`; no se promete un correo |
+| Cuenta inactiva o preautenticación inválida | Error de autenticación existente |
+| Falla de persistencia al crear la sesión | Error existente; rollback de consumo y sesión, reserva conservada |
+
+El mensaje exitoso histórico de login indica que se solicitó el correo; no acredita recepción SMTP. Una falla posterior al commit no elimina el código ni reinicia la espera. El servicio de correo mantiene su envío asíncrono y su manejo de errores.
+
+## Configuración y persistencia
+
+Los valores se centralizan en `PoliticaDosFactores` y se configuran desde la plantilla pública de propiedades:
+
+| Propiedad | Variable de entorno | Valor por defecto |
+|---|---|---|
+| `auth.codigo-verificacion.max-intentos` | `AUTH_CODIGO_VERIFICACION_MAX_INTENTOS` | `5` |
+| `auth.codigo-verificacion.esperas-minutos` | `AUTH_CODIGO_VERIFICACION_ESPERAS_MINUTOS` | `0,1,5,15,60` |
+| `auth.codigo-verificacion.reinicio-horas` | `AUTH_CODIGO_VERIFICACION_REINICIO_HORAS` | `24` |
+
+La duración del código conserva su configuración existente de diez minutos. La escala de emisión tiene cinco posiciones; se valida que empiece en cero y no decrezca.
+
+V13 se conserva sin modificaciones. V14:
+
+- Renombra `intentos_fallidos` a `intentos_verificacion`, preservando los valores históricos, incluso si superan cinco. Un valor por encima del límite ya está agotado.
+- Agrega `verificado_en` nullable. No infiere éxitos de filas históricas con `usado=true`, porque también podían representar reemplazos.
+- Agrega `orden_emision` y un índice por cuenta, fecha y orden para leer las cuatro emisiones recientes.
+- Si existían varios códigos sin usar de una cuenta, conserva disponible solo el más reciente y marca los demás usados. No elimina filas.
+- Agrega un índice único parcial por usuario para los códigos con `usado=false`.
+
+No se agrega ninguna tabla. Sin marcas históricas de éxito se aplica la racha conservadora según las emisiones disponibles, hasta un nuevo éxito o una pausa de 24 horas.
+
+## Alertas
+
+`AlertasDosFactoresService` registra motivo, ID de cuenta, IP remota y fecha ante verificación rechazada, código agotado y emisión durante la espera. No registra códigos, correos, contraseñas ni tokens. Obtiene la IP del request del servidor y no interpreta directamente `X-Forwarded-For`. Un llamado interno queda identificado como `sin-contexto-http`.
+
+Estas alertas no bloquean cuentas. El control de intentos de contraseña sigue pendiente como tarea separada.
+
+## Pruebas y Postman
+
+`VerificacionDosFactoresPostgresIT` comprueba el quinto acierto, agotamiento, 20 solicitudes correctas e incorrectas, reservas visibles antes del consumo, rollback de sesión, reemplazo, correo posterior al commit, cuenta inactiva, todos los niveles de espera, límites exactos, 24 horas, pausas de 23 horas, refresh, CORS y carreras de emisión/verificación. Usa Testcontainers con PostgreSQL 17.6 y `Clock` controlado, sin esperas reales para simular el paso de días.
+
+`LimitesDosFactoresPostgresIT` contiene cuatro casos HTTP ejecutables también contra la copia anterior: sexto intento, 20 fallos simultáneos, reserva conservada ante falla de sesión y 429 al repetir login. La única adaptación de lectura es el nombre del contador antes/después de V14. No cambia las aserciones entre versiones.
+
+`MigracionesPostgresIT` conserva la prueba dirigida de V13 y agrega una actualización desde V13 a V14 con datos existentes, presupuesto histórico excedido, ausencia de falsos éxitos y unicidad.
+
+La colección `postman/MisMascotas Limites 2FA.postman_collection.json` se ejecuta completa en Runner con el entorno `MisMascotas Local`. Usa `baseUrl` y `mailpitUrl`. Crea una cuenta sintética de prueba nueva por corrida y obtiene sus códigos automáticamente desde Mailpit. No cambia `email`, `password` ni `accessToken` del entorno. No hace falta cargar credenciales ni pegar códigos.
+
+Las 21 solicitudes prueban cuatro fallos y quinto acierto, rechazo de reutilización, emisión inmediata tras éxito, cinco fallos y sexto acierto rechazado, 429 y refresh que conserva la espera. Deben completarse en menos de un minuto para mantener vigente la primera espera. No borran mensajes ajenos ni cuentas; no existe una ruta para retirar la cuenta creada. Los escenarios con horas, rollback y concurrencia se cubren en CI.
+
+La colección 1.1 copia sus variables internas `dosFa*` al ámbito local de cada petición. Así los valores de una corrida no pueden ser reemplazados por variables viejas del entorno o los datos del Runner; `baseUrl` y `mailpitUrl` siguen tomando la configuración del entorno. El paso inicial también actualiza el ámbito local después de generar la nueva cuenta. No se deben cambiar los cuerpos para usar otra cuenta. Si el correo pertenece a otro destinatario, no se guarda su código y Runner se detiene; también se detiene cuando un paso necesario para obtener la sesión falla. Esto evita que fallos de preparación produzcan resultados engañosos en los pasos siguientes.
+
+El backend y V14 deben estar disponibles antes de ejecutar la colección. La implementación inicial se validó sin actualizar QA ni crear commits. Posteriormente, el usuario autorizó crear commits locales para que el flujo `post-commit` actualice el QA habitual. Producción y el envío de cambios al remoto quedan fuera de esta autorización.
+
+## Resultado verificado el 29 de noviembre de 2026
+
+- Regresión completa del workflow de backend: **897 pruebas aprobadas, cero fallos, errores u omisiones**, con `BUILD SUCCESS` y JAR generado.
+- Dentro de esa ejecución: **32 pruebas específicas de 2FA** con Testcontainers/PostgreSQL 17.6 y HTTP, y **18 pruebas de migraciones**, incluida V13 → V14.
+- Comparación con la copia previa a los límites: el mismo archivo de cuatro pruebas falla en los cuatro casos anteriores y pasa en la versión actual. No hubo errores de preparación. Los servicios anteriores se conservaron sin cambios.
+- Newman contra una instancia HTTP aislada y Mailpit real: **67 aserciones aprobadas**. Los 21 pasos hicieron 27 solicitudes por las lecturas repetidas de Mailpit mientras llegaban los mensajes. El primer código quedó verificado con cinco reservas y el segundo agotado, sin verificar, con cinco reservas.
+- Configuración pública comprobada dentro del JAR; Testcontainers no se incluyó en producción. V13 conserva su hash original y `git diff --check` pasó.
+- En esa validación inicial se retiraron el proceso HTTP, Mailpit y PostgreSQL temporales. QA y producción permanecieron sin cambios y no se crearon commits.
+
+Para repetir solo las pruebas 2FA, desde `backend` y con Docker activo:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE='ci'
+$env:SPRING_CONFIG_LOCATION='classpath:/'
+$env:JAVA_TOOL_OPTIONS='-Duser.timezone=UTC'
+.\mvnw.cmd -B -ntp '-Dtest=VerificacionDosFactoresPostgresIT,LimitesDosFactoresPostgresIT' test
+```
+
+Las pruebas crean PostgreSQL descartables y fallan si Docker no está disponible; no se omiten silenciosamente.
+
+## Diagnóstico del contenedor QA local
+
+El 29/11/2026 se comprobó por lectura que `mismascotas-qa-backend-1` todavía usaba la imagen `local-cde60bc`, de la etapa de PDF, y que su base estaba en V12. No tenía V13 ni V14. Por lo tanto, esa instancia no podía pasar los casos de agotamiento o espera de emisión de esta colección, aunque las pruebas aisladas del código nuevo fueran exitosas. Actualizar la colección no actualiza el backend.
+
+Se preparó la imagen local `mismascotas-backend:fix-2fa-atomico-local` para revisar y validar. Después, el usuario autorizó la actualización mediante commits locales. El worktree `backend-2fa` debe tener configurado su hook y `.qa-local/config.json`; cada commit que afecta el backend activa el flujo documentado en [qa_local_automatica.md](qa_local_automatica.md). Ese flujo construye las imágenes desde el commit, respalda la base y conserva su volumen; Flyway aplica V13 y V14 al iniciar el backend nuevo. No se restablece el seed.
+
+La imagen preparada y la colección 1.1 se validaron juntas en otro Compose descartable: 21 pasos y 61 aserciones aprobadas, sin fallos, aun proporcionando variables `dosFa*` viejas desde el entorno. No hicieron falta consultas repetidas a Mailpit en esta corrida; de allí la diferencia respecto de las 67 aserciones de la ejecución anterior. Una comprobación adicional verificó que un correo ajeno produzca el fallo de destinatario, borre el código anterior y detenga Runner. El entorno de validación se retiró; el QA habitual permaneció en su imagen anterior y V12.

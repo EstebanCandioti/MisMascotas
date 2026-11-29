@@ -15,6 +15,8 @@ El backend reemplaza el esquema anterior de un unico JWT de larga duracion por d
 
 ## Seguridad del refresh token
 
+La verificación 2FA reserva un intento antes de comparar el código, hasta cinco por código. La reserva se confirma en una transacción independiente. Después, el consumo del ID reservado, la marca de éxito y el refresh se guardan juntos. Si falla la sesión, el consumo se revierte y la reserva permanece gastada. Emitir códigos exige una espera creciente de 1, 5, 15 y luego 60 minutos; se reinicia por éxito confirmado o por 24 horas sin emisión. El refresh no modifica esa racha. Detalles y pruebas en [2fa_limites.md](2fa_limites.md).
+
 El refresh token no es un JWT y no contiene informacion del usuario. Es una cadena aleatoria generada con `SecureRandom`. En base se persiste solo su hash SHA-256 codificado en Base64 URL-safe.
 
 Si se intenta usar un refresh token que ya fue revocado por rotacion, se interpreta como posible reutilizacion de un token filtrado. En ese caso se revocan todos los refresh tokens activos del usuario y la renovacion se rechaza.

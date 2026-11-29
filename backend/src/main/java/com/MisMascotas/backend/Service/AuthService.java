@@ -18,7 +18,6 @@ import com.MisMascotas.backend.DTO.LoginResponseDTO;
 import com.MisMascotas.backend.DTO.RefreshTokenRequestDTO;
 import com.MisMascotas.backend.DTO.RegistroRequestDTO;
 import com.MisMascotas.backend.DTO.VerificarCodigoRequestDTO;
-import com.MisMascotas.backend.Entity.CodigoVerificacion;
 import com.MisMascotas.backend.Entity.TipoAccionAuditoria;
 import com.MisMascotas.backend.Entity.Usuario;
 import com.MisMascotas.backend.Exception.CodigoExpiradoException;
@@ -37,27 +36,30 @@ public class AuthService {
 
     private final UsuarioRepository usuarioRepository;
     private final CodigoVerificacionService codigoVerificacionService;
-    private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final LogAuditoriaService logAuditoriaService;
+    private final VerificacionDosFactoresService verificacionDosFactoresService;
+    private final IntentosDosFactoresService intentosDosFactoresService;
 
     public AuthService(
             UsuarioRepository usuarioRepository,
             CodigoVerificacionService codigoVerificacionService,
-            EmailService emailService,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
-            LogAuditoriaService logAuditoriaService) {
+            LogAuditoriaService logAuditoriaService,
+            VerificacionDosFactoresService verificacionDosFactoresService,
+            IntentosDosFactoresService intentosDosFactoresService) {
         this.usuarioRepository = usuarioRepository;
         this.codigoVerificacionService = codigoVerificacionService;
-        this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.logAuditoriaService = logAuditoriaService;
+        this.verificacionDosFactoresService = verificacionDosFactoresService;
+        this.intentosDosFactoresService = intentosDosFactoresService;
     }
 
     public LoginResponseDTO registrar(RegistroRequestDTO request) {
@@ -108,9 +110,8 @@ public class AuthService {
         }
 
         try {
-            Usuario usuario = codigoVerificacionService.validarCodigo(usuarioId, request.codigo());
-            registrarAuditoriaUsuario(usuario, TipoAccionAuditoria.LOGIN, null);
-            return emitirSesion(usuario);
+            UUID idCodigoReservado = intentosDosFactoresService.reservar(usuarioId);
+            return verificacionDosFactoresService.verificarYCrearSesion(usuarioId, idCodigoReservado, request.codigo());
         } catch (CodigoExpiradoException ex) {
             Usuario usuario = usuarioRepository.findById(usuarioId)
                     .orElseThrow(() -> new CodigoInvalidoException("El codigo no es valido"));
@@ -129,11 +130,6 @@ public class AuthService {
         registrarAuditoriaUsuario(usuario, TipoAccionAuditoria.LOGOUT, null);
     }
 
-    private AuthResponseDTO emitirSesion(Usuario usuario) {
-        RefreshTokenEmitido refreshToken = refreshTokenService.emitirParaUsuario(usuario);
-        return emitirSesion(usuario, refreshToken);
-    }
-
     private AuthResponseDTO emitirSesion(Usuario usuario, RefreshTokenEmitido refreshToken) {
         TokenAcceso accessToken = jwtService.generarTokenAcceso(usuario);
         return new AuthResponseDTO(
@@ -144,8 +140,7 @@ public class AuthService {
     }
 
     private void generarYEnviarCodigoVerificacion(Usuario usuario) {
-        CodigoVerificacion codigoVerificacion = codigoVerificacionService.generarParaUsuario(usuario);
-        emailService.enviarCodigoVerificacion(usuario.getEmail(), codigoVerificacion.getCodigo());
+        codigoVerificacionService.generarParaUsuario(usuario);
     }
 
     private void registrarAuditoriaUsuario(Usuario usuario, TipoAccionAuditoria accion, String valorNuevo) {
