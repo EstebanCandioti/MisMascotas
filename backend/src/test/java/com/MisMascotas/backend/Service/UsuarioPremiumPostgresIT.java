@@ -134,6 +134,19 @@ class UsuarioPremiumPostgresIT {
                 .andExpect(jsonPath("$.suscripcion").value(org.hamcrest.Matchers.nullValue()));
     }
 
+    @Test void versionSesionSeGuardaYSeRecuperaSinLimitarseAUnEnteroDe32Bits() {
+        var usuario = usuario(false);
+        var id = usuario.getIdUsuario();
+        assertThat(usuario.getVersionSesion()).isZero();
+        assertThat(sql.queryForObject("SELECT version_sesion FROM usuario WHERE id_usuario=?", Long.class, id)).isZero();
+
+        usuario.setVersionSesion(3_000_000_000L);
+        usuarios.saveAndFlush(usuario);
+        assertThat(sql.queryForObject("SELECT version_sesion FROM usuario WHERE id_usuario=?", Long.class, id))
+                .isEqualTo(3_000_000_000L);
+        assertThat(usuarios.findById(id).orElseThrow().getVersionSesion()).isEqualTo(3_000_000_000L);
+    }
+
     @Test void perfilSinSesionContinuaProtegido() throws Exception {
         mvc.perform(get("/usuario/me")).andExpect(status().isUnauthorized());
     }

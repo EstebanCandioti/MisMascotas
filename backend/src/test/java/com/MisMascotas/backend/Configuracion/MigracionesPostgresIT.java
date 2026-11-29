@@ -54,14 +54,14 @@ class MigracionesPostgresIT {
     @Test
     void baseVaciaSeInicializaYReiniciarNoDuplicaCatalogoNiBorraDatos() throws Exception {
         migrar(false);
-        assertThat(versionesExitosas()).isEqualTo(6);
+        assertThat(versionesExitosas()).isEqualTo(7);
         assertThat(sql.queryForObject("SELECT script FROM flyway_schema_history WHERE version='9'", String.class))
                 .isEqualTo("B9__esquema_actual.sql");
         assertThat(sql.queryForObject("SELECT count(*) FROM estados", Integer.class)).isEqualTo(16);
         UUID usuario = usuario();
         String huella = huella();
         migrar(false);
-        assertThat(versionesExitosas()).isEqualTo(6);
+        assertThat(versionesExitosas()).isEqualTo(7);
         assertThat(sql.queryForObject("SELECT count(*) FROM estados", Integer.class)).isEqualTo(16);
         assertThat(sql.queryForObject("SELECT nombre FROM usuario WHERE id_usuario = ?", String.class, usuario))
                 .isEqualTo("Usuario conservado");
@@ -384,6 +384,71 @@ class MigracionesPostgresIT {
         assertThat(sql.queryForObject("SELECT count(*) FROM estados WHERE entidad='INVITACION' AND nombre='RECHAZADA'", Integer.class)).isEqualTo(1);
     }
 
+    @Test
+    void v15InicializaVersionSinAlterarCuentasNiDatosRelacionados() throws Exception {
+        Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
+                .locations("classpath:db/migration").target("14").load().migrate();
+        String seed = Files.readString(Path.of("../DB/qa/restablecer-seed.sql")).replaceAll("(?m)^\\\\.*$", "");
+        sql.execute("SET mismascotas.entorno = 'qa-web';\n" + seed);
+        UUID actor = sql.queryForObject("SELECT id_usuario FROM usuario ORDER BY id_usuario LIMIT 1", UUID.class);
+        sql.update("UPDATE usuario SET activo=false, es_premium=true WHERE id_usuario=?", actor);
+        sql.update("""
+                INSERT INTO codigo_verificacion(id_codigo,usuario_id,codigo,expira_en,usado,intentos_verificacion)
+                VALUES (?,?,'123456',now()+interval '10 minutes',false,2)
+                """, UUID.randomUUID(), actor);
+        sql.update("""
+                INSERT INTO refresh_token(id_refresh_token,usuario_id,token_hash,expira_en,revocado_en)
+                VALUES (?,?,'hash-ficticio-activo',now()+interval '1 day',null),
+                       (?,?,'hash-ficticio-revocado',now()+interval '1 day',now())
+                """, UUID.randomUUID(), actor, UUID.randomUUID(), actor);
+        var antes = datosQa();
+        var codigos = sql.queryForList("SELECT * FROM codigo_verificacion ORDER BY id_codigo");
+        var sesiones = sql.queryForList("SELECT * FROM refresh_token ORDER BY id_refresh_token");
+
+        migrar(false);
+
+        assertThat(datosQa()).isEqualTo(antes);
+        assertThat(sql.queryForObject("SELECT count(*) FROM usuario", Integer.class)).isEqualTo(6);
+        assertThat(sql.queryForObject("SELECT count(*) FROM usuario WHERE version_sesion=0", Integer.class)).isEqualTo(6);
+        assertThat(sql.queryForList("SELECT * FROM codigo_verificacion ORDER BY id_codigo")).isEqualTo(codigos);
+        assertThat(sql.queryForList("SELECT * FROM refresh_token ORDER BY id_refresh_token")).isEqualTo(sesiones);
+        assertThat(sql.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version='15' AND success", Integer.class))
+                .isEqualTo(1);
+
+        // Volver a iniciar no reinicializa las versiones que ya se hayan incrementado.
+        sql.update("UPDATE usuario SET version_sesion=9 WHERE id_usuario=?", actor);
+        migrar(false);
+        assertThat(sql.queryForObject("SELECT version_sesion FROM usuario WHERE id_usuario=?", Long.class, actor)).isEqualTo(9L);
+        assertThat(datosQa()).isEqualTo(antes);
+    }
+
+    @Test
+    void v15EnBaseVaciaDaCeroALasAltasYPermiteVersionesBigint() throws Exception {
+        migrar(false);
+        UUID actor = usuario();
+        assertThat(sql.queryForObject("SELECT version_sesion FROM usuario WHERE id_usuario=?", Long.class, actor)).isZero();
+        assertThat(sql.queryForObject("""
+                SELECT data_type FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='usuario' AND column_name='version_sesion'
+                """, String.class)).isEqualTo("bigint");
+        sql.update("UPDATE usuario SET version_sesion=3000000000 WHERE id_usuario=?", actor);
+        assertThat(sql.queryForObject("SELECT version_sesion FROM usuario WHERE id_usuario=?", Long.class, actor))
+                .isEqualTo(3_000_000_000L);
+    }
+
+    @Test
+    void v15RechazaVersionNulaONegativaSinCambiarLaCuenta() throws Exception {
+        migrar(false);
+        UUID actor = usuario();
+        var antes = sql.queryForMap("SELECT * FROM usuario WHERE id_usuario=?", actor);
+        assertThatThrownBy(() -> sql.update("UPDATE usuario SET version_sesion=null WHERE id_usuario=?", actor))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> sql.update("UPDATE usuario SET version_sesion=-1 WHERE id_usuario=?", actor))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_usuario_version_sesion_no_negativa");
+        assertThat(sql.queryForMap("SELECT * FROM usuario WHERE id_usuario=?", actor)).isEqualTo(antes);
+    }
+
     private void migrar(boolean adoptar) throws IOException {
         Flyway flyway = Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
                 .cleanDisabled(true).locations("classpath:db/migration").load();
@@ -419,7 +484,12 @@ class MigracionesPostgresIT {
         Map<String, String> datos = new LinkedHashMap<>();
         for (var tabla : Map.of("usuario", "id_usuario", "mascota", "id_mascota",
                 "evento_clinico", "id_evento", "recordatorio", "id_recordatorio").entrySet()) {
-            String fila = tabla.getKey().equals("recordatorio") ? "to_jsonb(t) - 'ultima_fecha_generada'" : "to_jsonb(t)";
+            // Las columnas nuevas se verifican en sus casos de migración específicos.
+            String fila = switch (tabla.getKey()) {
+                case "recordatorio" -> "to_jsonb(t) - 'ultima_fecha_generada'";
+                case "usuario" -> "to_jsonb(t) - 'version_sesion'";
+                default -> "to_jsonb(t)";
+            };
             datos.put(tabla.getKey(), sql.queryForObject("SELECT jsonb_agg(" + fila + " ORDER BY "
                     + tabla.getValue() + ")::text FROM " + tabla.getKey() + " t", String.class));
         }

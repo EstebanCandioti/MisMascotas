@@ -44,6 +44,10 @@ public class Usuario {
     @Column(name = "activo", nullable = false)
     private boolean activo = true;
 
+    // Identifica la generación de credenciales; no es el bloqueo optimista de JPA.
+    @Column(name = "version_sesion", nullable = false)
+    private long versionSesion = 0L;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant creadoEn;
 

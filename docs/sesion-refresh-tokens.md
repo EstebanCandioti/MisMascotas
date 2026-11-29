@@ -34,3 +34,10 @@ Queda obsoleta la regla anterior que indicaba una sesion JWT de 30 dias. Tambien
 ## Limpieza recomendada
 
 No se implementa limpieza automatica en este cambio. La alternativa recomendada es un job programado diario que elimine fisicamente tokens expirados o revocados hace mas de 30 dias. El costo es bajo: una consulta `DELETE` indexable por `expira_en` y `revocado_en`, y una tarea `@Scheduled` o job externo de Supabase/cron. Para este proyecto escolar conviene documentarlo y dejarlo como tarea tecnica futura antes de implementar infraestructura adicional.
+
+## Desactivación de cuenta en desarrollo
+
+El contrato de desactivación y el avance de SES-01 a SES-10 están en
+[control_sesiones.md](control_sesiones.md). SES-02 agrega `Usuario.versionSesion`
+y la migración V15. Esta etapa prepara el almacenamiento; todavía no agrega el
+endpoint ni modifica la validación de JWT, el refresh o la revocación de sesiones.
