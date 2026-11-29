@@ -27,10 +27,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verificar:
-    name: Pruebas con PostgreSQL aislado
+  pruebas:
+    name: Pruebas - grupo ${{ matrix.grupo }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      # Ambos grupos conservan sus informes aunque uno falle.
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          # *Tests incluye automáticamente las nuevas clases con ese sufijo.
+          - grupo: A
+            seleccion: '*Tests,LimitesDosFactoresPostgresIT,CuidadoCorreoPostgresIT,SuscripcionCicloPostgresIT,FotoPerfilPremiumPostgresIT,SuscripcionPrimerCobroPostgresIT,SuscripcionConsultaPostgresIT,MigracionesPostgresIT'
+          - grupo: B
+            seleccion: 'VerificacionDosFactoresPostgresIT,CuidadoPermisosPostgresIT,AlbumPremiumPostgresIT,CuidadoCompartidoPostgresIT,UsuarioPremiumPostgresIT,BadgePremiumPostgresIT,ExportacionPdfPostgresIT,MascotaPremiumPostgresIT,SuscripcionCancelacionPostgresIT,CuidadoCompartidoBasePostgresIT'
+    # Cada elemento de la matriz tiene un runner, PostgreSQL y volúmenes propios.
+    # El mismo puerto y nombre de Compose no se comparten entre runners.
     env:
       SPRING_PROFILES_ACTIVE: ci
       SPRING_CONFIG_LOCATION: classpath:/
@@ -66,10 +79,50 @@ jobs:
       - name: Crear PostgreSQL temporal vacío para las migraciones
         run: docker compose -f ci/compose.yaml up -d --wait --wait-timeout 120
 
-      - name: Ejecutar pruebas unitarias, HTTP, contexto y ciclo con PostgreSQL
+      - name: Ejecutar las pruebas del grupo
         working-directory: backend
+        env:
+          SELECCION_PRUEBAS: ${{ matrix.seleccion }}
         # Cada clase tiene su propia JVM: las pruebas MVC no alteran el logging del cliente HTTP.
-        run: bash mvnw -B -ntp -DreuseForks=false '-Dtest=*Tests,SuscripcionCicloPostgresIT,MigracionesPostgresIT,SuscripcionConsultaPostgresIT,SuscripcionCancelacionPostgresIT,SuscripcionPrimerCobroPostgresIT,MascotaPremiumPostgresIT,UsuarioPremiumPostgresIT,AlbumPremiumPostgresIT,FotoPerfilPremiumPostgresIT,BadgePremiumPostgresIT,CuidadoCompartidoBasePostgresIT,CuidadoCompartidoPostgresIT,CuidadoPermisosPostgresIT,CuidadoCorreoPostgresIT,ExportacionPdfPostgresIT,VerificacionDosFactoresPostgresIT,LimitesDosFactoresPostgresIT' verify
+        run: bash mvnw -B -ntp -DreuseForks=false "-Dtest=$SELECCION_PRUEBAS" verify
+
+      - name: Conservar resultados de pruebas
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pruebas-backend-${{ matrix.grupo }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: backend/target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Mostrar diagnóstico de PostgreSQL si falló la verificación
+        if: failure()
+        run: docker compose -f ci/compose.yaml logs --no-color --tail 80
+
+      - name: Eliminar únicamente el entorno temporal de CI
+        if: always()
+        run: docker compose -f ci/compose.yaml down --volumes --remove-orphans
+
+  verificar:
+    # Conserva el nombre del control anterior para las reglas de protección existentes.
+    name: Pruebas con PostgreSQL aislado
+    needs: pruebas
+    # Un grupo fallido debe hacer fallar este control, no dejarlo omitido.
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Exigir que ambos grupos hayan terminado correctamente
+        env:
+          RESULTADO_PRUEBAS: ${{ needs.pruebas.result }}
+        run: |
+          if [ "$RESULTADO_PRUEBAS" != 'success' ]; then
+            echo 'No se verifican ni publican imágenes: algún grupo falló, se canceló o se omitió.'
+            exit 1
+          fi
+
+      - name: Descargar el código probado por ambos grupos
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Preparar Docker Buildx para verificar las imágenes
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
@@ -98,23 +151,6 @@ jobs:
 
       - name: Verificar seed, recurrencias, permisos y persistencia de QA
         run: python3 ci/verificar_imagen_qa.py mismascotas-db-qa:verificacion mismascotas-backend:verificacion
-
-      - name: Conservar resultados de pruebas
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: pruebas-backend-${{ github.sha }}
-          path: backend/target/surefire-reports/
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Mostrar diagnóstico de PostgreSQL si falló la verificación
-        if: failure()
-        run: docker compose -f ci/compose.yaml logs --no-color --tail 80
-
-      - name: Eliminar únicamente el entorno temporal de CI
-        if: always()
-        run: docker compose -f ci/compose.yaml down --volumes --remove-orphans
 
   publicar:
     name: Publicar imágenes de backend y DB en Docker Hub
