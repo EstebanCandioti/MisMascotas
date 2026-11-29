@@ -1,5 +1,9 @@
 # Actualización automática del QA local
 
+## Carpeta de trabajo
+
+Por decisión del usuario, el trabajo habitual continúa en `D:\AAAIES\PP 2`, usando sus ramas. No se crean nuevos worktrees. Las copias anteriores se conservan hasta resolver su trabajo pendiente; no se eliminan ni se mueven archivos del usuario como parte de la actualización de QA.
+
 ## Activación
 
 Ejecutar desde esta copia con PowerShell 7.
@@ -9,6 +13,8 @@ pwsh -File scripts/Configurar-QALocal.ps1
 ```
 
 La configuración identifica el proyecto Docker `mismascotas-qa`. Se guarda en `.qa-local/config.json`, excluido de Git. El instalador activa `.githooks/post-commit` únicamente en el worktree actual y registra la ruta de PowerShell para que funcione también desde un cliente Git.
+
+Al crear otro worktree, ejecutar el instalador también allí antes de hacer commits destinados a QA. El archivo `.qa-local/config.json` no se copia por cambiar de rama ni se comparte con otros worktrees. Tener `core.hooksPath=.githooks` sin ese archivo no alcanza para actualizar el contenedor.
 
 ## Flujo después de un commit
 

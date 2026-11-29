@@ -1,0 +1,780 @@
+{
+  "info": {
+    "name": "MisMascotas — Límites 2FA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar completa en Runner con MisMascotas Local. Usa baseUrl y mailpitUrl del entorno. Requiere backend actualizado con V14 y SMTP dirigido a Mailpit. Crea una cuenta sintética nueva @example.test en cada corrida; no usa ni modifica email, password o accessToken de tu entorno. Obtiene automáticamente los códigos de esa cuenta desde Mailpit y conserva su estado en variables dosFa de colección. No necesita pegar códigos ni credenciales. Ejecutar en menos de un minuto. Verifica quinto acierto, agotamiento, reutilización, reinicio por éxito, 429, CORS y refresh independiente. Los niveles largos, 24 h, rollback y carreras se prueban con PostgreSQL/Clock en CI. No borra mensajes ajenos ni cuentas; no existe un endpoint para retirar la cuenta de prueba. Usar solo en un entorno local de pruebas. Versión 1.1: las variables dosFa de cada corrida prevalecen sobre valores viejos del entorno. No editar los cuerpos para usar una cuenta distinta. Si el correo no corresponde o falla un paso que debe crear la sesión, Runner se detiene para evitar errores derivados.",
+    "version": "1.1.0"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Mantiene cada corrida aislada de valores dosFa viejos en el entorno.",
+          "for (const clave of [\"dosFaEmail\", \"dosFaPassword\", \"dosFaPreAuth\", \"dosFaCodigo\", \"dosFaCorreoId\", \"dosFaCorreoAnterior\", \"dosFaAccessToken\", \"dosFaRefreshToken\", \"dosFaLecturasCorreo\"]) {",
+          "  pm.variables.set(clave, pm.collectionVariables.get(clave) || \"\");",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "mailpitUrl",
+      "value": "http://localhost:8025",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Registrar una cuenta exclusiva para esta corrida",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"Prueba de límites 2FA\", \"email\": \"{{dosFaEmail}}\", \"password\": \"{{dosFaPassword}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.collectionVariables.set(\"dosFaEmail\", \"2fa-\" + id + \"@example.test\");",
+              "pm.collectionVariables.set(\"dosFaPassword\", \"Prueba2FA-2026!a\");",
+              "for (const clave of [\"dosFaPreAuth\", \"dosFaCodigo\", \"dosFaCorreoId\", \"dosFaCorreoAnterior\", \"dosFaAccessToken\", \"dosFaRefreshToken\"]) pm.collectionVariables.unset(clave);",
+              "pm.collectionVariables.set(\"dosFaLecturasCorreo\", \"0\");",
+              "// Las variables locales prevalecen sobre las del entorno y los datos del Runner.",
+              "for (const clave of [\"dosFaEmail\", \"dosFaPassword\", \"dosFaPreAuth\", \"dosFaCodigo\", \"dosFaCorreoId\", \"dosFaCorreoAnterior\", \"dosFaAccessToken\", \"dosFaRefreshToken\", \"dosFaLecturasCorreo\"]) {",
+              "  pm.variables.set(clave, pm.collectionVariables.get(clave) || \"\");",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set(\"dosFaPreAuth\", pm.response.json().token);",
+              "  pm.collectionVariables.set(\"dosFaLecturasCorreo\", \"0\");",
+              "}",
+              "else pm.execution.setNextRequest(null);",
+              "pm.test(\"Devuelve token de preautenticación\", () => pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 — Buscar el correo nuevo en Mailpit",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/search?query=to%3A{{dosFaEmail}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuesta = pm.response.json();",
+              "const mensajes = (respuesta.messages || []).filter(m => m.ID !== pm.collectionVariables.get(\"dosFaCorreoAnterior\"));",
+              "if (mensajes.length) {",
+              "  pm.collectionVariables.set(\"dosFaCorreoId\", mensajes[0].ID);",
+              "  pm.collectionVariables.set(\"dosFaLecturasCorreo\", \"0\");",
+              "  pm.test(\"Hay un correo nuevo de la cuenta de esta corrida\", () => pm.expect(mensajes[0].ID).to.be.a(\"string\").and.not.empty);",
+              "} else {",
+              "  const intentos = Number(pm.collectionVariables.get(\"dosFaLecturasCorreo\") || \"0\") + 1;",
+              "  pm.collectionVariables.set(\"dosFaLecturasCorreo\", String(intentos));",
+              "  if (intentos >= 20) {",
+              "    pm.test(\"Mailpit recibió el correo en cinco segundos\", () => pm.expect.fail(\"Revisá SMTP, mailpitUrl y que el backend esté actualizado\"));",
+              "    pm.execution.setNextRequest(null);",
+              "  } else {",
+              "    pm.execution.setNextRequest(pm.info.requestId);",
+              "    setTimeout(() => {}, 250);",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — Obtener el código recibido",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/message/{{dosFaCorreoId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const correo = pm.response.json();",
+              "const encontrado = (correo.Text || \"\").match(/\\b\\d{6}\\b/);",
+              "const destinatarioCorrecto = (correo.To || []).some(p => p.Address === pm.collectionVariables.get(\"dosFaEmail\"));",
+              "pm.test(\"El correo corresponde a la cuenta de prueba\", () => pm.expect(destinatarioCorrecto).to.equal(true));",
+              "pm.test(\"Contiene un código de seis dígitos\", () => pm.expect(encontrado).not.to.equal(null));",
+              "if (pm.response.code === 200 && destinatarioCorrecto && encontrado) {",
+              "  pm.collectionVariables.set(\"dosFaCodigo\", encontrado[0]);",
+              "  pm.collectionVariables.set(\"dosFaCorreoAnterior\", pm.collectionVariables.get(\"dosFaCorreoId\"));",
+              "} else {",
+              "  pm.collectionVariables.unset(\"dosFaCodigo\");",
+              "  pm.variables.set(\"dosFaCodigo\", \"\");",
+              "  pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 — Fallo 1 del primer código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 — Fallo 2 del primer código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 — Fallo 3 del primer código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 — Fallo 4 del primer código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 — Acertar en el quinto intento",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{dosFaCodigo}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Contrato de sesión sin cambios\", () => pm.expect(pm.response.json()).to.have.all.keys(\"accessToken\", \"refreshToken\", \"tipo\", \"accessTokenExpiraEn\"));",
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set(\"dosFaAccessToken\", pm.response.json().accessToken);",
+              "  pm.collectionVariables.set(\"dosFaRefreshToken\", pm.response.json().refreshToken);",
+              "} else pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 — Rechazar la reutilización del código consumido",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{dosFaCodigo}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 — El éxito permite emitir otro código sin espera",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "http://localhost:5173"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{dosFaEmail}}\", \"password\": \"{{dosFaPassword}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set(\"dosFaPreAuth\", pm.response.json().token);",
+              "  pm.collectionVariables.set(\"dosFaLecturasCorreo\", \"0\");",
+              "}",
+              "else pm.execution.setNextRequest(null);",
+              "pm.test(\"Devuelve token de preautenticación\", () => pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 — Buscar el correo nuevo en Mailpit",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/search?query=to%3A{{dosFaEmail}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuesta = pm.response.json();",
+              "const mensajes = (respuesta.messages || []).filter(m => m.ID !== pm.collectionVariables.get(\"dosFaCorreoAnterior\"));",
+              "if (mensajes.length) {",
+              "  pm.collectionVariables.set(\"dosFaCorreoId\", mensajes[0].ID);",
+              "  pm.collectionVariables.set(\"dosFaLecturasCorreo\", \"0\");",
+              "  pm.test(\"Hay un correo nuevo de la cuenta de esta corrida\", () => pm.expect(mensajes[0].ID).to.be.a(\"string\").and.not.empty);",
+              "} else {",
+              "  const intentos = Number(pm.collectionVariables.get(\"dosFaLecturasCorreo\") || \"0\") + 1;",
+              "  pm.collectionVariables.set(\"dosFaLecturasCorreo\", String(intentos));",
+              "  if (intentos >= 20) {",
+              "    pm.test(\"Mailpit recibió el correo en cinco segundos\", () => pm.expect.fail(\"Revisá SMTP, mailpitUrl y que el backend esté actualizado\"));",
+              "    pm.execution.setNextRequest(null);",
+              "  } else {",
+              "    pm.execution.setNextRequest(pm.info.requestId);",
+              "    setTimeout(() => {}, 250);",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 — Obtener el código recibido",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/message/{{dosFaCorreoId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const correo = pm.response.json();",
+              "const encontrado = (correo.Text || \"\").match(/\\b\\d{6}\\b/);",
+              "const destinatarioCorrecto = (correo.To || []).some(p => p.Address === pm.collectionVariables.get(\"dosFaEmail\"));",
+              "pm.test(\"El correo corresponde a la cuenta de prueba\", () => pm.expect(destinatarioCorrecto).to.equal(true));",
+              "pm.test(\"Contiene un código de seis dígitos\", () => pm.expect(encontrado).not.to.equal(null));",
+              "if (pm.response.code === 200 && destinatarioCorrecto && encontrado) {",
+              "  pm.collectionVariables.set(\"dosFaCodigo\", encontrado[0]);",
+              "  pm.collectionVariables.set(\"dosFaCorreoAnterior\", pm.collectionVariables.get(\"dosFaCorreoId\"));",
+              "} else {",
+              "  pm.collectionVariables.unset(\"dosFaCodigo\");",
+              "  pm.variables.set(\"dosFaCodigo\", \"\");",
+              "  pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 — Fallo 1 del segundo código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 — Fallo 2 del segundo código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 — Fallo 3 del segundo código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 — Fallo 4 del segundo código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 — Fallo 5 del segundo código",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"000000\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 — Sexto intento correcto rechazado por agotamiento",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{dosFaCodigo}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
+              "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 — Pedir otro código antes de tiempo devuelve 429",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "http://localhost:5173"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{dosFaEmail}}\", \"password\": \"{{dosFaPassword}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 429\", () => pm.response.to.have.status(429));",
+              "pm.test(\"Espera explícita de emisión\", () => pm.expect(pm.response.json().codigo).to.equal(\"ESPERA_CODIGO_VERIFICACION\"));",
+              "pm.test(\"Retry-After positivo\", () => pm.expect(Number(pm.response.headers.get(\"Retry-After\"))).to.be.within(1, 60));",
+              "pm.test(\"El navegador puede leer Retry-After\", () => pm.expect(pm.response.headers.get(\"Access-Control-Expose-Headers\")).to.include(\"Retry-After\"));",
+              "pm.test(\"Contrato uniforme del error\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 — La sesión anterior todavía puede renovarse",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refreshToken\": \"{{dosFaRefreshToken}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Contrato de sesión sin cambios\", () => pm.expect(pm.response.json()).to.have.all.keys(\"accessToken\", \"refreshToken\", \"tipo\", \"accessTokenExpiraEn\"));",
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set(\"dosFaAccessToken\", pm.response.json().accessToken);",
+              "  pm.collectionVariables.set(\"dosFaRefreshToken\", pm.response.json().refreshToken);",
+              "} else pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 — El refresh no reinicia la espera",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "http://localhost:5173"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{dosFaEmail}}\", \"password\": \"{{dosFaPassword}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 429\", () => pm.response.to.have.status(429));",
+              "pm.test(\"Espera explícita de emisión\", () => pm.expect(pm.response.json().codigo).to.equal(\"ESPERA_CODIGO_VERIFICACION\"));",
+              "pm.test(\"Retry-After positivo\", () => pm.expect(Number(pm.response.headers.get(\"Retry-After\"))).to.be.within(1, 60));",
+              "pm.test(\"El navegador puede leer Retry-After\", () => pm.expect(pm.response.headers.get(\"Access-Control-Expose-Headers\")).to.include(\"Retry-After\"));",
+              "pm.test(\"Contrato uniforme del error\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -54,14 +54,14 @@ class MigracionesPostgresIT {
     @Test
     void baseVaciaSeInicializaYReiniciarNoDuplicaCatalogoNiBorraDatos() throws Exception {
         migrar(false);
-        assertThat(versionesExitosas()).isEqualTo(4);
+        assertThat(versionesExitosas()).isEqualTo(6);
         assertThat(sql.queryForObject("SELECT script FROM flyway_schema_history WHERE version='9'", String.class))
                 .isEqualTo("B9__esquema_actual.sql");
         assertThat(sql.queryForObject("SELECT count(*) FROM estados", Integer.class)).isEqualTo(16);
         UUID usuario = usuario();
         String huella = huella();
         migrar(false);
-        assertThat(versionesExitosas()).isEqualTo(4);
+        assertThat(versionesExitosas()).isEqualTo(6);
         assertThat(sql.queryForObject("SELECT count(*) FROM estados", Integer.class)).isEqualTo(16);
         assertThat(sql.queryForObject("SELECT nombre FROM usuario WHERE id_usuario = ?", String.class, usuario))
                 .isEqualTo("Usuario conservado");
@@ -320,6 +320,57 @@ class MigracionesPostgresIT {
         sql.execute("SET mismascotas.entorno = 'qa-web';\n" + seed);
         assertThat(sql.queryForObject("SELECT count(*) FROM ocurrencia_recordatorio", Integer.class)).isZero();
         assertThat(sql.queryForObject("SELECT count(*) FROM recordatorio", Integer.class)).isEqualTo(15);
+    }
+
+    @Test
+    void v13ConservaCodigosExistentesEInicializaLosIntentosEnCero() throws Exception {
+        Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
+                .locations("classpath:db/migration").target("12").load().migrate();
+        UUID actor = usuario();
+        sql.update("""
+                INSERT INTO codigo_verificacion(id_codigo,usuario_id,codigo,expira_en,usado)
+                VALUES (?,?,'123456',now()+interval '10 minutes',false),
+                       (?,?,'654321',now()-interval '10 minutes',true)
+                """, UUID.randomUUID(), actor, UUID.randomUUID(), actor);
+        String antes = sql.queryForObject("SELECT jsonb_agg(to_jsonb(c) ORDER BY id_codigo)::text FROM codigo_verificacion c", String.class);
+        Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
+                .locations("classpath:db/migration").target("13").load().migrate();
+        assertThat(sql.queryForObject("""
+                SELECT jsonb_agg(to_jsonb(c)-'intentos_fallidos' ORDER BY id_codigo)::text
+                FROM codigo_verificacion c
+                """, String.class)).isEqualTo(antes);
+        assertThat(sql.queryForObject("SELECT count(*) FROM codigo_verificacion WHERE intentos_fallidos=0", Integer.class)).isEqualTo(2);
+        assertThatThrownBy(() -> sql.update("UPDATE codigo_verificacion SET intentos_fallidos=-1"))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
+                .locations("classpath:db/migration").target("13").load().migrate();
+        assertThat(sql.queryForObject("SELECT count(*) FROM codigo_verificacion", Integer.class)).isEqualTo(2);
+    }
+
+    @Test
+    void v14ConservaContadoresHistoricosYDistingueVerificacionDeReemplazo() {
+        Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
+                .locations("classpath:db/migration").target("13").load().migrate();
+        UUID actor = usuario();
+        UUID anterior = UUID.randomUUID(), reciente = UUID.randomUUID(), usado = UUID.randomUUID();
+        sql.update("""
+                INSERT INTO codigo_verificacion(id_codigo,usuario_id,codigo,creado_en,expira_en,usado,intentos_fallidos)
+                VALUES (?,?,'111111',now()-interval '1 minute',now()+interval '10 minutes',false,8),
+                       (?,?,'222222',now(),now()+interval '10 minutes',false,3),
+                       (?,?,'333333',now()-interval '2 minutes',now(),true,1)
+                """, anterior, actor, reciente, actor, usado, actor);
+        Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
+                .locations("classpath:db/migration").load().migrate();
+        assertThat(sql.queryForObject("SELECT count(*) FROM codigo_verificacion", Integer.class)).isEqualTo(3);
+        assertThat(sql.queryForObject("SELECT intentos_verificacion FROM codigo_verificacion WHERE id_codigo=?", Integer.class, anterior)).isEqualTo(8);
+        assertThat(sql.queryForObject("SELECT intentos_verificacion FROM codigo_verificacion WHERE id_codigo=?", Integer.class, reciente)).isEqualTo(3);
+        assertThat(sql.queryForObject("SELECT count(*) FROM codigo_verificacion WHERE verificado_en IS NOT NULL", Integer.class)).isZero();
+        assertThat(sql.queryForObject("SELECT id_codigo FROM codigo_verificacion WHERE usado=false", UUID.class)).isEqualTo(reciente);
+        assertThat(sql.queryForObject("SELECT count(DISTINCT orden_emision) FROM codigo_verificacion", Integer.class)).isEqualTo(3);
+        assertThatThrownBy(() -> sql.update("UPDATE codigo_verificacion SET intentos_verificacion=-1 WHERE id_codigo=?", reciente))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> sql.update("UPDATE codigo_verificacion SET usado=false WHERE id_codigo=?", usado))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 
     @Test

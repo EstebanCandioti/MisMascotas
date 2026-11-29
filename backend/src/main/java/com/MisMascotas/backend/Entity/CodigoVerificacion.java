@@ -54,6 +54,17 @@ public class CodigoVerificacion {
     @Builder.Default
     private Boolean usado = false;
 
+    // Incluye el intento correcto y las reservas cuya creación de sesión termina en rollback.
+    @Column(name = "intentos_verificacion", nullable = false)
+    private int intentosVerificacion;
+
+    @Column(name = "verificado_en")
+    private Instant verificadoEn;
+
+    // Desempata emisiones con la misma fecha sin depender del orden aleatorio de los UUID.
+    @Column(name = "orden_emision", insertable = false, updatable = false, nullable = false)
+    private Long ordenEmision;
+
     @PrePersist
     protected void onCreate() {
         if (creadoEn == null) {
