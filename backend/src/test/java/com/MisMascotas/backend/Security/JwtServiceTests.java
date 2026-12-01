@@ -52,6 +52,9 @@ class JwtServiceTests {
         assertThat(((Number) claimsAcceso.get("versionSesion")).longValue()).isEqualTo(version);
         assertThat(((Number) claimsPreAuth.get("versionSesion")).longValue()).isEqualTo(version);
         assertThat(jwt.extraerVersionSesion(acceso.token())).isEqualTo(version);
+        assertThat(jwt.validarTokenAcceso(acceso.token()))
+                .isEqualTo(new JwtService.CredencialesAcceso(usuario.getIdUsuario(), usuario.getEmail(), version));
+        assertThat(jwt.validarTokenAcceso(preAuth)).isNull();
         assertThat(jwt.validarTokenPreAuth(preAuth))
                 .isEqualTo(new JwtService.PreAutenticacion(usuario.getIdUsuario(), version));
         assertThat(claimsAcceso.get("pre_auth")).isNull();

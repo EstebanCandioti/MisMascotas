@@ -4,15 +4,16 @@
 
 SES-01 define el contrato de desactivación y SES-02 agrega la versión de sesión a la cuenta.
 SES-03 incluye esa versión en los JWT y la exige al verificar el 2FA.
-El filtro de acceso, el control del refresh y la operación de desactivación siguen pendientes de las tareas siguientes.
+SES-04 valida la cuenta en el filtro y SES-05 protege la renovación del refresh.
+La operación de desactivación y la revocación de todas las sesiones siguen pendientes de SES-06/07.
 
 | Tarea | Resultado verificable | Estado |
 | --- | --- | --- |
 | SES-01 | Contrato de desactivación y reactivación documentado | Completa |
 | SES-02 | Campo y migración con conservación de datos y pruebas PostgreSQL | Completa |
 | SES-03 | Versión en JWT de acceso y preautenticación, y validación en 2FA | Completa |
-| SES-04 | Filtro rechaza cuentas inactivas y versiones anteriores | Pendiente |
-| SES-05 | Refresh valida la cuenta y se coordina con la desactivación | Pendiente |
+| SES-04 | Filtro rechaza cuentas inactivas y versiones anteriores | Completa |
+| SES-05 | Refresh valida la cuenta y se coordina con la desactivación | Completa |
 | SES-06 | Desactivación, incremento de versión y revocaciones en una transacción | Pendiente |
 | SES-07 | Endpoint propio de desactivación y pruebas HTTP | Pendiente |
 | SES-08 | Reactivación rechaza credenciales anteriores y admite login nuevo | Pendiente |
@@ -142,7 +143,7 @@ La comprobación de cuenta activa y versión está en el `WHERE` de la consulta 
 
 Si la versión ya era incorrecta antes de reservar, no se gasta ningún intento. Si cambia después de confirmar una reserva, se rechaza la sesión y queda gastada esa reserva, como en los fallos de creación de sesión. Se conservan el quinto acierto, el máximo de cinco reservas y el rollback del consumo y la sesión.
 
-### Alcance de esta entrega
+### Alcance al cerrar SES-03
 
 Los access tokens emitidos por el 2FA o el refresh ya contienen la versión. Su comparación en las rutas protegidas corresponde a SES-04; SES-03 no completa la revocación general de accesos. SES-05 conserva pendiente la validación del refresh y SES-06/07, la desactivación. No se agrega una ruta de reactivación.
 
@@ -171,3 +172,57 @@ $env:SPRING_PROFILES_ACTIVE = "ci"
 $env:SPRING_CONFIG_LOCATION = "classpath:/"
 ./mvnw.cmd -B -ntp '-Dtest=JwtServiceTests,VerificacionDosFactoresPostgresIT,LimitesDosFactoresPostgresIT' test
 ```
+
+## SES-04 Cuenta y versión en el filtro JWT
+
+Para autenticar una petición protegida, `JwtFilter` exige:
+
+1. JWT de acceso con firma válida, vencimiento futuro, email, ID de usuario y versión entera no negativa.
+2. Que sea un token de acceso: un token de preautenticación sigue sin servir como Bearer en esas rutas.
+3. Una cuenta actual con ese ID, ese email, `activo=true` y la misma versión. La consulta aplica estas condiciones en PostgreSQL antes de crear la autenticación.
+
+`JwtService.validarTokenAcceso` lee los datos del mismo JWT firmado. `CustomUserDetailsService.cargarParaTokenAcceso` contrasta la cuenta. Solo después se carga la autenticación en el contexto de seguridad y continúa la petición.
+
+Si falta la cuenta, está inactiva, cambió la versión o el JWT es inválido, el filtro devuelve `401 / NO_AUTENTICADO` y no continúa hacia el controlador. Se mantiene el JSON `codigo`, `mensaje`, `timestamp`, el mensaje genérico de token inválido y el mensaje específico ya existente para preautenticación. La ausencia de credencial sigue resuelta por el punto de entrada de seguridad, también con 401.
+
+No se agrega un bloqueo de escritura a las lecturas normales. El control se repite en cada petición; una autenticación que ya comenzó no sustituye las comprobaciones transaccionales de las operaciones que cambian sesiones.
+
+Los access tokens anteriores a SES-03, sin `versionSesion`, ahora reciben 401. Un refresh válido de una cuenta activa permite obtener un access token actualizado. No se interpreta un claim ausente como versión cero.
+
+## SES-05 Renovación del refresh y bloqueos
+
+`POST /auth/refresh` sigue recibiendo `{ "refreshToken": "..." }` por JSON, sin exigir un access token vigente. Devuelve el contrato existente de sesión. Una cuenta inactiva recibe `401 / NO_AUTENTICADO`, con el error actual `Refresh token invalido`, sin crear reemplazos ni modificar el refresh recibido.
+
+La renovación se resuelve en una transacción con este orden:
+
+1. Hashear el valor recibido y consultar únicamente el ID de su cuenta, sin cargar ni bloquear la entidad refresh.
+2. Bloquear la cuenta activa mediante `findActivoPorIdConBloqueo`. El estado activo se exige en la consulta SQL, evitando una lectura desactualizada de JPA.
+3. Bloquear el refresh, comprobar que sigue perteneciendo a esa cuenta y validar revocación y vencimiento.
+4. Crear el reemplazo, revocar el recibido y guardar el vínculo entre ambos. El bloqueo de la cuenta se mantiene hasta confirmar la transacción.
+
+La consulta inicial devuelve un ID porque cargar el refresh antes del bloqueo podría dejar su estado anterior en la caché de JPA. El bloqueo de la cuenta también serializa las renovaciones de distintas sesiones del mismo usuario. La desactivación deberá mantener el mismo orden: cuenta primero, refresh después.
+
+Se conserva la detección de reutilización: presentar un refresh ya reemplazado revoca los refresh activos de la cuenta. Esa revocación se confirma aunque la respuesta sea 401 (`noRollbackFor=RefreshTokenInvalidoException`). Un fallo inesperado al guardar el reemplazo sí revierte la rotación y deja el token original sin consumir.
+
+### Verificación de SES-04 y SES-05
+
+- HTTP con la cadena real de seguridad y PostgreSQL 17.6: cuenta activa con versión actual llega al controlador; cuenta inactiva, eliminada, con versión anterior o credencial inválida recibe 401. Un espía del controlador comprueba que los rechazos no ejecutan su método.
+- Casos de identidad y token: versiones ausente/futura/texto/negativa/decimal; ID inexistente o inválido; email distinto, incluso de otra cuenta existente; firma incorrecta; vencimiento; preautenticación; cadena opaca y ausencia de token.
+- Reactivación preparada por SQL: conserva la versión incrementada, rechaza el access token anterior y admite uno nuevo. No se agrega una ruta pública de reactivación.
+- Renovación normal: un único reemplazo, revocación del original, vínculo persistido y access token nuevo utilizable con la versión vigente.
+- Cuenta inactiva, refresh desconocido o vencido: 401 sin crear reemplazos. Reutilización del token rotado: se conserva la revocación de todas las sesiones.
+- Fallo forzado de persistencia: rollback de la rotación y reintento exitoso con el original.
+- Bloqueo real: una transacción de preparación mantiene bloqueada la cuenta mientras entra la renovación. Se comprueba la espera en PostgreSQL y que la fila refresh siga disponible con `FOR UPDATE NOWAIT`. Tras confirmar inactividad, incremento de versión y revocación preparados por SQL, la renovación devuelve 401 sin reemplazo. Esta prueba verifica el orden de SES-05; las carreras con el servicio real de desactivación siguen en SES-09.
+
+`SesionSeguridadPostgresIT` queda incluida explícitamente en CI. Las pruebas unitarias del refresh también exigen el orden cuenta → token y conservan la regla de confirmación de revocaciones. La observación de `pg_stat_activity` renueva su instantánea dentro de la transacción para detectar la espera real.
+
+La desactivación completa, su endpoint y la cancelación automática de Mercado Pago todavía requieren las tareas siguientes. No se considera cerrado SES-08 ni SES-09 con la preparación SQL de estos casos.
+
+### Resultado de SES-04 y SES-05
+
+- Regresión completa con la selección actualizada de CI y compilación limpia: 950 pruebas aprobadas, sin fallos, errores ni omisiones.
+- Los 28 casos de `SesionSeguridadPostgresIT` usan HTTP automatizado, JWT reales y PostgreSQL 17.6 descartable. Se verifican el rechazo antes del controlador, identidad, versión, rotación, rollback y orden de bloqueos.
+- Las pruebas existentes de JWT se ampliaron para leer las credenciales de acceso y rechazar preautenticación en ese uso. Las del refresh ahora verifican el orden cuenta → token y conservan la comprobación de `noRollbackFor`.
+- La observación inicial del bloqueo no detectaba la espera porque las estadísticas quedaban en la instantánea de la transacción. Se corrigió la lectura con `pg_stat_clear_snapshot()`, manteniendo la exigencia de espera y `FOR UPDATE NOWAIT` sobre el refresh. La prueba individual y la regresión completa pasan.
+- Se mantuvieron las pruebas anteriores de 2FA: quinto acierto, máximo de reservas, consumo simultáneo y rollback de sesión.
+- No se agregan rutas ni migraciones. SES-06/07 siguen pendientes de implementar la desactivación y sus revocaciones; SES-09 probará las carreras con ese servicio real.

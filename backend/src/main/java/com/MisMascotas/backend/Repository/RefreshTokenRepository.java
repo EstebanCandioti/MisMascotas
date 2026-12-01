@@ -20,6 +20,10 @@ public interface RefreshTokenRepository extends Repository<RefreshToken, UUID> {
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
+    // Descubre la cuenta sin cargar el refresh en la caché de JPA ni bloquearlo antes que la cuenta.
+    @Query("select rt.usuario.idUsuario from RefreshToken rt where rt.tokenHash = :tokenHash")
+    Optional<UUID> findUsuarioIdByTokenHash(@Param("tokenHash") String tokenHash);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select rt from RefreshToken rt where rt.tokenHash = :tokenHash")
     Optional<RefreshToken> findByTokenHashConBloqueo(@Param("tokenHash") String tokenHash);

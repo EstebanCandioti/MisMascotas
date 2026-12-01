@@ -9,7 +9,6 @@ import java.util.UUID;
 import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import com.MisMascotas.backend.Entity.Usuario;
@@ -129,7 +128,7 @@ public class JwtService {
         }
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
+    public CredencialesAcceso validarTokenAcceso(String token) {
         try {
             Claims claims = extraerClaims(token);
             Date expiracion = claims.getExpiration();
@@ -137,14 +136,14 @@ public class JwtService {
             UUID idUsuario = extraerIdUsuarioDesdeClaims(claims);
             Boolean preAuth = claims.get(CLAIM_PRE_AUTH, Boolean.class);
 
-            return expiracion != null
-                    && expiracion.after(new Date())
-                    && email != null
-                    && email.equals(userDetails.getUsername())
-                    && idUsuario != null
-                    && !Boolean.TRUE.equals(preAuth);
+            Long versionSesion = extraerVersionSesionDesdeClaims(claims);
+            if (expiracion == null || !expiracion.after(new Date()) || email == null || email.isBlank()
+                    || idUsuario == null || versionSesion == null || Boolean.TRUE.equals(preAuth)) {
+                return null;
+            }
+            return new CredencialesAcceso(idUsuario, email, versionSesion);
         } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            return null;
         }
     }
 
@@ -201,6 +200,10 @@ public class JwtService {
 
     /** Identidad y versión leídas del mismo JWT firmado, aún pendientes de contrastar con la cuenta. */
     public record PreAutenticacion(UUID usuarioId, long versionSesion) {
+    }
+
+    /** Datos del JWT de acceso firmado, pendientes de contrastar con la cuenta actual. */
+    public record CredencialesAcceso(UUID usuarioId, String email, long versionSesion) {
     }
 
     public record TokenAcceso(String token, Instant expiraEn) {

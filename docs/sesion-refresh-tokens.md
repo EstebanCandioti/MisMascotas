@@ -10,8 +10,8 @@ El backend reemplaza el esquema anterior de un unico JWT de larga duracion por d
 1. `POST /auth/register` crea el usuario, genera un codigo de verificacion por email y devuelve un token de preautenticacion. No devuelve sesion.
 2. `POST /auth/login` valida credenciales, genera un codigo de verificacion por email y devuelve un token de preautenticacion.
 3. `POST /auth/verificar-codigo` recibe el token de preautenticacion por header Bearer y el codigo por body. Si el codigo es valido, devuelve `accessToken`, `refreshToken`, `tipo` y `accessTokenExpiraEn`.
-4. `POST /auth/refresh` recibe el refresh token y devuelve un par nuevo. Cada uso rota el refresh token: el anterior queda revocado y enlazado al nuevo.
-5. `POST /auth/logout` recibe el refresh token del dispositivo actual y lo revoca. El access token ya emitido sigue siendo valido hasta expirar porque no se consulta contra base.
+4. `POST /auth/refresh` recibe el refresh token, comprueba y bloquea la cuenta activa, luego bloquea el token y devuelve un par nuevo. Cada uso rota el refresh token: el anterior queda revocado y enlazado al nuevo.
+5. `POST /auth/logout` recibe el refresh token del dispositivo actual y lo revoca. El access token ya emitido sigue siendo valido hasta expirar mientras la cuenta siga activa y mantenga su version de sesion.
 
 ## Seguridad del refresh token
 
@@ -41,5 +41,7 @@ El contrato de desactivación y el avance de SES-01 a SES-10 están en
 [control_sesiones.md](control_sesiones.md). SES-02 agrega `Usuario.versionSesion`
 y la migración V15. SES-03 firma `versionSesion` en los JWT de acceso y preautenticación;
 el 2FA exige la versión actual antes de reservar y consumir el código. Un JWT de preautenticación
-sin versión requiere iniciar sesión de nuevo. El filtro de acceso (SES-04), el control del refresh
-(SES-05) y la operación de desactivación siguen pendientes. Las respuestas y las duraciones no cambian.
+sin versión requiere iniciar sesión de nuevo. SES-04 exige cuenta activa y versión coincidente
+en cada petición protegida, además de firma, vencimiento y tipo de token. SES-05 renueva únicamente
+para cuentas activas y bloquea primero la cuenta, después el refresh. Las respuestas y las duraciones
+no cambian. La operación de desactivación y la revocación general siguen pendientes de SES-06/07.
