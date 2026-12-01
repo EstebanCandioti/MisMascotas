@@ -1,3 +1,7 @@
+> **Backlog vigente:** [backlog_mvp.md](backlog_mvp.md), revisado el 1 de diciembre de 2026 y dividido en tickets por módulo.
+>
+> El contenido siguiente se conserva como plan histórico. Sus estados y prioridades no representan el trabajo pendiente actual.
+
 Plan de desarrollo — Backend MisMascotas
 
 Última actualización: 11 de octubre de 2026
