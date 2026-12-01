@@ -8,7 +8,7 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01 y SES-02 ya están completadas y se registran aparte.
+- Todos los tickets de las tablas siguen pendientes. SES-01, SES-02 y la decisión PAG-01 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
@@ -16,6 +16,7 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 ## Trabajo completado y publicación
 
 - SES-01: contrato de `DELETE /usuario/me` y regla de reactivación.
+- PAG-01: decisión cerrada el 1 de diciembre de 2026. Desactivar la cuenta cancela automáticamente la renovación en Mercado Pago, sin pedir una cancelación manual previa. Falta conectar y verificar ese comportamiento.
 - SES-02: `Usuario.versionSesion` y Flyway V15. Commit local `9fcb96d`; QA local actualizado con conservación de datos. Última regresión registrada: 901 pruebas aprobadas, sin omisiones.
 - Los controles efectivos y el endpoint de desactivación siguen pendientes de las tareas SES siguientes.
 - `origin/backend` revisado: `0df0222`, integración de la PR #9 con los límites del 2FA. SES-01/02 aún no están integradas allí.
@@ -44,11 +45,13 @@ SES-01 y SES-02 están completadas. Los sufijos A/B/C dividen las tareas origina
 
 ### Pagos y desactivación
 
-El webhook, las suscripciones, su consulta y la cancelación ya están implementados. Este ticket cierra una decisión nueva del ciclo de cuenta.
+El webhook, las suscripciones, su consulta y la cancelación ya están implementados. PAG-01 queda completada con la regla de cancelación automática al desactivar la cuenta. Los tickets siguientes conectan ese flujo con la desactivación y cierran sus fallos; no reabren los pagos recurrentes.
 
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
-| PAG-01 | P1 | Definir qué ocurre con los cobros recurrentes al desactivar una cuenta. | Decisión escrita para Premium vigente y sin suscripción, incluyendo qué ocurre si Mercado Pago no responde. Definir antes de SES-07; cualquier integración nueva se desglosa después. |
+| PAG-02 | P1 | Definir la recuperación ante fallos de MP durante la desactivación. | Documentar estado local, respuesta y reintento para timeout, cancelación no confirmada y cancelación remota confirmada con falla local. No afirmar éxito sin confirmación. |
+| PAG-03 | P1 | Conectar la desactivación con la cancelación existente. | Cancelar automáticamente la renovación habilitada de la cuenta, confirmar el resultado remoto y conservar pagos/vigencia. Una cuenta sin renovación no necesita una cancelación manual. Aplicar la recuperación acordada en PAG-02. |
+| PAG-04 | P1 | Probar la cancelación automática al desactivar. | HTTP/PostgreSQL con proveedor simulado: sin suscripción, renovación activa, ya cancelada, timeout y fallo local posterior. Reintentar no duplica acciones ni auditoría y conserva los pagos. |
 
 ### Protección del login
 
@@ -166,8 +169,8 @@ REL-01 no requiere publicar cada mejora P2: se entrega el alcance aprobado y pro
 ## Dependencias para empezar
 
 1. SES-03A precede a SES-03B y SES-04. SES-05 y SES-06 deben compartir la regla de bloqueo de la cuenta.
-2. PAG-01 debe cerrarse antes de habilitar SES-07. Si la decisión exige integración con Mercado Pago, crear y completar esos tickets antes de habilitar el endpoint.
-3. SES-07 requiere SES-03B, SES-04, SES-05 y SES-06. Después se cierran SES-08, las tres carreras de SES-09 y SES-10.
+2. PAG-01 está cerrada. PAG-02 precede a PAG-03; PAG-04 verifica la integración. Completar estos tickets antes de habilitar SES-07 como una operación completa.
+3. SES-07 requiere SES-03B, SES-04, SES-05, SES-06 y la integración PAG-03/PAG-04. Después se cierran SES-08, las tres carreras de SES-09 y SES-10.
 4. LGN-02 requiere LGN-01. ALB-03 requiere ALB-02.
 5. El equipo web puede verificar pagos, cuidado compartido, multimedia y PDF en paralelo al backend. El cierre de sesión debe volver a verificarse con los cambios SES integrados.
 6. REL-03 y las pruebas de entorno usan las imágenes finales de REL-02. El ensayo DEM-02 usa ese mismo paquete.

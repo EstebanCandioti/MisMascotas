@@ -70,8 +70,14 @@ El usuario debe iniciar sesión y completar un 2FA nuevo. Un token de preautenti
 No se crea una ruta pública de reactivación en este módulo; SES-08 comprobará la regla mediante preparación controlada de la cuenta.
 
 El contrato diferencia esta operación de `POST /auth/logout`, que revoca solamente el refresh recibido.
-El tratamiento de una suscripción con cobros recurrentes debe definirse antes de habilitar la desactivación al usuario:
-este contrato de seguridad no promete cancelar cobros ni modifica Mercado Pago. Esa decisión no bloquea la migración de SES-02.
+Regla acordada por el usuario el 1 de diciembre de 2026: **desactivar la cuenta cancela automáticamente la renovación en Mercado Pago**. No se exige una cancelación manual previa.
+
+La integración reutilizará la cancelación existente y su confirmación remota; no rehace el ciclo de pagos recurrentes. Se conservan los pagos y las fechas de cobertura ya abonada, sin reembolsos automáticos.
+La respuesta de desactivación completada no puede afirmar una cancelación que Mercado Pago no confirmó.
+
+Esta regla todavía requiere implementación. PAG-02 definirá la recuperación cuando MP no responda o la cancelación remota se confirme y luego falle el cierre local; PAG-03 conectará ambas operaciones y PAG-04 verificará los casos.
+Mercado Pago y PostgreSQL no comparten una transacción: las llamadas remotas se mantienen fuera de la transacción local, como en el servicio existente. SES-06 conserva la atomicidad de los cambios locales.
+No se habilita SES-07 como una operación completa hasta integrar y verificar esta regla.
 
 ## SES-02 Base persistente
 
