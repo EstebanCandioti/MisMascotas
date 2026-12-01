@@ -47,6 +47,22 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, UUID> 
 
     List<Suscripcion> findAllByUsuario_IdUsuario(UUID usuarioId);
 
+    @Query("""
+            select s.idSuscripcion as idSuscripcion, s.idSuscripcionMercadopago as idMercadoPago,
+                   e.nombre as estado, s.estadoMercadopago as estadoMercadoPago
+            from Suscripcion s join s.estadoCatalogo e where s.usuario.idUsuario = :usuarioId
+            order by s.idSuscripcion
+            """)
+    List<MandatoCuenta> buscarMandatosDeCuenta(@Param("usuarioId") UUID usuarioId);
+
+    interface MandatoCuenta {
+        UUID getIdSuscripcion();
+        String getIdMercadoPago();
+        String getEstado();
+        String getEstadoMercadoPago();
+    }
+
+
     @Query(value = """
             SELECT DISTINCT s.usuario_id FROM public.suscripcion s
             JOIN public.usuario u ON u.id_usuario = s.usuario_id

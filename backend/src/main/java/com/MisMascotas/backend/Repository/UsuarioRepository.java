@@ -24,6 +24,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
             """)
     int desactivarSiVersionVigente(@Param("usuarioId") UUID usuarioId, @Param("versionSesion") long versionSesion);
 
+    boolean existsByIdUsuarioAndActivoTrueAndVersionSesion(UUID idUsuario, long versionSesion);
+
     Optional<Usuario> findByIdUsuarioAndEmailAndActivoTrueAndVersionSesion(
             UUID idUsuario, String email, long versionSesion);
 

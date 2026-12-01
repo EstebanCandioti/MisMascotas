@@ -1,6 +1,7 @@
 package com.MisMascotas.backend.Service;
 
 import java.util.UUID;
+import com.MisMascotas.backend.Security.PrincipalSesion;
 
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -40,7 +41,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         Usuario usuario = usuarioRepository.findByIdUsuarioAndEmailAndActivoTrueAndVersionSesion(
                 idUsuario, email, versionSesion)
                 .orElseThrow(() -> new UsernameNotFoundException("La cuenta no esta disponible"));
-        return crearDetalles(usuario);
+        return new PrincipalSesion(crearDetalles(usuario), idUsuario, versionSesion);
     }
 
     private UserDetails crearDetalles(Usuario usuario) {

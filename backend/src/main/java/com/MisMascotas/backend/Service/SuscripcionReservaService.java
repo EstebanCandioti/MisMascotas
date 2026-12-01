@@ -37,9 +37,8 @@ public class SuscripcionReservaService {
 
     @Transactional
     public ReservaSuscripcion reservar(UUID usuarioId, String tipoPlan) {
-        Usuario usuario = usuarioRepository.findByIdConBloqueo(usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "Usuario no encontrado con ID: " + usuarioId));
+        Usuario usuario = usuarioRepository.findActivoPorIdConBloqueo(usuarioId)
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Credenciales invalidas"));
         Estado pendiente = estadoRepository.findByEntidadAndNombre(
                         ENTIDAD_SUSCRIPCION,
                         ESTADO_PENDIENTE)
@@ -112,9 +111,8 @@ public class SuscripcionReservaService {
             UUID usuarioId,
             UUID suscripcionId,
             String idMercadoPagoEsperado) {
-        Usuario usuario = usuarioRepository.findByIdConBloqueo(usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "Usuario no encontrado con ID: " + usuarioId));
+        Usuario usuario = usuarioRepository.findActivoPorIdConBloqueo(usuarioId)
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Credenciales invalidas"));
         Suscripcion anterior = suscripcionRepository
                 .findByIdSuscripcionAndUsuario_IdUsuario(suscripcionId, usuarioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(

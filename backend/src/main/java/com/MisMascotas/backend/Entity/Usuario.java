@@ -22,6 +22,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @Table(name = "usuario")
+// Una actualización de Premium no debe restaurar activo o versionSesion de una copia JPA anterior.
+@org.hibernate.annotations.DynamicUpdate
 public class Usuario {
 
     @Id

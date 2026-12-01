@@ -45,5 +45,5 @@ sin versión requiere iniciar sesión de nuevo. SES-04 exige cuenta activa y ver
 en cada petición protegida, además de firma, vencimiento y tipo de token. SES-05 renueva únicamente
 para cuentas activas y bloquea primero la cuenta, después el refresh. Las respuestas y las duraciones
 no cambian. SES-06 implementa la desactivación interna con revocación total y auditoría en una
-transacción. SES-08/09 verifican reactivación y carreras con el servicio real. El endpoint de SES-07
-y Postman de SES-10 siguen pendientes de aprobar la recuperación de Mercado Pago.
+transacción. SES-08/09 verifican reactivación y carreras con el servicio real. SES-07 expone el endpoint propio y exige cancelación confirmada de las renovaciones antes del cierre local.
+Contrato y recuperación: [desactivacion_cuenta_api.md](desactivacion_cuenta_api.md). La colección de SES-10 usa cuentas propias de la corrida.

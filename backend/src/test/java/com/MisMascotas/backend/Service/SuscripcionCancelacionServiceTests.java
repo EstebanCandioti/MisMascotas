@@ -104,6 +104,20 @@ class SuscripcionCancelacionServiceTests {
         assertThat(servicio.cancelar(uid, sid).resultado()).isEqualTo(Resultado.REQUIERE_CONCILIACION);
     }
 
+    @ParameterizedTest @ValueSource(strings={"authorized","paused","pending"})
+    void desactivacionCancelaMandatosSinCambiarLaMatrizDelEndpointManual(String inicial) {
+        var candidataBaja=new Candidata(sid,"mp-qa","PREMIUM_MENSUAL",true,null,true);
+        when(transacciones.buscarParaDesactivar(uid,sid)).thenReturn(candidataBaja);
+        var cancelada=remoto("cancelled");
+        when(proveedor.consultarPreapproval("mp-qa")).thenReturn(remoto(inicial),cancelada);
+        when(transacciones.confirmar(uid,candidataBaja,cancelada)).thenReturn(
+                new CancelarSuscripcionResponseDTO(sid,Resultado.CANCELADA,"CANCELADA",null,null));
+        assertThat(servicio.cancelarParaDesactivar(uid,sid).resultado()).isEqualTo(Resultado.CANCELADA);
+        verify(transacciones).buscarParaDesactivar(uid,sid);
+        verify(transacciones,never()).buscar(uid,sid);
+        verify(proveedor).cancelarPreapproval("mp-qa");
+    }
+
     private PreapprovalConsultado remoto(String estado) {
         return new PreapprovalConsultado("mp-qa", sid.toString(), estado, null, null, null, 1, "months");
     }

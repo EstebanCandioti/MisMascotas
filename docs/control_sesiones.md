@@ -6,7 +6,7 @@ SES-01 define el contrato de desactivación y SES-02 agrega la versión de sesi�
 SES-03 incluye esa versión en los JWT y la exige al verificar el 2FA.
 SES-04 valida la cuenta en el filtro y SES-05 protege la renovación del refresh.
 SES-06 implementa el servicio interno de desactivación y revocación total. SES-08/09 verifican reactivación y carreras.
-El endpoint de SES-07 y el cierre de Postman de SES-10 siguen pendientes de definir la recuperación de Mercado Pago.
+SES-07 conecta el endpoint propio con la cancelación confirmada de MP. SES-10 incorpora la colección de QA y registra sus resultados.
 
 | Tarea | Resultado verificable | Estado |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ El endpoint de SES-07 y el cierre de Postman de SES-10 siguen pendientes de defi
 | SES-04 | Filtro rechaza cuentas inactivas y versiones anteriores | Completa |
 | SES-05 | Refresh valida la cuenta y se coordina con la desactivación | Completa |
 | SES-06 | Desactivación, incremento de versión y revocaciones en una transacción | Completa |
-| SES-07 | Endpoint propio de desactivación y pruebas HTTP | Pendiente |
+| SES-07 | Endpoint propio de desactivación y pruebas HTTP | Completa |
 | SES-08 | Reactivación rechaza credenciales anteriores y admite login nuevo | Completa |
 | SES-09 | Carreras reales entre desactivación, refresh y 2FA | Completa |
 | SES-10 | Postman, documentación y regresión completa | Pendiente |
@@ -259,11 +259,13 @@ La prueba inicia dos sesiones mediante login y 2FA reales por HTTP, y prepara un
 
 Las pruebas usan barreras, observan la espera real en `pg_stat_activity` y tienen plazos para detectar bloqueos cruzados. Verifican estado, versión, códigos, refresh y uso HTTP de las credenciales, no solo la finalización de los hilos.
 
-## Estado de SES-07 y SES-10
+## SES-07 Endpoint propio y recuperación de MP
 
-Todavía no se habilita `DELETE /usuario/me`. Está pendiente aprobar la recuperación de MP antes de conectar el endpoint completo. Propuesta presentada al usuario: confirmar primero la cancelación de la renovación; si no se confirma, conservar la cuenta activa y responder 409 para reintentar. Si MP confirma pero falla la transacción local, informar error y completar lo pendiente al reintentar, sin repetir una cancelación ya confirmada.
+Regla aprobada el 1 de diciembre de 2026: confirmar primero la cancelación en MP y después desactivar. Sin confirmación, conservar la cuenta activa y responder 409 para reintentar. Si MP canceló pero falla el cierre local, informar error y recuperar lo pendiente al reintentar.
 
-La política de recuperación sigue pendiente de aprobación. La cancelación de MP se mantendrá fuera de la transacción SQL. Postman de desactivación y la comprobación del endpoint quedan para SES-10 una vez resuelta esa definición.
+El contrato final está en [desactivacion_cuenta_api.md](desactivacion_cuenta_api.md). Incluye identidad y versión del principal autenticado, control de todos los mandatos, checkouts pendientes, rechazo de altas concurrentes, tiempos de espera y conservación de los datos. La cancelación manual mantiene su contrato anterior.
+
+SES-10 incorpora la colección Postman autónoma y la regresión completa; los resultados se registran en el cierre de esta entrega.
 
 ### Pruebas incorporadas
 
@@ -277,6 +279,6 @@ La política de recuperación sigue pendiente de aprobación. La cancelación de
 - HTTP automatizado: se verifican login y 2FA nuevos, rechazo de access/preautenticación/refresh anteriores, y rechazo de credenciales emitidas durante una carrera antes de la desactivación.
 - Unitarias: regresión existente de JWT, refresh y demás módulos aprobada; no se agregan unitarias que repliquen las consultas de esta operación.
 - Regresión completa con selección actualizada de CI: 973 pruebas aprobadas, sin fallos, errores ni omisiones. Incluye las pruebas nuevas y conserva las anteriores.
-- Postman del endpoint de desactivación: pendiente; SES-07 todavía no está habilitado porque falta aprobar la recuperación de MP. No se considera cerrado SES-10 ni se informa una prueba Postman que no se ejecutó.
+- En esa etapa, Postman estaba pendiente porque SES-07 todavía no estaba habilitado. Su ejecución corresponde al cierre de SES-07/10 registrado a continuación.
 
 La primera ejecución detectó un problema al configurar el espía de auditoría fuera de una transacción `MANDATORY`. La prueba ahora configura el objeto objetivo del proxy de Spring; el servicio real sigue exigiendo la transacción y el fallo se fuerza después de insertar y vaciar la auditoría. La ejecución focalizada y la regresión completa pasan, sin cambiar la exigencia de rollback.

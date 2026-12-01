@@ -46,6 +46,11 @@ public class GlobalExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    @ExceptionHandler(DesactivacionNoConfirmadaException.class)
+    public ResponseEntity<ErrorResponse> handleDesactivacionNoConfirmada(DesactivacionNoConfirmadaException ex) {
+        return buildResponse(HttpStatus.CONFLICT, "DESACTIVACION_NO_CONFIRMADA", ex.getMessage());
+    }
+
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ResponseEntity<ErrorResponse> handleRecursoNoEncontradoException(RecursoNoEncontradoException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, "RECURSO_NO_ENCONTRADO", ex.getMessage());

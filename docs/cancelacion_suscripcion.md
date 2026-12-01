@@ -108,6 +108,4 @@ Resultado: **526 pruebas aprobadas, cero fallos, errores u omisiones; BUILD SUCC
 
 Desactivar la cuenta cancelará automáticamente la renovación en Mercado Pago.
 Se reutilizará este servicio y su comprobación remota, conservando pagos y cobertura ya abonada.
-La integración con el ciclo de cuenta todavía está pendiente: PAG-02 a PAG-04 en
-[el backlog MVP](backlog_mvp.md) y [el contrato de sesiones](control_sesiones.md).
-El funcionamiento actual del endpoint de cancelación no cambia con esta decisión documental.
+SES-07 integra este flujo en `DELETE /usuario/me`. El modo interno de desactivación contempla también mandatos pendientes y reemplazados; el endpoint manual mantiene su matriz original. La cuenta solo se desactiva después de confirmar todos los mandatos y revalidarlos bajo bloqueo. Fallos y reintentos: [desactivacion_cuenta_api.md](desactivacion_cuenta_api.md).
