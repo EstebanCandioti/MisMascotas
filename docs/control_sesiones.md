@@ -19,7 +19,7 @@ SES-07 conecta el endpoint propio con la cancelación confirmada de MP. SES-10 i
 | SES-07 | Endpoint propio de desactivación y pruebas HTTP | Completa |
 | SES-08 | Reactivación rechaza credenciales anteriores y admite login nuevo | Completa |
 | SES-09 | Carreras reales entre desactivación, refresh y 2FA | Completa |
-| SES-10 | Postman, documentación y regresión completa | Pendiente |
+| SES-10 | Postman, documentación y regresión completa | Completa |
 
 ## SES-01 Contrato definido
 
@@ -217,7 +217,7 @@ Se conserva la detección de reutilización: presentar un refresh ya reemplazado
 
 `SesionSeguridadPostgresIT` queda incluida explícitamente en CI. Las pruebas unitarias del refresh también exigen el orden cuenta → token y conservan la regla de confirmación de revocaciones. La observación de `pg_stat_activity` renueva su instantánea dentro de la transacción para detectar la espera real.
 
-La desactivación completa, su endpoint y la cancelación automática de Mercado Pago todavía requieren las tareas siguientes. No se considera cerrado SES-08 ni SES-09 con la preparación SQL de estos casos.
+En el cierre de SES-04/05, la desactivación completa y la cancelación automática todavía estaban pendientes. La preparación SQL de esa etapa no cerraba SES-08/09; su verificación con el servicio real se registra más adelante.
 
 ### Resultado de SES-04 y SES-05
 
@@ -226,11 +226,11 @@ La desactivación completa, su endpoint y la cancelación automática de Mercado
 - Las pruebas existentes de JWT se ampliaron para leer las credenciales de acceso y rechazar preautenticación en ese uso. Las del refresh ahora verifican el orden cuenta → token y conservan la comprobación de `noRollbackFor`.
 - La observación inicial del bloqueo no detectaba la espera porque las estadísticas quedaban en la instantánea de la transacción. Se corrigió la lectura con `pg_stat_clear_snapshot()`, manteniendo la exigencia de espera y `FOR UPDATE NOWAIT` sobre el refresh. La prueba individual y la regresión completa pasan.
 - Se mantuvieron las pruebas anteriores de 2FA: quinto acierto, máximo de reservas, consumo simultáneo y rollback de sesión.
-- No se agregan rutas ni migraciones. SES-06/07 siguen pendientes de implementar la desactivación y sus revocaciones; SES-09 probará las carreras con ese servicio real.
+- Esa etapa no agregó rutas ni migraciones. SES-06/07 y SES-09 se completaron después, como se registra en las secciones siguientes.
 
 ## SES-06 Servicio interno de desactivación
 
-`DesactivacionCuentaService.desactivar(usuarioId, versionSesion)` recibe la identidad y la versión de la credencial autenticada. No es un endpoint ni acepta datos del cuerpo HTTP. El futuro controlador debe obtener ambos datos de la autenticación y no permitir elegir otra cuenta.
+`DesactivacionCuentaService.desactivar(usuarioId, versionSesion)` recibe la identidad y la versión de la credencial autenticada. No es un endpoint ni acepta datos del cuerpo HTTP. El controlador de SES-07 obtiene ambos datos de la autenticación y no permite elegir otra cuenta.
 
 En una sola transacción:
 
@@ -282,3 +282,16 @@ SES-10 incorpora la colección Postman autónoma y la regresión completa; los r
 - En esa etapa, Postman estaba pendiente porque SES-07 todavía no estaba habilitado. Su ejecución corresponde al cierre de SES-07/10 registrado a continuación.
 
 La primera ejecución detectó un problema al configurar el espía de auditoría fuera de una transacción `MANDATORY`. La prueba ahora configura el objeto objetivo del proxy de Spring; el servicio real sigue exigiendo la transacción y el fallo se fuerza después de insertar y vaciar la auditoría. La ejecución focalizada y la regresión completa pasan, sin cambiar la exigencia de rollback.
+
+## Cierre de SES-07 y SES-10 — 1 de diciembre de 2026
+
+- **Unitarias:** cancelación interna de mandatos autorizados, pausados y pendientes; la cancelación manual conserva su contrato. Se rechazan tiempos de espera no positivos.
+- **HTTP real local:** una respuesta demorada produce el timeout de lectura configurado. No se depende de que MP falle para verificar ese límite.
+- **HTTP y PostgreSQL 17.6 real:** identidad propia, autenticación, Free/Premium, cancelación de todos los mandatos y conservación de pagos/cobertura. Se verifican identidad remota incorrecta, datos faltantes, cancelación parcial, fallos de MP y rollback local seguido de recuperación por reintento. MP está simulado en estos casos.
+- **Concurrencia y regresión:** siguen pasando las carreras con refresh, 2FA y doble desactivación. Se rechaza una suscripción nueva aparecida durante la consulta a MP. Una prueba reprodujo que una actualización de Premium con una copia anterior podía reactivar la cuenta; con `@DynamicUpdate`, conserva la inactividad y la versión incrementada.
+- **Regresión completa:** `clean verify` con la selección actualizada de CI y Java 21: 1007 pruebas, sin fallos, errores ni omisiones. CI incluye explícitamente `DesactivacionPropiaPostgresIT`; las pruebas del cliente y del timeout están incluidas mediante `*Tests`.
+- **Postman ejecutado con Newman en QA:** 27 solicitudes y 47 aserciones aprobadas. Se crean dos cuentas exclusivas mediante registro y Mailpit. Se desactiva A con dos sesiones: ambos access, ambos refresh y la preautenticación anterior reciben 401. Enviar el ID de B en cuerpo/query no permite desactivarla: B sigue accediendo y renovando su sesión. El último paso desactiva B.
+- **Comprobación SQL después de Postman:** ambas cuentas quedan inactivas, con versión 1, sin refresh sin revocar y con una única auditoría `DEACTIVATE` encolada y procesada por cuenta. Los registros clínicos, mascotas y suscripciones previos se conservan.
+- **QA:** backend, DB y Mailpit saludables; código `0fedae227051319dea45d20ccf1d62f1429e6192`, Flyway 15 y el mismo volumen `mismascotas-qa_datos_qa`. El hook del commit creó un respaldo antes de actualizar. La corrida agrega únicamente sus cuentas y credenciales de prueba; no requiere datos personales del entorno.
+
+La colección no prueba cancelaciones nuevas contra MP real. Los escenarios remotos de esta entrega usan proveedor simulado y PostgreSQL real, como se detalla arriba. La verificación real anterior de `YA_CANCELADA` cubrió la repetición de una cancelación existente.

@@ -77,3 +77,5 @@ Pueden configurarse con `MERCADOPAGO_CONNECTION_TIMEOUT_MS` y `MERCADOPAGO_READ_
 - Los errores de MP y las carreras se reproducen en PostgreSQL descartable con proveedor simulado. No se depende de una falla real de MP para cubrirlos.
 
 La prueba anterior contra MP real confirmó `YA_CANCELADA` sin cambiar pagos/vigencia ni duplicar auditoría. Esa corrida verificó la repetición de una cancelación ya realizada; no representa una nueva transición desde una suscripción autorizada.
+
+Resultado del cierre: regresión completa de 1007 pruebas sin fallos ni omisiones; colección QA ejecutada con 27 solicitudes y 47 aserciones aprobadas. Revocaciones y auditorías comprobadas después por SQL. Detalle por tipo de prueba y límites de la verificación remota en `control_sesiones.md`.

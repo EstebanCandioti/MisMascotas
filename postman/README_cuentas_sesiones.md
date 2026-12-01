@@ -9,3 +9,7 @@
 Las variables `ses07*` pertenecen a la corrida y prevalecen sobre valores viejos del entorno. La colección no reemplaza las credenciales personales guardadas en `MisMascotas Local` y no borra mensajes ajenos de Mailpit. Las cuentas creadas quedan desactivadas mediante borrado lógico, para conservar la evidencia.
 
 La colección prueba cuentas sin mandatos de MP. Los casos de cancelación remota, sus fallos, la recuperación, la reactivación por preparación SQL y las carreras se verifican en las pruebas automáticas con PostgreSQL real. No se agrega un endpoint de reactivación para facilitar QA.
+
+## Ejecución verificada
+
+El 1 de diciembre de 2026 se ejecutó con Newman 6.2.1 contra QA con el backend `0fedae2`: las 27 solicitudes y 47 aserciones pasaron. La comprobación posterior en PostgreSQL confirmó ambas cuentas inactivas, versión 1, todos sus refresh revocados y una auditoría de desactivación procesada por cuenta. Backend, DB y Mailpit quedaron saludables, con el volumen y los datos anteriores conservados.

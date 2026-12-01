@@ -8,7 +8,7 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-09 y PAG-01 a PAG-04 ya están completadas y se registran aparte.
+- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10 y PAG-01 a PAG-04 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
@@ -16,33 +16,21 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 ## Trabajo completado y publicación
 
 - SES-01: contrato de `DELETE /usuario/me` y regla de reactivación.
-- PAG-01: decisión cerrada el 1 de diciembre de 2026. Desactivar la cuenta cancela automáticamente la renovación en Mercado Pago, sin pedir una cancelación manual previa. Falta conectar y verificar ese comportamiento.
+- PAG-01: decisión cerrada el 1 de diciembre de 2026. Desactivar la cuenta cancela automáticamente la renovación en Mercado Pago, sin pedir una cancelación manual previa. Integración y verificaciones completadas con SES-07.
 - SES-02: `Usuario.versionSesion` y Flyway V15. Commit local `9fcb96d`; QA local actualizado con conservación de datos. Regresión de esa etapa: 901 pruebas aprobadas, sin omisiones.
 - SES-03A/03B: versión firmada en ambos JWT y validación de preautenticación antes de reservar y consumir el 2FA. Regresión completa: 922 pruebas aprobadas, sin omisiones; 21 casos nuevos. El control del access token en el filtro se completó con SES-04.
 - SES-04/05: filtro con cuenta activa, identidad y versión actuales; renovación con cuenta activa y orden de bloqueo cuenta → refresh. 28 casos nuevos de HTTP/PostgreSQL y regresión completa de 950 pruebas aprobadas, sin omisiones. Detalle en `control_sesiones.md`.
 - SES-06: servicio transaccional de desactivación, revocación total y auditoría. SES-08/09: reactivación y carreras con PostgreSQL real. Regresión completa de 973 pruebas aprobadas, sin omisiones; 23 casos nuevos.
 - SES-07 y PAG-02/03/04: endpoint propio con cancelación confirmada de MP, recuperación por reintento y pruebas HTTP/PostgreSQL. Contrato: `desactivacion_cuenta_api.md`.
-- SES-10: colección Postman autónoma preparada; su ejecución contra QA y el cierre se registran al terminar la entrega.
+- SES-10: regresión completa aprobada (1007 pruebas, sin omisiones) y colección Postman ejecutada en QA (27 solicitudes, 47 aserciones). Comprobación SQL de revocaciones y auditoría. Resultados por tipo en `control_sesiones.md`.
 - `origin/backend` revisado: `0df0222`, integración de la PR #9 con los límites del 2FA. SES-01/02 aún no están integradas allí.
 - `origin/fix-2fa-atomico` contiene `257090b`, con ajustes de CI que no están en la copia local revisada. REL-01 debe revisar esa divergencia, sin sobrescribir trabajo ajeno.
 
 ## Tickets pendientes
 
-### Cuentas y sesiones
+### Cuentas, sesiones y pagos
 
-SES-01 a SES-09 están completadas (incluidas las divisiones A/B/C). Los sufijos A/B/C dividen las tareas originales sin perder su referencia. SES-06 conserva una sola operación porque sus efectos deben ser atómicos.
-
-| Ticket | Prioridad | Tarea | Criterio de cierre |
-| --- | --- | --- | --- |
-| SES-10A | P1 | Preparar Postman para desactivación y rechazo de tokens. | Colección ejecutable con cuenta exclusiva, resultado esperado por paso y detención si falla la preparación. No agregar una ruta de reactivación para las pruebas. |
-| SES-10B | P1 | Cerrar regresión y documentación de sesiones. | Suite y casos nuevos incluidos en CI, sin fallos; registrar tipos de prueba, resultados y contrato definitivo. |
-
-### Pagos y desactivación
-
-El webhook, las suscripciones, su consulta y la cancelación ya están implementados. PAG-01 queda completada con la regla de cancelación automática al desactivar la cuenta. PAG-02 a PAG-04 quedan completadas con SES-07: confirmar MP antes de desactivar, recuperar lo ya cancelado al reintentar y conservar pagos/vigencia. Los errores y las carreras se verifican con HTTP, PostgreSQL real y proveedor simulado. No se reabren los pagos recurrentes.
-
-| Ticket | Prioridad | Tarea | Criterio de cierre |
-| --- | --- | --- | --- |
+SES-01 a SES-10 y PAG-01 a PAG-04 están completadas. La desactivación cancela las renovaciones confirmadas en MP y corta todas las sesiones; reactivar exige login nuevo. El contrato, las pruebas por tipo y la colección QA están documentados en `desactivacion_cuenta_api.md`, `control_sesiones.md` y `postman/README_cuentas_sesiones.md`. No hay tickets pendientes de estas etapas; su integración remota continúa en REL-01. No se reabren los pagos recurrentes.
 
 ### Protección del login
 
@@ -160,8 +148,8 @@ REL-01 no requiere publicar cada mejora P2: se entrega el alcance aprobado y pro
 ## Dependencias para empezar
 
 1. SES-03A precede a SES-03B y SES-04. SES-05 y SES-06 deben compartir la regla de bloqueo de la cuenta.
-2. PAG-01 está cerrada. PAG-02 precede a PAG-03; PAG-04 verifica la integración. Completar estos tickets antes de habilitar SES-07 como una operación completa.
-3. SES-07 requiere SES-03B, SES-04, SES-05, SES-06 y la integración PAG-03/PAG-04. Después se cierran SES-08, las tres carreras de SES-09 y SES-10.
+2. PAG-01 a PAG-04 están cerradas con SES-07; conservan la cobertura abonada y la recuperación por reintento.
+3. SES-01 a SES-10 están cerradas localmente. REL-01 integra esos cambios y el equipo web verifica la desactivación contra esa versión.
 4. LGN-02 requiere LGN-01. ALB-03 requiere ALB-02.
 5. El equipo web puede verificar pagos, cuidado compartido, multimedia y PDF en paralelo al backend. El cierre de sesión debe volver a verificarse con los cambios SES integrados.
 6. REL-03 y las pruebas de entorno usan las imágenes finales de REL-02. El ensayo DEM-02 usa ese mismo paquete.
