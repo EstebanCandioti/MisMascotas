@@ -44,4 +44,6 @@ el 2FA exige la versión actual antes de reservar y consumir el código. Un JWT 
 sin versión requiere iniciar sesión de nuevo. SES-04 exige cuenta activa y versión coincidente
 en cada petición protegida, además de firma, vencimiento y tipo de token. SES-05 renueva únicamente
 para cuentas activas y bloquea primero la cuenta, después el refresh. Las respuestas y las duraciones
-no cambian. La operación de desactivación y la revocación general siguen pendientes de SES-06/07.
+no cambian. SES-06 implementa la desactivación interna con revocación total y auditoría en una
+transacción. SES-08/09 verifican reactivación y carreras con el servicio real. El endpoint de SES-07
+y Postman de SES-10 siguen pendientes de aprobar la recuperación de Mercado Pago.
