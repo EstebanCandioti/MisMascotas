@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -15,6 +16,13 @@ import jakarta.persistence.LockModeType;
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     Usuario findByEmail(String email);
     boolean existsByEmail(String email);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update Usuario u set u.activo = false, u.versionSesion = u.versionSesion + 1
+            where u.idUsuario = :usuarioId and u.activo = true and u.versionSesion = :versionSesion
+            """)
+    int desactivarSiVersionVigente(@Param("usuarioId") UUID usuarioId, @Param("versionSesion") long versionSesion);
 
     Optional<Usuario> findByIdUsuarioAndEmailAndActivoTrueAndVersionSesion(
             UUID idUsuario, String email, long versionSesion);

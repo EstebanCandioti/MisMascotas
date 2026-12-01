@@ -5,7 +5,8 @@
 SES-01 define el contrato de desactivación y SES-02 agrega la versión de sesión a la cuenta.
 SES-03 incluye esa versión en los JWT y la exige al verificar el 2FA.
 SES-04 valida la cuenta en el filtro y SES-05 protege la renovación del refresh.
-La operación de desactivación y la revocación de todas las sesiones siguen pendientes de SES-06/07.
+SES-06 implementa el servicio interno de desactivación y revocación total. SES-08/09 verifican reactivación y carreras.
+El endpoint de SES-07 y el cierre de Postman de SES-10 siguen pendientes de definir la recuperación de Mercado Pago.
 
 | Tarea | Resultado verificable | Estado |
 | --- | --- | --- |
@@ -14,10 +15,10 @@ La operación de desactivación y la revocación de todas las sesiones siguen pe
 | SES-03 | Versión en JWT de acceso y preautenticación, y validación en 2FA | Completa |
 | SES-04 | Filtro rechaza cuentas inactivas y versiones anteriores | Completa |
 | SES-05 | Refresh valida la cuenta y se coordina con la desactivación | Completa |
-| SES-06 | Desactivación, incremento de versión y revocaciones en una transacción | Pendiente |
+| SES-06 | Desactivación, incremento de versión y revocaciones en una transacción | Completa |
 | SES-07 | Endpoint propio de desactivación y pruebas HTTP | Pendiente |
-| SES-08 | Reactivación rechaza credenciales anteriores y admite login nuevo | Pendiente |
-| SES-09 | Carreras reales entre desactivación, refresh y 2FA | Pendiente |
+| SES-08 | Reactivación rechaza credenciales anteriores y admite login nuevo | Completa |
+| SES-09 | Carreras reales entre desactivación, refresh y 2FA | Completa |
 | SES-10 | Postman, documentación y regresión completa | Pendiente |
 
 ## SES-01 Contrato definido
@@ -226,3 +227,56 @@ La desactivación completa, su endpoint y la cancelación automática de Mercado
 - La observación inicial del bloqueo no detectaba la espera porque las estadísticas quedaban en la instantánea de la transacción. Se corrigió la lectura con `pg_stat_clear_snapshot()`, manteniendo la exigencia de espera y `FOR UPDATE NOWAIT` sobre el refresh. La prueba individual y la regresión completa pasan.
 - Se mantuvieron las pruebas anteriores de 2FA: quinto acierto, máximo de reservas, consumo simultáneo y rollback de sesión.
 - No se agregan rutas ni migraciones. SES-06/07 siguen pendientes de implementar la desactivación y sus revocaciones; SES-09 probará las carreras con ese servicio real.
+
+## SES-06 Servicio interno de desactivación
+
+`DesactivacionCuentaService.desactivar(usuarioId, versionSesion)` recibe la identidad y la versión de la credencial autenticada. No es un endpoint ni acepta datos del cuerpo HTTP. El futuro controlador debe obtener ambos datos de la autenticación y no permitir elegir otra cuenta.
+
+En una sola transacción:
+
+1. Bloquear la cuenta activa con la versión esperada. La condición está en el SQL; una entidad previamente cargada por JPA no permite omitirla.
+2. Actualizar solo `activo=false` y `version_sesion=version_sesion+1`. El incremento comprueba el límite de `long` antes de escribir.
+3. Recargar la cuenta en JPA para que su copia administrada refleje el cambio sin sobrescribir nombre, email ni Premium de una copia anterior.
+4. Revocar todos sus refresh todavía no revocados, incluidos los vencidos. Conservar las filas históricas y las revocaciones anteriores.
+5. Invalidar los códigos sin usar, incluidos los vencidos, sin modificar intentos ni marcar `verificado_en` como éxito.
+6. Encolar `DEACTIVATE` con actor y entidad iguales al usuario. La auditoría contiene únicamente el estado y la versión anterior y nueva; no incluye credenciales.
+
+Si falla un paso o la confirmación en PostgreSQL, se revierte toda la operación, incluida la auditoría pendiente. Una cuenta inactiva, inexistente o con versión distinta se rechaza antes de escribir. Repetir una desactivación no incrementa otra vez ni duplica el evento. El procesamiento posterior genera un único log aunque se solicite dos veces, y admite que el actor ya esté inactivo.
+
+Se conservan cuenta, mascotas, historial clínico, Premium y registros históricos de autenticación. Las otras cuentas y sus credenciales no cambian.
+
+## SES-08 Reactivación verificada
+
+La prueba inicia dos sesiones mediante login y 2FA reales por HTTP, y prepara un tercer desafío pendiente. Desactiva mediante el servicio real y comprueba el rechazo de access, refresh y preautenticación. Reactiva únicamente con preparación SQL, conservando la versión incrementada y los refresh revocados. Las credenciales antiguas siguen rechazadas; un login con 2FA nuevo y su refresh sí funcionan. No se agrega una ruta de reactivación. El login nuevo respeta la espera de emisión del 2FA; la prueba adelanta el reloj un minuto para comprobarlo sin cambiar esa política.
+
+## SES-09 Carreras verificadas en PostgreSQL
+
+`CicloCuentaPostgresIT` ejecuta dos operaciones en hilos y conexiones reales:
+
+- Desactivación y renovación: se prueba cada una como primera en tomar el bloqueo de la cuenta. Al completar la desactivación, tanto los tokens anteriores como un reemplazo emitido antes de ella quedan inutilizables.
+- Desactivación y confirmación 2FA: se verifica cada orden. Si el 2FA termina primero, la desactivación revoca también esa sesión. Si la desactivación termina primero, el 2FA se rechaza.
+- Dos desactivaciones con salida simultánea: exactamente una completa, la otra se rechaza, hay un solo incremento y una sola auditoría.
+
+Las pruebas usan barreras, observan la espera real en `pg_stat_activity` y tienen plazos para detectar bloqueos cruzados. Verifican estado, versión, códigos, refresh y uso HTTP de las credenciales, no solo la finalización de los hilos.
+
+## Estado de SES-07 y SES-10
+
+Todavía no se habilita `DELETE /usuario/me`. Está pendiente aprobar la recuperación de MP antes de conectar el endpoint completo. Propuesta presentada al usuario: confirmar primero la cancelación de la renovación; si no se confirma, conservar la cuenta activa y responder 409 para reintentar. Si MP confirma pero falla la transacción local, informar error y completar lo pendiente al reintentar, sin repetir una cancelación ya confirmada.
+
+La política de recuperación sigue pendiente de aprobación. La cancelación de MP se mantendrá fuera de la transacción SQL. Postman de desactivación y la comprobación del endpoint quedan para SES-10 una vez resuelta esa definición.
+
+### Pruebas incorporadas
+
+- `DesactivacionCuentaPostgresIT`: aislamiento entre cuentas, varias sesiones y códigos históricos, conservación de mascota e historial, auditoría sin secretos y procesamiento único, rechazos sin escrituras, copia JPA anterior, límite del contador y cuenta sin sesiones.
+- Fallos forzados en revocación de refresh, invalidación de códigos, después de insertar la auditoría y durante la confirmación real en PostgreSQL. En cada caso se comparan cuenta, credenciales y auditoría antes y después del rollback.
+- `CicloCuentaPostgresIT`: ciclo completo de credenciales y carreras descritas arriba. Ambas clases se agregan a la selección de CI.
+
+### Resultado de SES-06, SES-08 y SES-09
+
+- PostgreSQL real: 15 casos de SES-06 y 8 del ciclo y carreras aprobados. Fallos forzados de repositorio y del commit revierten todos los cambios; otras cuentas y el historial se conservan.
+- HTTP automatizado: se verifican login y 2FA nuevos, rechazo de access/preautenticación/refresh anteriores, y rechazo de credenciales emitidas durante una carrera antes de la desactivación.
+- Unitarias: regresión existente de JWT, refresh y demás módulos aprobada; no se agregan unitarias que repliquen las consultas de esta operación.
+- Regresión completa con selección actualizada de CI: 973 pruebas aprobadas, sin fallos, errores ni omisiones. Incluye las pruebas nuevas y conserva las anteriores.
+- Postman del endpoint de desactivación: pendiente; SES-07 todavía no está habilitado porque falta aprobar la recuperación de MP. No se considera cerrado SES-10 ni se informa una prueba Postman que no se ejecutó.
+
+La primera ejecución detectó un problema al configurar el espía de auditoría fuera de una transacción `MANDATORY`. La prueba ahora configura el objeto objetivo del proxy de Spring; el servicio real sigue exigiendo la transacción y el fallo se fuerza después de insertar y vaciar la auditoría. La ejecución focalizada y la regresión completa pasan, sin cambiar la exigencia de rollback.

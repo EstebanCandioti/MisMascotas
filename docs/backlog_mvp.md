@@ -8,7 +8,7 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-05 y la decisión PAG-01 ya están completadas y se registran aparte.
+- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-06, SES-08/09 y la decisión PAG-01 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
@@ -20,7 +20,8 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 - SES-02: `Usuario.versionSesion` y Flyway V15. Commit local `9fcb96d`; QA local actualizado con conservación de datos. Regresión de esa etapa: 901 pruebas aprobadas, sin omisiones.
 - SES-03A/03B: versión firmada en ambos JWT y validación de preautenticación antes de reservar y consumir el 2FA. Regresión completa: 922 pruebas aprobadas, sin omisiones; 21 casos nuevos. El control del access token en el filtro se completó con SES-04.
 - SES-04/05: filtro con cuenta activa, identidad y versión actuales; renovación con cuenta activa y orden de bloqueo cuenta → refresh. 28 casos nuevos de HTTP/PostgreSQL y regresión completa de 950 pruebas aprobadas, sin omisiones. Detalle en `control_sesiones.md`.
-- La desactivación y la revocación general siguen pendientes de SES-06/07 y de la integración con Mercado Pago.
+- SES-06: servicio transaccional de desactivación, revocación total y auditoría. SES-08/09: reactivación y carreras con PostgreSQL real. Regresión completa de 973 pruebas aprobadas, sin omisiones; 23 casos nuevos.
+- El endpoint de SES-07 y Postman de SES-10 siguen pendientes de aprobar la recuperación de Mercado Pago. No hay un endpoint público de desactivación habilitado todavía.
 - `origin/backend` revisado: `0df0222`, integración de la PR #9 con los límites del 2FA. SES-01/02 aún no están integradas allí.
 - `origin/fix-2fa-atomico` contiene `257090b`, con ajustes de CI que no están en la copia local revisada. REL-01 debe revisar esa divergencia, sin sobrescribir trabajo ajeno.
 
@@ -28,16 +29,11 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 ### Cuentas y sesiones
 
-SES-01, SES-02, SES-03A/03B, SES-04 y SES-05 están completadas. Los sufijos A/B/C dividen las tareas originales sin perder su referencia. SES-06 conserva una sola operación porque sus efectos deben ser atómicos.
+SES-01, SES-02, SES-03A/03B, SES-04, SES-05, SES-06, SES-08 y SES-09A/B/C están completadas. Los sufijos A/B/C dividen las tareas originales sin perder su referencia. SES-06 conserva una sola operación porque sus efectos deben ser atómicos.
 
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
-| SES-06 | P1 | Implementar el servicio transaccional de desactivación. | En una transacción: inactivar, incrementar versión, revocar todos los refresh, invalidar códigos y encolar auditoría. Un fallo forzado revierte todo. |
 | SES-07 | P1 | Exponer DELETE /usuario/me. | HTTP: sesión propia válida devuelve 204; sin autenticación devuelve 401. Ningún dato recibido permite desactivar otra cuenta. |
-| SES-08 | P1 | Probar el ciclo desactivar y reactivar. | PostgreSQL/HTTP: tokens viejos de varias sesiones siguen rechazados tras reactivar; un login y 2FA nuevos funcionan. Sin endpoint público de reactivación. |
-| SES-09A | P1 | Probar la carrera entre refresh y desactivación. | Prueba concurrente en PostgreSQL real: al terminar la desactivación no queda un refresh utilizable; sin bloqueos cruzados. |
-| SES-09B | P1 | Probar la carrera entre 2FA y desactivación. | Prueba concurrente en PostgreSQL real: ninguna sesión obtenida con la generación anterior permite acceder después de la desactivación. |
-| SES-09C | P1 | Probar dos desactivaciones simultáneas. | PostgreSQL real: una sola transición y un solo incremento de versión; segunda operación rechazada y sin cambios parciales. |
 | SES-10A | P1 | Preparar Postman para desactivación y rechazo de tokens. | Colección ejecutable con cuenta exclusiva, resultado esperado por paso y detención si falla la preparación. No agregar una ruta de reactivación para las pruebas. |
 | SES-10B | P1 | Cerrar regresión y documentación de sesiones. | Suite y casos nuevos incluidos en CI, sin fallos; registrar tipos de prueba, resultados y contrato definitivo. |
 
