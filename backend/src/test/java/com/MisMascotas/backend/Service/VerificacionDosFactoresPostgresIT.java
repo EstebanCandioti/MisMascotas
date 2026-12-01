@@ -67,6 +67,7 @@ class VerificacionDosFactoresPostgresIT {
         propiedades.add("spring.datasource.password", postgres::getPassword);
     }
 
+    @org.springframework.beans.factory.annotation.Value("${jwt.secret}") String secretoJwt;
     @Autowired MockMvc mvc;
     @Autowired UsuarioRepository usuarios;
     @Autowired JdbcTemplate sql;
@@ -76,7 +77,7 @@ class VerificacionDosFactoresPostgresIT {
     @Autowired CodigoVerificacionService generadorCodigos;
     @Autowired PlatformTransactionManager transacciones;
     @Autowired IntentosDosFactoresService reservas;
-    @Autowired VerificacionDosFactoresService verificador;
+    @MockitoSpyBean VerificacionDosFactoresService verificador;
     @Autowired org.springframework.security.crypto.password.PasswordEncoder codificador;
     @MockitoSpyBean CodigoVerificacionRepository codigos;
     @MockitoSpyBean RefreshTokenRepository refresh;
@@ -395,11 +396,11 @@ class VerificacionDosFactoresPostgresIT {
     }
 
     @Test void unaReservaNoPuedeConsumirElReemplazoAunqueCoincidaElValor() {
-        UUID reservado = reservas.reservar(usuario.getIdUsuario());
+        UUID reservado = reservas.reservar(usuario.getIdUsuario(), usuario.getVersionSesion());
         when(reloj.instant()).thenReturn(ahora.plusSeconds(60));
         var reemplazo = generadorCodigos.generarParaUsuario(usuario);
         sql.update("UPDATE codigo_verificacion SET codigo='123456' WHERE id_codigo=?", reemplazo.getIdCodigo());
-        assertThatThrownBy(() -> verificador.verificarYCrearSesion(usuario.getIdUsuario(), reservado, "123456"))
+        assertThatThrownBy(() -> verificador.verificarYCrearSesion(usuario.getIdUsuario(), usuario.getVersionSesion(), reservado, "123456"))
                 .isInstanceOf(com.MisMascotas.backend.Exception.CodigoInvalidoException.class);
         assertThat(cantidadSesiones()).isZero();
         assertThat(vigente().getIdCodigo()).isEqualTo(reemplazo.getIdCodigo());
@@ -478,6 +479,131 @@ class VerificacionDosFactoresPostgresIT {
         assertThatThrownBy(() -> generadorCodigos.generarParaUsuario(usuario))
                 .isInstanceOf(com.MisMascotas.backend.Exception.EsperaCodigoVerificacionException.class);
         verify(correo, times(1)).enviarCodigoVerificacion(eq(usuario.getEmail()), anyString());
+    }
+
+    @Test void versionActualNoCeroPermiteVerificarYRenovarSinCambiarElContrato() throws Exception {
+        usuario.setVersionSesion(2147483648L);
+        usuario = usuarios.saveAndFlush(usuario);
+        tokenPreAuth = jwt.generarTokenPreAuth(usuario);
+        assertThat(jwt.extraerVersionSesion(tokenPreAuth)).isEqualTo(2147483648L);
+        var respuesta = verificar("123456").getResponse();
+        assertThat(respuesta.getStatus()).isEqualTo(200);
+        var sesion = json.readTree(respuesta.getContentAsString());
+        assertThat(sesion.properties()).extracting(java.util.Map.Entry::getKey)
+                .containsExactlyInAnyOrder("accessToken", "refreshToken", "tipo", "accessTokenExpiraEn");
+        assertThat(jwt.extraerVersionSesion(sesion.path("accessToken").asText())).isEqualTo(2147483648L);
+        var renovada = mvc.perform(post("/auth/refresh").servletPath("/auth/refresh")
+                .contentType("application/json").content(json.writeValueAsString(java.util.Map.of(
+                        "refreshToken", sesion.path("refreshToken").asText())))).andReturn().getResponse();
+        assertThat(renovada.getStatus()).isEqualTo(200);
+        assertThat(jwt.extraerVersionSesion(json.readTree(renovada.getContentAsString()).path("accessToken").asText()))
+                .isEqualTo(2147483648L);
+        assertThat(intentosFallidos()).isEqualTo(1);
+    }
+
+    @Test void preautenticacionAnteriorNoConsumeElCodigoNuevoDeLaCuentaReactivada() throws Exception {
+        // Preparación controlada: todavía no existe una operación pública para desactivar o reactivar.
+        sql.update("UPDATE usuario SET activo=false, version_sesion=version_sesion+1 WHERE id_usuario=?", usuario.getIdUsuario());
+        sql.update("UPDATE usuario SET activo=true WHERE id_usuario=?", usuario.getIdUsuario());
+        usuario = usuarios.findById(usuario.getIdUsuario()).orElseThrow();
+        when(reloj.instant()).thenReturn(ahora.plusSeconds(60));
+        codigo = generadorCodigos.generarParaUsuario(usuario);
+        var antes = estadoCodigos();
+        var respuesta = verificar(codigo.getCodigo()).getResponse();
+        assertThat(respuesta.getStatus()).isEqualTo(401);
+        assertThat(json.readTree(respuesta.getContentAsString()).path("codigo").asText()).isEqualTo("NO_AUTENTICADO");
+        assertThat(estadoCodigos()).isEqualTo(antes);
+        assertThat(cantidadSesiones()).isZero();
+        assertThat(cantidadAuditorias()).isZero();
+        verify(correo, times(1)).enviarCodigoVerificacion(eq(usuario.getEmail()), anyString());
+
+        tokenPreAuth = jwt.generarTokenPreAuth(usuario);
+        assertThat(verificar(codigo.getCodigo()).getResponse().getStatus()).isEqualTo(200);
+        assertThat(cantidadSesiones()).isEqualTo(1);
+    }
+
+    @Test void preautenticacionSinVersionRecibe401SinGastarIntentos() throws Exception {
+        tokenPreAuth = firmarPreautenticacionSinVersion();
+        var antes = estadoCodigos();
+        var respuesta = verificar("123456").getResponse();
+        assertThat(respuesta.getStatus()).isEqualTo(401);
+        var error = json.readTree(respuesta.getContentAsString());
+        assertThat(error.path("codigo").asText()).isEqualTo("NO_AUTENTICADO");
+        assertThat(error.path("mensaje").asText()).isEqualTo("Credenciales invalidas");
+        assertThat(error.path("timestamp").asText()).isNotBlank();
+        assertThat(estadoCodigos()).isEqualTo(antes);
+        assertThat(cantidadSesiones()).isZero();
+        assertThat(cantidadAuditorias()).isZero();
+        verifyNoInteractions(correo);
+    }
+
+    @Test void versionFuturaTambienSeRechazaSinReservar() throws Exception {
+        usuario.setVersionSesion(1L);
+        tokenPreAuth = jwt.generarTokenPreAuth(usuario);
+        var antes = estadoCodigos();
+        assertThat(verificar("123456").getResponse().getStatus()).isEqualTo(401);
+        assertThat(estadoCodigos()).isEqualTo(antes);
+        assertThat(cantidadSesiones()).isZero();
+        verifyNoInteractions(correo);
+    }
+
+    @Test void cambioDeVersionEntreReservaYConsumoImpideCrearSesion() {
+        UUID reservado = reservas.reservar(usuario.getIdUsuario(), 0L);
+        sql.update("UPDATE usuario SET version_sesion=1 WHERE id_usuario=?", usuario.getIdUsuario());
+        assertThatThrownBy(() -> verificador.verificarYCrearSesion(usuario.getIdUsuario(), 0L, reservado, "123456"))
+                .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class);
+        assertThat(usado()).isFalse();
+        assertThat(intentosFallidos()).isEqualTo(1);
+        assertThat(verificadoEn()).isNull();
+        assertThat(cantidadSesiones()).isZero();
+        assertThat(cantidadAuditorias()).isZero();
+    }
+
+    @Test void cambioDeVersionEntreReservaYConsumoSeRechazaTambienEnLaPeticionHttp() throws Exception {
+        doAnswer(invocacion -> {
+            // Otra conexión confirma el cambio entre las dos fases reales de la petición HTTP.
+            try (var conexion = fuenteDatos.getConnection(); var cambio = conexion.prepareStatement(
+                    "UPDATE usuario SET version_sesion=1 WHERE id_usuario=?")) {
+                cambio.setObject(1, usuario.getIdUsuario());
+                assertThat(cambio.executeUpdate()).isEqualTo(1);
+            }
+            return invocacion.callRealMethod();
+        }).when(verificador).verificarYCrearSesion(eq(usuario.getIdUsuario()), eq(0L), any(), eq("123456"));
+        assertThat(verificar("123456").getResponse().getStatus()).isEqualTo(401);
+        assertThat(usado()).isFalse();
+        assertThat(intentosFallidos()).isEqualTo(1);
+        assertThat(cantidadSesiones()).isZero();
+        assertThat(cantidadAuditorias()).isZero();
+    }
+
+    @Test void tokenAnteriorNoProvocaReenvioAunqueElCodigoEsteVencido() throws Exception {
+        sql.update("UPDATE usuario SET version_sesion=1 WHERE id_usuario=?", usuario.getIdUsuario());
+        sql.update("UPDATE codigo_verificacion SET expira_en=? WHERE id_codigo=?", java.sql.Timestamp.from(ahora), codigo.getIdCodigo());
+        when(reloj.instant()).thenReturn(ahora.plusSeconds(60));
+        var antes = estadoCodigos();
+        assertThat(verificar("123456").getResponse().getStatus()).isEqualTo(401);
+        assertThat(estadoCodigos()).isEqualTo(antes);
+        assertThat(cantidadSesiones()).isZero();
+        verifyNoInteractions(correo);
+    }
+
+    @Test void reenvioConUnaCuentaLeidaAntesDelCambioNoEmiteNiInvalidaCodigos() {
+        sql.update("UPDATE usuario SET version_sesion=1 WHERE id_usuario=?", usuario.getIdUsuario());
+        when(reloj.instant()).thenReturn(ahora.plusSeconds(60));
+        var antes = estadoCodigos();
+        assertThatThrownBy(() -> generadorCodigos.generarParaUsuario(usuario))
+                .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class);
+        assertThat(estadoCodigos()).isEqualTo(antes);
+        verifyNoInteractions(correo);
+    }
+
+    private String firmarPreautenticacionSinVersion() {
+        // Simula un JWT anterior al despliegue de SES-03, conservando una firma y vencimiento válidos.
+        return io.jsonwebtoken.Jwts.builder().subject(usuario.getEmail())
+                .claim("idUsuario", usuario.getIdUsuario().toString()).claim("pre_auth", true)
+                .expiration(java.util.Date.from(Instant.now().plusSeconds(600)))
+                .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(secretoJwt.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .compact();
     }
 
     private MvcResult login() throws Exception {

@@ -39,5 +39,7 @@ No se implementa limpieza automatica en este cambio. La alternativa recomendada 
 
 El contrato de desactivación y el avance de SES-01 a SES-10 están en
 [control_sesiones.md](control_sesiones.md). SES-02 agrega `Usuario.versionSesion`
-y la migración V15. Esta etapa prepara el almacenamiento; todavía no agrega el
-endpoint ni modifica la validación de JWT, el refresh o la revocación de sesiones.
+y la migración V15. SES-03 firma `versionSesion` en los JWT de acceso y preautenticación;
+el 2FA exige la versión actual antes de reservar y consumir el código. Un JWT de preautenticación
+sin versión requiere iniciar sesión de nuevo. El filtro de acceso (SES-04), el control del refresh
+(SES-05) y la operación de desactivación siguen pendientes. Las respuestas y las duraciones no cambian.

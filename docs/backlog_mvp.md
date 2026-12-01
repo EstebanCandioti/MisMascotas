@@ -8,7 +8,7 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01, SES-02 y la decisión PAG-01 ya están completadas y se registran aparte.
+- Todos los tickets de las tablas siguen pendientes. SES-01, SES-02, SES-03 y la decisión PAG-01 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
@@ -17,8 +17,9 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - SES-01: contrato de `DELETE /usuario/me` y regla de reactivación.
 - PAG-01: decisión cerrada el 1 de diciembre de 2026. Desactivar la cuenta cancela automáticamente la renovación en Mercado Pago, sin pedir una cancelación manual previa. Falta conectar y verificar ese comportamiento.
-- SES-02: `Usuario.versionSesion` y Flyway V15. Commit local `9fcb96d`; QA local actualizado con conservación de datos. Última regresión registrada: 901 pruebas aprobadas, sin omisiones.
-- Los controles efectivos y el endpoint de desactivación siguen pendientes de las tareas SES siguientes.
+- SES-02: `Usuario.versionSesion` y Flyway V15. Commit local `9fcb96d`; QA local actualizado con conservación de datos. Regresión de esa etapa: 901 pruebas aprobadas, sin omisiones.
+- SES-03A/03B: versión firmada en ambos JWT y validación de preautenticación antes de reservar y consumir el 2FA. Regresión completa: 922 pruebas aprobadas, sin omisiones; 21 casos nuevos. El control del access token en el filtro sigue en SES-04.
+- El filtro, el control del refresh y el endpoint de desactivación siguen pendientes de las tareas SES siguientes.
 - `origin/backend` revisado: `0df0222`, integración de la PR #9 con los límites del 2FA. SES-01/02 aún no están integradas allí.
 - `origin/fix-2fa-atomico` contiene `257090b`, con ajustes de CI que no están en la copia local revisada. REL-01 debe revisar esa divergencia, sin sobrescribir trabajo ajeno.
 
@@ -26,12 +27,10 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 ### Cuentas y sesiones
 
-SES-01 y SES-02 están completadas. Los sufijos A/B/C dividen las tareas originales sin perder su referencia. SES-06 conserva una sola operación porque sus efectos deben ser atómicos.
+SES-01, SES-02 y SES-03A/03B están completadas. Los sufijos A/B/C dividen las tareas originales sin perder su referencia. SES-06 conserva una sola operación porque sus efectos deben ser atómicos.
 
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
-| SES-03A | P1 | Agregar versionSesion a los JWT de acceso y preautenticación. | Las pruebas del generador comprueban el valor firmado y su lectura. No cambiar las duraciones. |
-| SES-03B | P1 | Validar la versión de preautenticación en la verificación 2FA. | Un token anterior no crea sesión ni consume un código nuevo después de reactivar. Se conserva el límite de intentos. |
 | SES-04 | P1 | Validar cuenta activa y versión en el filtro JWT. | HTTP: cuenta activa y versión actual pasan; cuenta inactiva, inexistente o versión anterior/ausente reciben 401 sin ejecutar el controlador. |
 | SES-05 | P1 | Validar y bloquear la cuenta durante la renovación del refresh. | PostgreSQL: una cuenta inactiva no genera reemplazos. Una cuenta activa conserva la rotación; se usa el mismo orden de bloqueos que en desactivación. |
 | SES-06 | P1 | Implementar el servicio transaccional de desactivación. | En una transacción: inactivar, incrementar versión, revocar todos los refresh, invalidar códigos y encolar auditoría. Un fallo forzado revierte todo. |

@@ -19,4 +19,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.idUsuario = :usuarioId")
     Optional<Usuario> findByIdConBloqueo(@Param("usuarioId") UUID usuarioId);
+
+    /** El predicado se comprueba en PostgreSQL aunque JPA ya tenga una copia de la cuenta en memoria. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.idUsuario = :usuarioId and u.activo = true and u.versionSesion = :versionSesion")
+    Optional<Usuario> findActivoPorIdYVersionConBloqueo(@Param("usuarioId") UUID usuarioId,
+            @Param("versionSesion") long versionSesion);
 }

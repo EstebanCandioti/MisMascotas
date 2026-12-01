@@ -25,6 +25,7 @@ public class JwtService {
 
     private static final String CLAIM_ID_USUARIO = "idUsuario";
     private static final String CLAIM_PRE_AUTH = "pre_auth";
+    private static final String CLAIM_VERSION_SESION = "versionSesion";
 
     @Value("${jwt.secret}")
     private String secret;
@@ -93,18 +94,28 @@ public class JwtService {
         }
     }
 
-    public UUID validarTokenPreAuthYExtraerUsuarioId(String token) {
+    public PreAutenticacion validarTokenPreAuth(String token) {
         try {
             Claims claims = extraerClaims(token);
             Date expiracion = claims.getExpiration();
             Boolean preAuth = claims.get(CLAIM_PRE_AUTH, Boolean.class);
             UUID usuarioId = extraerIdUsuarioDesdeClaims(claims);
+            Long versionSesion = extraerVersionSesionDesdeClaims(claims);
 
-            if (expiracion == null || !expiracion.after(new Date()) || !Boolean.TRUE.equals(preAuth) || usuarioId == null) {
+            if (expiracion == null || !expiracion.after(new Date()) || !Boolean.TRUE.equals(preAuth)
+                    || usuarioId == null || versionSesion == null) {
                 return null;
             }
 
-            return usuarioId;
+            return new PreAutenticacion(usuarioId, versionSesion);
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    public Long extraerVersionSesion(String token) {
+        try {
+            return extraerVersionSesionDesdeClaims(extraerClaims(token));
         } catch (JwtException | IllegalArgumentException e) {
             return null;
         }
@@ -141,6 +152,7 @@ public class JwtService {
         var builder = Jwts.builder()
                 .subject(usuario.getEmail())
                 .claim(CLAIM_ID_USUARIO, usuario.getIdUsuario().toString())
+                .claim(CLAIM_VERSION_SESION, usuario.getVersionSesion())
                 .issuedAt(Date.from(emitidoEn))
                 .expiration(Date.from(expiracion));
 
@@ -166,14 +178,29 @@ public class JwtService {
         return idUsuario == null ? null : UUID.fromString(idUsuario);
     }
 
+    private Long extraerVersionSesionDesdeClaims(Claims claims) {
+        Object valor = claims.get(CLAIM_VERSION_SESION);
+        // No convertir texto ni decimales: la versión firmada debe ser un entero no negativo.
+        if (valor instanceof Integer || valor instanceof Long) {
+            long version = ((Number) valor).longValue();
+            return version >= 0 ? version : null;
+        }
+        return null;
+    }
+
     private void validarUsuarioParaToken(Usuario usuario) {
-        if (usuario == null || usuario.getEmail() == null || usuario.getIdUsuario() == null) {
+        if (usuario == null || usuario.getEmail() == null || usuario.getIdUsuario() == null
+                || usuario.getVersionSesion() < 0) {
             throw new IllegalArgumentException("El usuario no es valido para generar un token");
         }
     }
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Identidad y versión leídas del mismo JWT firmado, aún pendientes de contrastar con la cuenta. */
+    public record PreAutenticacion(UUID usuarioId, long versionSesion) {
     }
 
     public record TokenAcceso(String token, Instant expiraEn) {

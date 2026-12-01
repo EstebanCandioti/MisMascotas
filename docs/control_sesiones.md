@@ -2,14 +2,15 @@
 
 ## Estado del desarrollo
 
-SES-01 define el contrato de desactivación. SES-02 agrega la versión de sesión a la cuenta.
-El endpoint y los controles de tokens todavía no están implementados en esta etapa.
+SES-01 define el contrato de desactivación y SES-02 agrega la versión de sesión a la cuenta.
+SES-03 incluye esa versión en los JWT y la exige al verificar el 2FA.
+El filtro de acceso, el control del refresh y la operación de desactivación siguen pendientes de las tareas siguientes.
 
 | Tarea | Resultado verificable | Estado |
 | --- | --- | --- |
 | SES-01 | Contrato de desactivación y reactivación documentado | Completa |
 | SES-02 | Campo y migración con conservación de datos y pruebas PostgreSQL | Completa |
-| SES-03 | Versión en JWT de acceso y preautenticación, y validación en 2FA | Pendiente |
+| SES-03 | Versión en JWT de acceso y preautenticación, y validación en 2FA | Completa |
 | SES-04 | Filtro rechaza cuentas inactivas y versiones anteriores | Pendiente |
 | SES-05 | Refresh valida la cuenta y se coordina con la desactivación | Pendiente |
 | SES-06 | Desactivación, incremento de versión y revocaciones en una transacción | Pendiente |
@@ -122,3 +123,51 @@ Las pruebas de rechazo por cuenta inactiva y de revocación corresponden a las t
 - Se verificaron la actualización desde V14, la instalación vacía, la conservación de datos y tokens, las restricciones y las versiones mayores a 32 bits.
 - Las pruebas HTTP existentes de login, 2FA, renovación y perfil mantienen sus contratos. No hay un endpoint nuevo para ejecutar en Postman todavía.
 - La primera ejecución detectó un recurso V10 antiguo en `target/test-classes`; una compilación limpia eliminó ese artefacto y las ejecuciones posteriores terminaron correctamente, sin cambiar el criterio de la prueba.
+
+## SES-03 Versión firmada y verificación del 2FA
+
+### Contrato
+
+- Ambos JWT incluyen el claim `versionSesion`: entero no negativo de 64 bits, tomado de la cuenta. El valor cero es válido; un campo ausente no equivale a cero.
+- Se conservan `sub`, `idUsuario`, `pre_auth`, la firma HS256 y las duraciones actuales. Las respuestas HTTP no agregan campos.
+- La preautenticación se lee una sola vez: identidad y versión provienen del mismo JWT con firma, vencimiento y tipo válidos. No se acepta un access token como preautenticación.
+- Ausencia, tipo incorrecto, número negativo o versión distinta a la cuenta rechazan la verificación con `401 / NO_AUTENTICADO`, mensaje `Credenciales invalidas`. Una versión futura también se rechaza.
+- Los JWT de preautenticación emitidos antes de SES-03 requieren iniciar sesión de nuevo. No se modifica la clave de firma ni se revocan refresh por este cambio.
+
+### Transacciones y permisos
+
+La reserva independiente exige cuenta activa y versión coincidente antes de consultar o modificar el código. La transacción de sesión repite esa condición antes del consumo, refresh y auditoría. El reenvío por código vencido también conserva la versión esperada; un token anterior no puede emitir ni invalidar códigos nuevos.
+
+La comprobación de cuenta activa y versión está en el `WHERE` de la consulta bloqueada de PostgreSQL (`findActivoPorIdYVersionConBloqueo`). Comparar únicamente una entidad JPA no alcanza: con el contexto de persistencia de la petición, Hibernate puede conservar la cuenta cargada en la fase anterior. El predicado SQL evita aceptar esa copia desactualizada y mantiene el orden de bloqueos: cuenta y luego código.
+
+Si la versión ya era incorrecta antes de reservar, no se gasta ningún intento. Si cambia después de confirmar una reserva, se rechaza la sesión y queda gastada esa reserva, como en los fallos de creación de sesión. Se conservan el quinto acierto, el máximo de cinco reservas y el rollback del consumo y la sesión.
+
+### Alcance de esta entrega
+
+Los access tokens emitidos por el 2FA o el refresh ya contienen la versión. Su comparación en las rutas protegidas corresponde a SES-04; SES-03 no completa la revocación general de accesos. SES-05 conserva pendiente la validación del refresh y SES-06/07, la desactivación. No se agrega una ruta de reactivación.
+
+### Pruebas
+
+- Unitarias con JWT reales firmados: valor cero, distinto de cero, mayor a 32 bits y máximo de 64 bits; lectura estricta, tipo, firma, vencimiento y duración.
+- HTTP con Testcontainers y PostgreSQL 17.6: versión actual aceptada, anterior/ausente/futura rechazadas, sin consumir códigos ni crear sesión o auditoría. La preparación controlada de reactivación comprueba que un código nuevo no admite la autorización anterior.
+- Integración transaccional: cambio de versión entre reserva y consumo, también dentro de una petición HTTP con actualización confirmada desde otra conexión; conserva la reserva y rechaza la sesión.
+- Reenvío por vencimiento: una versión anterior no genera correos ni modifica códigos.
+
+Las clases `JwtServiceTests` y `VerificacionDosFactoresPostgresIT` quedan incluidas en la selección de pruebas existente de CI.
+
+### Resultado de la verificación de SES-03
+
+- Ejecución focalizada: 53 pruebas aprobadas, sin fallos ni omisiones; incluidas en la regresión.
+- Regresión completa con la selección de CI y compilación limpia: 922 pruebas aprobadas, sin fallos, errores ni omisiones.
+- Casos nuevos: 13 unitarios de JWT y 8 de HTTP/transacciones con PostgreSQL 17.6 real. Incluyen el máximo de 64 bits y la compatibilidad de emisión durante el refresh.
+- La prueba del cambio de versión entre ambas fases HTTP detectó inicialmente un 200 incorrecto por la cuenta conservada en memoria. Al agregar el predicado SQL de cuenta activa y versión, devuelve 401 y no crea sesión. La prueba queda en la regresión.
+- Se conserva el quinto acierto, el máximo de cinco reservas, el consumo atómico con la sesión y el rollback ante fallos de persistencia.
+- No hay nuevas rutas, cambios de DTO ni migración adicional. La aceptación del access token en el filtro se verificará en SES-04.
+
+Para repetir las pruebas focalizadas desde `backend`, con Docker activo y la configuración de pruebas:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "ci"
+$env:SPRING_CONFIG_LOCATION = "classpath:/"
+./mvnw.cmd -B -ntp '-Dtest=JwtServiceTests,VerificacionDosFactoresPostgresIT,LimitesDosFactoresPostgresIT' test
+```

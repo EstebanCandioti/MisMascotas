@@ -104,17 +104,23 @@ public class AuthService {
     }
 
     public AuthResponseDTO validarCodigoYCrearSesion(String tokenPreAuth, VerificarCodigoRequestDTO request) {
-        UUID usuarioId = jwtService.validarTokenPreAuthYExtraerUsuarioId(tokenPreAuth);
-        if (usuarioId == null) {
+        var preAutenticacion = jwtService.validarTokenPreAuth(tokenPreAuth);
+        if (preAutenticacion == null) {
             throw new BadCredentialsException("Token de verificacion invalido");
         }
 
+        UUID usuarioId = preAutenticacion.usuarioId();
+        long versionSesion = preAutenticacion.versionSesion();
         try {
-            UUID idCodigoReservado = intentosDosFactoresService.reservar(usuarioId);
-            return verificacionDosFactoresService.verificarYCrearSesion(usuarioId, idCodigoReservado, request.codigo());
+            UUID idCodigoReservado = intentosDosFactoresService.reservar(usuarioId, versionSesion);
+            return verificacionDosFactoresService.verificarYCrearSesion(
+                    usuarioId, versionSesion, idCodigoReservado, request.codigo());
         } catch (CodigoExpiradoException ex) {
             Usuario usuario = usuarioRepository.findById(usuarioId)
                     .orElseThrow(() -> new CodigoInvalidoException("El codigo no es valido"));
+            if (usuario.getVersionSesion() != versionSesion) {
+                throw new BadCredentialsException("Token de verificacion invalido");
+            }
             generarYEnviarCodigoVerificacion(usuario);
             throw ex;
         }
