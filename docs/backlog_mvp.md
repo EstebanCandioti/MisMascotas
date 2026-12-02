@@ -8,12 +8,14 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04 y API-01 a API-04 ya están completadas y se registran aparte.
+- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04 y API-01 a API-05 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
 
 ## Trabajo completado y publicación
+
+- API-05: el 500 inesperado registra tipo, causas, ubicación en el código y SQLState válido; omite mensajes originales y datos de la petición. 11 pruebas HTTP con captura de logs y una unitaria defensiva. Regresión dirigida: 191 pruebas aprobadas, sin omisiones, incluyendo 28 integraciones existentes con PostgreSQL real. No se repitió la suite completa de API-01 a API-04. Detalle en `errores_api.md`.
 
 - API-01 a API-04: errores de tipo/UUID, parámetros obligatorios, JSON y Content-Type con respuestas 400/415 uniformes. Se conservan los contratos locales y específicos. 41 casos HTTP nuevos; 26 reproducían el defecto antes de corregirlo. Regresión completa: 1048 pruebas aprobadas, sin omisiones. Contrato y alcance de las pruebas: `errores_api.md`.
 
@@ -45,11 +47,10 @@ LGN-02 depende de LGN-01. La protección de códigos 2FA ya está terminada.
 
 ### Respuestas de error y diagnóstico del backend
 
-API-01 a API-04 completadas; contrato y pruebas en `errores_api.md`. Los tickets siguientes permanecen pendientes.
+API-01 a API-05 completadas; contrato y pruebas en `errores_api.md`. Los tickets siguientes permanecen pendientes.
 
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
-| API-05 | P2 | Registrar la causa de errores inesperados. | Una excepción forzada deja diagnóstico en el servidor y mantiene el 500 público genérico. No registrar cuerpos, contraseñas, códigos ni tokens. |
 | API-06 | P2 | Validar las longitudes de entrada que hoy dependen de la base. | HTTP/PostgreSQL: texto de badge hasta 100 caracteres, emoji hasta 10, formato de foto hasta 20, nombre de registro hasta 100 y email hasta 150. El límite se admite y el exceso devuelve 400 / ERROR_VALIDACION sin escrituras. El nombre del álbum se mantiene en ALB-01. |
 | API-07 | P2 | Reemplazar la detección de email duplicado por una excepción explícita y contemplar la carrera de registro. | Registro repetido y dos registros simultáneos del mismo email normalizado: una sola cuenta, rechazo 409 / ERROR_NEGOCIO, sin decidir por el texto del mensaje. Reconocer la restricción de email concreta; otros fallos de persistencia conservan su clasificación. |
 | API-08 | P2 | Unificar el rechazo de preautenticación ausente o inválida. | HTTP: verificar-codigo sin Authorization, con esquema incorrecto o con token inválido devuelve 401 / NO_AUTENTICADO. No reserva intentos ni crea sesiones. Conservar el rechazo de tokens vencidos o de versión anterior y la verificación válida. |

@@ -48,6 +48,8 @@ public class GlobalExceptionHandler {
     }
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final int MAX_EXCEPCIONES_DIAGNOSTICO = 16;
+    private static final int MAX_MARCOS_DIAGNOSTICO = 40;
 
     @ExceptionHandler(DesactivacionNoConfirmadaException.class)
     public ResponseEntity<ErrorResponse> handleDesactivacionNoConfirmada(DesactivacionNoConfirmadaException ex) {
@@ -211,7 +213,49 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
+        // Los mensajes y el Throwable original pueden incluir SQL, credenciales o datos de la petición.
+        logger.error("Error inesperado. Diagnostico tecnico sin mensajes de excepcion:\n{}", diagnosticoSeguro(ex));
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", "Ocurrio un error inesperado");
+    }
+
+    private String diagnosticoSeguro(Throwable error) {
+        var detalle = new StringBuilder();
+        var revisadas = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Throwable, Boolean>());
+        describirExcepcion(error, "Excepcion", detalle, revisadas);
+        return detalle.toString();
+    }
+
+    private void describirExcepcion(Throwable error, String relacion, StringBuilder detalle,
+            java.util.Set<Throwable> revisadas) {
+        if (error == null) return;
+        if (revisadas.size() >= MAX_EXCEPCIONES_DIAGNOSTICO) {
+            detalle.append("Causas adicionales omitidas\n");
+            return;
+        }
+        if (!revisadas.add(error)) {
+            detalle.append("Referencia de excepcion repetida omitida\n");
+            return;
+        }
+        detalle.append(relacion).append(": ").append(error.getClass().getName());
+        if (error instanceof java.sql.SQLException sql) {
+            String estado = sql.getSQLState();
+            if (estado != null && estado.matches("[0-9A-Z]{5}")) detalle.append(" SQLState=").append(estado);
+        }
+        detalle.append('\n');
+        var marcos = error.getStackTrace();
+        for (int i = 0; i < Math.min(marcos.length, MAX_MARCOS_DIAGNOSTICO); i++) {
+            detalle.append("\tat ").append(marcos[i]).append('\n');
+        }
+        if (marcos.length > MAX_MARCOS_DIAGNOSTICO) detalle.append("\tMarcos adicionales omitidos\n");
+        describirExcepcion(error.getCause(), "Causada por", detalle, revisadas);
+        var suprimidas = error.getSuppressed();
+        for (int i = 0; i < Math.min(suprimidas.length, MAX_EXCEPCIONES_DIAGNOSTICO); i++) {
+            if (revisadas.size() >= MAX_EXCEPCIONES_DIAGNOSTICO) {
+                detalle.append("Excepciones suprimidas adicionales omitidas\n");
+                break;
+            }
+            describirExcepcion(suprimidas[i], "Excepcion suprimida", detalle, revisadas);
+        }
     }
 
     private String formatearErrorCampo(FieldError error) {
