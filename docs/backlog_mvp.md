@@ -8,12 +8,14 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04 y API-01 a API-08 ya están completadas y se registran aparte.
+- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04 y API-01 a API-08 y REC-01 a REC-10 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
 
 ## Trabajo completado y publicación
+
+- REC-10: nuevoEstado desconocido o vacío devuelve 400 / ERROR_VALIDACION antes de consultar el catálogo; un estado válido ausente conserva 500 / ESTADO_NO_CONFIGURADO y el rollback. 32 pruebas nuevas (13 unitarias y 19 HTTP/PostgreSQL) y regresión dirigida de 299 aprobadas, sin omisiones. Contrato y evidencia por tipo en `recordatorios_api.md`.
 
 - API-06 a API-08: longitudes coherentes con PostgreSQL, duplicidad de email explícita y carrera de registro resuelta por la restricción única, y preautenticación ausente/inválida con 401. 62 casos nuevos: 7 unitarios, 28 HTTP y 27 HTTP/PostgreSQL. Regresión completa: 1122 pruebas aprobadas, sin omisiones; integración nueva incluida en CI. No se modifican JWT, Premium ni el esquema. Contrato y pruebas en `errores_api.md`.
 
@@ -49,15 +51,11 @@ LGN-02 depende de LGN-01. La protección de códigos 2FA ya está terminada.
 
 ### Respuestas de error y diagnóstico del backend
 
-API-01 a API-08 completadas. Contrato y pruebas en `errores_api.md`. No quedan tickets pendientes de este bloque; REC-10 y ALB-01 permanecen en sus módulos.
+API-01 a API-08 completadas. Contrato y pruebas en `errores_api.md`. No quedan tickets pendientes de este bloque. REC-10 está completada y ALB-01 permanece pendiente en su módulo.
 
 ### Recordatorios del backend
 
-REC-01 a REC-09 ya están terminadas. Este ticket corrige un error de entrada; no agrega funcionalidades al front web.
-
-| Ticket | Prioridad | Tarea | Criterio de cierre |
-| --- | --- | --- | --- |
-| REC-10 | P1 | Validar el estado recibido antes de buscarlo en el catálogo. | Estado desconocido enviado por el cliente devuelve 400 sin escrituras. Si falta un estado válido del catálogo, conservar el error interno de configuración. |
+REC-01 a REC-10 completadas. REC-10 corrige la clasificación del estado recibido y conserva permisos y operaciones existentes. Contrato y pruebas en `recordatorios_api.md`. El front web de recordatorios sigue fuera del MVP.
 
 ### Álbumes del backend
 

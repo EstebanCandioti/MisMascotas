@@ -92,4 +92,4 @@ Regresión completa con la selección actualizada de CI, Java 21 y `clean verify
 
 ## Trabajo separado
 
-REC-10: estado de recordatorio desconocido. ALB-01: longitud del nombre del álbum. Estos tickets siguen pendientes; no se refactorizaron servicios ni se reorganizaron módulos.
+REC-10 completada: nuevoEstado desconocido devuelve 400 / ERROR_VALIDACION; falta de un estado válido necesario conserva 500 / ESTADO_NO_CONFIGURADO y rollback. Contrato y pruebas en `recordatorios_api.md`. ALB-01 (longitud del nombre del álbum) sigue pendiente. No se refactorizaron servicios ni se reorganizaron módulos.
