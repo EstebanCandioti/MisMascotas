@@ -59,11 +59,23 @@ La PR verifica los cambios sin fusionarlos ni publicar imágenes en Docker Hub.
 
 ## Verificación y aislamiento
 
-El job `verificar` crea el proyecto Compose `mismascotas-ci`, sin usar la base
+El job matricial `pruebas` ejecuta los grupos A y B en paralelo, con un máximo de
+dos runners. Cada runner crea su propio proyecto Compose `mismascotas-ci`, sin usar la base
 de desarrollo ni el proyecto `mismascotas-qa`. Usa el puerto local 35437 y comienza
 vacío. Tras esperar disponibilidad TCP, las pruebas de Spring inicializan estructura
 y catálogo mediante Flyway, antes de validar JPA. PostgreSQL persiste solo durante el job; el cierre elimina sus
-volúmenes temporales.
+volúmenes temporales. Los runners no comparten puertos, redes ni volúmenes: ambos
+pueden usar el puerto 35437 sin conectarse a los datos del otro grupo. Dentro de
+cada grupo las clases continúan ejecutándose secuencialmente, en JVM nuevas.
+
+La distribución inicial se basa en los reportes de la ejecución del commit
+`11ff48f8d0af6413c64943c709653079a7021c17`: 48 clases en A (109,773 s acumulados)
+y 10 en B (105,203 s). Estos tiempos no incluyen preparación, compilación ni Docker;
+no constituyen una predicción de la duración total. La selección exacta está en
+`strategy.matrix.include` del workflow. A conserva el patrón `*Tests`, de modo que
+las nuevas clases con ese sufijo siguen incorporándose automáticamente. Las nuevas
+integraciones `*PostgresIT` deben agregarse explícitamente a uno de los grupos,
+como se hacía en la selección anterior.
 
 `SPRING_CONFIG_LOCATION=classpath:/` excluye los archivos locales externos durante
 las pruebas. `JAVA_TOOL_OPTIONS=-Duser.timezone=UTC` fija la zona de las JVM de
@@ -73,23 +85,26 @@ periódicos y dirige MP/correo a localhost sin servicios externos. Las pruebas
 del ciclo sustituyen Mercado Pago por un proveedor simulado. No se realizan
 cobros ni se envían correos externos. `CuidadoCorreoPostgresIT` usa el listener real con transporte SMTP simulado.
 
-Se ejecuta:
+Cada grupo ejecuta (con `SELECCION_PRUEBAS` tomado de su elemento de la matriz):
 
 ```bash
 cd backend
-bash mvnw -B -ntp -DreuseForks=false '-Dtest=*Tests,SuscripcionCicloPostgresIT,MigracionesPostgresIT,SuscripcionConsultaPostgresIT,SuscripcionCancelacionPostgresIT,SuscripcionPrimerCobroPostgresIT,MascotaPremiumPostgresIT,UsuarioPremiumPostgresIT,CuidadoCompartidoBasePostgresIT,CuidadoCompartidoPostgresIT,CuidadoPermisosPostgresIT,CuidadoCorreoPostgresIT' verify
+bash mvnw -B -ntp -DreuseForks=false "-Dtest=$SELECCION_PRUEBAS" verify
 ```
 
-Esto incluye las clases `*Tests` y las once integraciones PostgreSQL listadas:
-ciclo, migraciones, consulta, cancelación, primer cobro, límite de mascotas y perfil
-con login/refresh reales, base, gestión HTTP, matriz de permisos y correos después del commit de cuidado compartido. Se habilitan con `RUN_POSTGRES_CICLO_IT`,
+La unión de los grupos conserva las clases `*Tests` y las 17 integraciones
+PostgreSQL de la selección anterior: ciclo, migraciones, consulta, cancelación,
+primer cobro, mascotas, usuarios, álbumes, foto de perfil y badges Premium,
+base/gestión/permisos/correos de cuidado compartido, exportación PDF y las dos
+clases de verificación y límites 2FA. Las integraciones condicionadas por variables se habilitan con `RUN_POSTGRES_CICLO_IT`,
 `RUN_POSTGRES_MIGRACIONES_IT`, `RUN_POSTGRES_CONSULTA_IT`,
 `RUN_POSTGRES_PRIMER_COBRO_IT`, `RUN_POSTGRES_PREMIUM_IT` y `RUN_POSTGRES_CUIDADO_IT`, todos en `true`.
 Se verifican concurrencia e idempotencia de cobros y vencimientos, rollback de
 auditoría y coherencia del Premium efectivo entre perfil, suscripción y cupo.
 Las demás clases `*PostgresIT` no están incluidas en esta selección.
 
-Después se construyen ambas imágenes sin publicarlas y se ejecuta
+Solo cuando ambos grupos pasan, el job `verificar` construye ambas imágenes sin
+publicarlas y ejecuta
 `ci/verificar_imagen_qa.py`. Verifica la estructura actual, los datos ficticios,
 el registro de baseline V9 sin ejecutar V1–V9, el arranque del backend y que un
 usuario agregado persista después de recrear el contenedor DB. También recorre
@@ -101,13 +116,59 @@ no se envían notificaciones ni cobros a MP. Las sesiones completas se verifican
 de ese contenedor. Las fixtures se retiran antes de comprobar persistencia.
 También inicia `axllent/mailpit:v1.31.5` en la misma red temporal. El backend entrega por SMTP a ese contenedor; se comprueban destinatarios, contenido y enlaces mediante su API. No se usa un proveedor externo. Los puertos efímeros de backend y Mailpit se publican exclusivamente en `127.0.0.1`; los recursos llevan etiquetas únicas y se eliminan al finalizar. Si falla, no se habilita la publicación.
 
-Cada clase utiliza su propia JVM para evitar que el logging configurado por las
-pruebas MVC contamine las comprobaciones de privacidad del cliente HTTP. No se
+Se conserva una JVM nueva por clase como precaución ante la interferencia histórica
+entre el logging de las pruebas MVC y las comprobaciones de privacidad del cliente
+HTTP. La reutilización de JVM se evaluará por separado: este cambio modifica solo
+la distribución de las pruebas. No se
 silencian fallos ni se omiten pruebas fallidas para publicar.
 
-Los informes Surefire se conservan como artefacto durante 14 días, también ante
-fallo. Si la verificación falla, `publicar` no se ejecuta. Los SHA de las acciones
+Los informes Surefire se conservan como artefactos separados durante 14 días, también ante
+fallo: `pruebas-backend-A-<sha>-<intento>` y `pruebas-backend-B-<sha>-<intento>`.
+El sufijo de intento evita colisiones al reejecutar jobs. `fail-fast: false` permite
+que el otro grupo termine y conserve sus informes si uno falla.
+El control `Pruebas con PostgreSQL aislado` conserva su nombre anterior y falla
+explícitamente si algún grupo falla, se cancela o se omite. `publicar` sigue
+dependiendo de ese control y de la verificación de imágenes. Los SHA de las acciones
 están fijados para identificar las implementaciones usadas.
+
+## Comparar tiempos en una PR
+
+1. Guardar los tiempos del workflow anterior: total, paso Maven y pasos Docker.
+2. Subir el cambio del workflow a la rama de la PR. El push genera una ejecución
+   nueva con los dos grupos; reejecutar una corrida anterior conserva su commit
+   y no incorpora este cambio.
+3. En Actions, abrir la nueva ejecución. Comprobar que ambos grupos comiencen en
+   paralelo y que `verificar` espere a los dos. Descargar ambos artefactos y
+   comprobar la unión de resultados; para la referencia inicial son 897 pruebas.
+4. Comparar el tiempo total y la duración de cada grupo. Los tiempos paralelos no
+   se suman para medir la espera del usuario. Registrar también las esperas por
+   runner y los aciertos de caché.
+5. Para repetir una medición del mismo commit, abrir la ejecución de la PR y usar
+   **Re-run all jobs**. Preferir varias mediciones con caché comparable. El total
+   puede consumir más minutos de runners aunque la espera sea menor.
+
+Referencia: [Reejecutar workflows y jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+
+## Validación de la división en dos grupos
+
+Validación local del 29/11/2026, en Windows y Java 21, con dos copias temporales
+del repositorio y dos PostgreSQL descartables ejecutados simultáneamente:
+
+| Grupo | Clases | Pruebas | Fallos / errores / omisiones |
+| --- | --- | --- | --- |
+| A | 48 | 649 | 0 / 0 / 0 |
+| B | 10 | 248 | 0 / 0 / 0 |
+| Total | 58 | 897 | 0 / 0 / 0 |
+
+Se usaron las selecciones y variables de CI del workflow, JVM nuevas por clase y
+`mvnw verify`. Los contenedores creados para la validación se retiraron al terminar.
+Se comprobó que la unión de clases coincide con la selección anterior, sin clases
+duplicadas. `actionlint` 1.7.7 validó el workflow y se comprobó que la puerta de
+verificación acepta `success` y rechaza `failure`, `cancelled` y `skipped`.
+Las verificaciones Docker y el job de publicación conservan sus pasos anteriores.
+Esta validación no sustituye una ejecución del workflow en GitHub; la comparación
+de rendimiento y la verificación de imágenes en el nuevo job quedan pendientes
+de subir el cambio y ejecutarlo en la PR.
 
 ## Configuración local y credenciales
 

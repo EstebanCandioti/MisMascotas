@@ -32,7 +32,7 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 - SES-07 y PAG-02/03/04: endpoint propio con cancelación confirmada de MP, recuperación por reintento y pruebas HTTP/PostgreSQL. Contrato: `desactivacion_cuenta_api.md`.
 - SES-10: regresión completa aprobada (1007 pruebas, sin omisiones) y colección Postman ejecutada en QA (27 solicitudes, 47 aserciones). Comprobación SQL de revocaciones y auditoría. Resultados por tipo en `control_sesiones.md`.
 - `origin/backend` revisado: `0df0222`, integración de la PR #9 con los límites del 2FA. SES-01/02 aún no están integradas allí.
-- `origin/fix-2fa-atomico` contiene `257090b`, con ajustes de CI que no están en la copia local revisada. REL-01 debe revisar esa divergencia, sin sobrescribir trabajo ajeno.
+- Se integró el ajuste remoto `257090b` de CI: se conserva la ejecución en grupos aislados y se incluyen las integraciones locales de cuentas, sesiones, validaciones y recordatorios. REL-01 continúa con la publicación, revisión de la PR e integración en backend.
 
 ## Tickets pendientes
 
