@@ -15,6 +15,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -124,6 +127,30 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION", mensaje);
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> parametroConTipoInvalido(MethodArgumentTypeMismatchException ex) {
+        String motivo = java.util.UUID.class.equals(ex.getRequiredType())
+                ? "El identificador debe ser un UUID valido"
+                : "El valor no tiene un formato valido";
+        return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION", ex.getName() + ": " + motivo);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> parametroObligatorioAusente(MissingServletRequestParameterException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION",
+                ex.getParameterName() + ": El parametro es obligatorio");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> tipoContenidoNoAdmitido(HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .headers(cabeceras -> {
+                    if (!ex.getSupportedMediaTypes().isEmpty()) cabeceras.setAccept(ex.getSupportedMediaTypes());
+                })
+                .body(new ErrorResponse("TIPO_CONTENIDO_NO_SOPORTADO",
+                        "El Content-Type de la solicitud no esta admitido", Instant.now()));
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
         if (contieneErrorEnCampo(ex, "intervaloValor")) {
@@ -159,7 +186,8 @@ public class GlobalExceptionHandler {
                     "valorPeso: El valor de peso debe ser numerico");
         }
 
-        return handleGenericException(ex);
+        return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION",
+                "El cuerpo debe contener un JSON valido y compatible con los campos esperados");
     }
 
     @ExceptionHandler(AuthenticationException.class)
