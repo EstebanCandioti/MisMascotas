@@ -15,6 +15,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -45,6 +48,13 @@ public class GlobalExceptionHandler {
     }
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final int MAX_EXCEPCIONES_DIAGNOSTICO = 16;
+    private static final int MAX_MARCOS_DIAGNOSTICO = 40;
+
+    @ExceptionHandler(DesactivacionNoConfirmadaException.class)
+    public ResponseEntity<ErrorResponse> handleDesactivacionNoConfirmada(DesactivacionNoConfirmadaException ex) {
+        return buildResponse(HttpStatus.CONFLICT, "DESACTIVACION_NO_CONFIRMADA", ex.getMessage());
+    }
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ResponseEntity<ErrorResponse> handleRecursoNoEncontradoException(RecursoNoEncontradoException ex) {
@@ -96,13 +106,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleValidacionRequestException(ValidacionRequestException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION", ex.getMessage());
     }
+    @ExceptionHandler(EmailYaRegistradoException.class)
+    public ResponseEntity<ErrorResponse> emailYaRegistrado(EmailYaRegistradoException ex) {
+        return buildResponse(HttpStatus.CONFLICT, "ERROR_NEGOCIO", ex.getMessage());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
-        HttpStatus status = ex.getMessage() != null && ex.getMessage().contains("ya esta registrado")
-                ? HttpStatus.CONFLICT
-                : HttpStatus.BAD_REQUEST;
-
-        return buildResponse(status, "ERROR_NEGOCIO", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_NEGOCIO", ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -117,6 +128,30 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.joining("; "));
 
         return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION", mensaje);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> parametroConTipoInvalido(MethodArgumentTypeMismatchException ex) {
+        String motivo = java.util.UUID.class.equals(ex.getRequiredType())
+                ? "El identificador debe ser un UUID valido"
+                : "El valor no tiene un formato valido";
+        return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION", ex.getName() + ": " + motivo);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> parametroObligatorioAusente(MissingServletRequestParameterException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION",
+                ex.getParameterName() + ": El parametro es obligatorio");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> tipoContenidoNoAdmitido(HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .headers(cabeceras -> {
+                    if (!ex.getSupportedMediaTypes().isEmpty()) cabeceras.setAccept(ex.getSupportedMediaTypes());
+                })
+                .body(new ErrorResponse("TIPO_CONTENIDO_NO_SOPORTADO",
+                        "El Content-Type de la solicitud no esta admitido", Instant.now()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -154,7 +189,8 @@ public class GlobalExceptionHandler {
                     "valorPeso: El valor de peso debe ser numerico");
         }
 
-        return handleGenericException(ex);
+        return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION",
+                "El cuerpo debe contener un JSON valido y compatible con los campos esperados");
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -178,7 +214,49 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
+        // Los mensajes y el Throwable original pueden incluir SQL, credenciales o datos de la petición.
+        logger.error("Error inesperado. Diagnostico tecnico sin mensajes de excepcion:\n{}", diagnosticoSeguro(ex));
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", "Ocurrio un error inesperado");
+    }
+
+    private String diagnosticoSeguro(Throwable error) {
+        var detalle = new StringBuilder();
+        var revisadas = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Throwable, Boolean>());
+        describirExcepcion(error, "Excepcion", detalle, revisadas);
+        return detalle.toString();
+    }
+
+    private void describirExcepcion(Throwable error, String relacion, StringBuilder detalle,
+            java.util.Set<Throwable> revisadas) {
+        if (error == null) return;
+        if (revisadas.size() >= MAX_EXCEPCIONES_DIAGNOSTICO) {
+            detalle.append("Causas adicionales omitidas\n");
+            return;
+        }
+        if (!revisadas.add(error)) {
+            detalle.append("Referencia de excepcion repetida omitida\n");
+            return;
+        }
+        detalle.append(relacion).append(": ").append(error.getClass().getName());
+        if (error instanceof java.sql.SQLException sql) {
+            String estado = sql.getSQLState();
+            if (estado != null && estado.matches("[0-9A-Z]{5}")) detalle.append(" SQLState=").append(estado);
+        }
+        detalle.append('\n');
+        var marcos = error.getStackTrace();
+        for (int i = 0; i < Math.min(marcos.length, MAX_MARCOS_DIAGNOSTICO); i++) {
+            detalle.append("\tat ").append(marcos[i]).append('\n');
+        }
+        if (marcos.length > MAX_MARCOS_DIAGNOSTICO) detalle.append("\tMarcos adicionales omitidos\n");
+        describirExcepcion(error.getCause(), "Causada por", detalle, revisadas);
+        var suprimidas = error.getSuppressed();
+        for (int i = 0; i < Math.min(suprimidas.length, MAX_EXCEPCIONES_DIAGNOSTICO); i++) {
+            if (revisadas.size() >= MAX_EXCEPCIONES_DIAGNOSTICO) {
+                detalle.append("Excepciones suprimidas adicionales omitidas\n");
+                break;
+            }
+            describirExcepcion(suprimidas[i], "Excepcion suprimida", detalle, revisadas);
+        }
     }
 
     private String formatearErrorCampo(FieldError error) {

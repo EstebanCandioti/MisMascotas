@@ -50,9 +50,12 @@ public class CodigoVerificacionService {
 
     @Transactional
     public CodigoVerificacion generarParaUsuario(Usuario usuario) {
-        var usuarioBloqueado = usuarios.findByIdConBloqueo(usuario.getIdUsuario())
+        var usuarioBloqueado = usuarios.findActivoPorIdYVersionConBloqueo(usuario.getIdUsuario(), usuario.getVersionSesion())
                 .orElseThrow(() -> new BadCredentialsException("La cuenta no esta disponible"));
         if (!usuarioBloqueado.isActivo()) throw new BadCredentialsException("La cuenta no esta activa");
+        // También protege el reenvío por vencimiento frente a un cambio de versión concurrente.
+        if (usuarioBloqueado.getVersionSesion() != usuario.getVersionSesion())
+            throw new BadCredentialsException("Token de verificacion invalido");
         // PostgreSQL conserva microsegundos; evitar fechas de emisión redondeadas hacia el futuro.
         var ahora = reloj.instant().truncatedTo(ChronoUnit.MICROS);
         long espera = politica.segundosRestantes(codigoVerificacionRepository

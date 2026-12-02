@@ -1,0 +1,1046 @@
+{
+  "info": {
+    "name": "MisMascotas Cuentas y Sesiones SES-07 a SES-10",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar completa en Runner sobre QA con MisMascotas Local. Usa baseUrl y mailpitUrl. Crea dos cuentas sintéticas exclusivas y obtiene sus códigos desde Mailpit, sin usar ni modificar las credenciales del entorno. Crea dos sesiones de A, desactiva A y comprueba corte de access, refresh y preautenticación; B conserva acceso y refresh. Al final desactiva también B. No elimina datos de otras cuentas. Los errores de MP, el rollback y las carreras se prueban con PostgreSQL y proveedor simulado; reactivación se prepara por SQL únicamente en los tests automáticos. No hay un endpoint público de reactivación. Si falla la preparación, Runner se detiene. No requiere pegar tokens ni códigos."
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "mailpitUrl",
+      "value": "http://localhost:8025"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Las variables de esta corrida prevalecen sobre cualquier valor viejo del entorno.",
+          "for(const [k,v] of Object.entries(pm.collectionVariables.toObject()))if(k.startsWith(\"ses07\"))pm.variables.set(k,v);"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Registrar la cuenta A exclusiva de esta corrida",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"QA sesiones A\", \"email\": \"{{ses07EmailA}}\", \"password\": \"{{ses07Password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "for(const k of Object.keys(pm.collectionVariables.toObject()))if(k.startsWith(\"ses07\"))pm.collectionVariables.unset(k);",
+              "const id=pm.variables.replaceIn(\"{{$guid}}\");",
+              "for(const [k,v] of Object.entries({ses07EmailA:\"sesiones-a-\"+id+\"@example.test\",ses07EmailB:\"sesiones-b-\"+id+\"@example.test\",ses07Password:\"QaSesiones2026!a\",ses07Correos:\"[]\",ses07Lecturas:\"0\"})){",
+              "pm.collectionVariables.set(k,v);pm.variables.set(k,v);",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07PreA1\",pm.response.json().token);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 — Buscar el correo nuevo en Mailpit",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/search?query=to%3A{{ses07EmailBuscado}}",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"ses07EmailBuscado\",pm.collectionVariables.get(\"ses07EmailA\"));pm.variables.set(\"ses07EmailBuscado\",pm.collectionVariables.get(\"ses07EmailA\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const anteriores=JSON.parse(pm.collectionVariables.get(\"ses07Correos\")||\"[]\");",
+              "const mensajes=(pm.response.json().messages||[]).filter(m=>!anteriores.includes(m.ID));",
+              "if(mensajes.length){pm.collectionVariables.set(\"ses07CorreoId\",mensajes[0].ID);pm.collectionVariables.set(\"ses07Lecturas\",\"0\");}",
+              "else{",
+              "const n=Number(pm.collectionVariables.get(\"ses07Lecturas\")||\"0\")+1;pm.collectionVariables.set(\"ses07Lecturas\",String(n));",
+              "if(n>=20){pm.test(\"Llegó el correo nuevo\",()=>pm.expect.fail(\"Revisá SMTP y mailpitUrl\"));pm.execution.setNextRequest(null);}",
+              "else{pm.execution.setNextRequest(pm.info.requestId);setTimeout(()=>{},250);}",
+              "}",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — Leer el código de la cuenta de prueba",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/message/{{ses07CorreoId}}",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const correo=pm.response.json();",
+              "const correcto=(correo.To||[]).some(p=>p.Address===pm.collectionVariables.get(\"ses07EmailBuscado\"));",
+              "const codigo=(correo.Text||\"\").match(/\\b\\d{6}\\b/);",
+              "pm.test(\"Correo y código de esta cuenta\",()=>{pm.expect(correcto).to.equal(true);pm.expect(codigo).not.to.equal(null);});",
+              "if(!correcto||!codigo){pm.execution.setNextRequest(null);return;}",
+              "const ids=JSON.parse(pm.collectionVariables.get(\"ses07Correos\")||\"[]\");ids.push(pm.collectionVariables.get(\"ses07CorreoId\"));pm.collectionVariables.set(\"ses07Correos\",JSON.stringify(ids));",
+              "pm.collectionVariables.set(\"ses07CodigoA1\",codigo[0]);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 — Crear la primera sesión de A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07PreA1}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{ses07CodigoA1}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const s=pm.response.json();",
+              "pm.test(\"Sesión completa\",()=>{for(const k of [\"accessToken\",\"refreshToken\",\"tipo\",\"accessTokenExpiraEn\"])pm.expect(s[k]).to.be.a(\"string\").and.not.empty;});",
+              "if(!s.accessToken||!s.refreshToken){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07A1Acceso\",s.accessToken);",
+              "pm.collectionVariables.set(\"ses07A1Refresh\",s.refreshToken);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 — Iniciar una segunda sesión de A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{ses07EmailA}}\", \"password\": \"{{ses07Password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07PreA2\",pm.response.json().token);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 — Buscar el correo nuevo en Mailpit",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/search?query=to%3A{{ses07EmailBuscado}}",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"ses07EmailBuscado\",pm.collectionVariables.get(\"ses07EmailA\"));pm.variables.set(\"ses07EmailBuscado\",pm.collectionVariables.get(\"ses07EmailA\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const anteriores=JSON.parse(pm.collectionVariables.get(\"ses07Correos\")||\"[]\");",
+              "const mensajes=(pm.response.json().messages||[]).filter(m=>!anteriores.includes(m.ID));",
+              "if(mensajes.length){pm.collectionVariables.set(\"ses07CorreoId\",mensajes[0].ID);pm.collectionVariables.set(\"ses07Lecturas\",\"0\");}",
+              "else{",
+              "const n=Number(pm.collectionVariables.get(\"ses07Lecturas\")||\"0\")+1;pm.collectionVariables.set(\"ses07Lecturas\",String(n));",
+              "if(n>=20){pm.test(\"Llegó el correo nuevo\",()=>pm.expect.fail(\"Revisá SMTP y mailpitUrl\"));pm.execution.setNextRequest(null);}",
+              "else{pm.execution.setNextRequest(pm.info.requestId);setTimeout(()=>{},250);}",
+              "}",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 — Leer el código de la cuenta de prueba",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/message/{{ses07CorreoId}}",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const correo=pm.response.json();",
+              "const correcto=(correo.To||[]).some(p=>p.Address===pm.collectionVariables.get(\"ses07EmailBuscado\"));",
+              "const codigo=(correo.Text||\"\").match(/\\b\\d{6}\\b/);",
+              "pm.test(\"Correo y código de esta cuenta\",()=>{pm.expect(correcto).to.equal(true);pm.expect(codigo).not.to.equal(null);});",
+              "if(!correcto||!codigo){pm.execution.setNextRequest(null);return;}",
+              "const ids=JSON.parse(pm.collectionVariables.get(\"ses07Correos\")||\"[]\");ids.push(pm.collectionVariables.get(\"ses07CorreoId\"));pm.collectionVariables.set(\"ses07Correos\",JSON.stringify(ids));",
+              "pm.collectionVariables.set(\"ses07CodigoA2\",codigo[0]);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 — Confirmar la segunda sesión de A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07PreA2}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{ses07CodigoA2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const s=pm.response.json();",
+              "pm.test(\"Sesión completa\",()=>{for(const k of [\"accessToken\",\"refreshToken\",\"tipo\",\"accessTokenExpiraEn\"])pm.expect(s[k]).to.be.a(\"string\").and.not.empty;});",
+              "if(!s.accessToken||!s.refreshToken){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07A2Acceso\",s.accessToken);",
+              "pm.collectionVariables.set(\"ses07A2Refresh\",s.refreshToken);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 — Registrar la cuenta B para comprobar aislamiento",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"QA sesiones B\", \"email\": \"{{ses07EmailB}}\", \"password\": \"{{ses07Password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07PreB\",pm.response.json().token);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 — Buscar el correo nuevo en Mailpit",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/search?query=to%3A{{ses07EmailBuscado}}",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"ses07EmailBuscado\",pm.collectionVariables.get(\"ses07EmailB\"));pm.variables.set(\"ses07EmailBuscado\",pm.collectionVariables.get(\"ses07EmailB\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const anteriores=JSON.parse(pm.collectionVariables.get(\"ses07Correos\")||\"[]\");",
+              "const mensajes=(pm.response.json().messages||[]).filter(m=>!anteriores.includes(m.ID));",
+              "if(mensajes.length){pm.collectionVariables.set(\"ses07CorreoId\",mensajes[0].ID);pm.collectionVariables.set(\"ses07Lecturas\",\"0\");}",
+              "else{",
+              "const n=Number(pm.collectionVariables.get(\"ses07Lecturas\")||\"0\")+1;pm.collectionVariables.set(\"ses07Lecturas\",String(n));",
+              "if(n>=20){pm.test(\"Llegó el correo nuevo\",()=>pm.expect.fail(\"Revisá SMTP y mailpitUrl\"));pm.execution.setNextRequest(null);}",
+              "else{pm.execution.setNextRequest(pm.info.requestId);setTimeout(()=>{},250);}",
+              "}",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 — Leer el código de la cuenta de prueba",
+      "request": {
+        "method": "GET",
+        "url": "{{mailpitUrl}}/api/v1/message/{{ses07CorreoId}}",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const correo=pm.response.json();",
+              "const correcto=(correo.To||[]).some(p=>p.Address===pm.collectionVariables.get(\"ses07EmailBuscado\"));",
+              "const codigo=(correo.Text||\"\").match(/\\b\\d{6}\\b/);",
+              "pm.test(\"Correo y código de esta cuenta\",()=>{pm.expect(correcto).to.equal(true);pm.expect(codigo).not.to.equal(null);});",
+              "if(!correcto||!codigo){pm.execution.setNextRequest(null);return;}",
+              "const ids=JSON.parse(pm.collectionVariables.get(\"ses07Correos\")||\"[]\");ids.push(pm.collectionVariables.get(\"ses07CorreoId\"));pm.collectionVariables.set(\"ses07Correos\",JSON.stringify(ids));",
+              "pm.collectionVariables.set(\"ses07CodigoB\",codigo[0]);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 — Confirmar la sesión de B",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07PreB}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{ses07CodigoB}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const s=pm.response.json();",
+              "pm.test(\"Sesión completa\",()=>{for(const k of [\"accessToken\",\"refreshToken\",\"tipo\",\"accessTokenExpiraEn\"])pm.expect(s[k]).to.be.a(\"string\").and.not.empty;});",
+              "if(!s.accessToken||!s.refreshToken){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07BAcceso\",s.accessToken);",
+              "pm.collectionVariables.set(\"ses07BRefresh\",s.refreshToken);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 — Comprobar identidad de A",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07A1Acceso}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const u=pm.response.json();",
+              "const propia=u.email===pm.collectionVariables.get(\"ses07EmailA\");",
+              "pm.test(\"Identidad correcta de la cuenta A\",()=>pm.expect(propia).to.equal(true));",
+              "if(!propia||!u.idUsuario){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07IdA\",u.idUsuario);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 — Comprobar identidad de B",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07BAcceso}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const u=pm.response.json();",
+              "const propia=u.email===pm.collectionVariables.get(\"ses07EmailB\");",
+              "pm.test(\"Identidad correcta de la cuenta B\",()=>pm.expect(propia).to.equal(true));",
+              "if(!propia||!u.idUsuario){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07IdB\",u.idUsuario);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 — Rechazar desactivación sin autenticar",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 401\", () => pm.response.to.have.status(401));",
+              "if(pm.response.code !== 401){pm.execution.setNextRequest(null);return;}",
+              "const e=pm.response.json();",
+              "pm.test(\"Error uniforme NO_AUTENTICADO\",()=>{pm.expect(e.codigo).to.equal(\"NO_AUTENTICADO\");pm.expect(e.mensaje).to.be.a(\"string\").and.not.empty;pm.expect(e.timestamp).to.be.a(\"string\").and.not.empty;});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 — Desactivar A aunque el cuerpo y query indiquen B",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/usuario/me?idUsuario={{ses07IdB}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07A1Acceso}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"idUsuario\": \"{{ses07IdB}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 204\", () => pm.response.to.have.status(204));",
+              "if(pm.response.code !== 204){pm.execution.setNextRequest(null);return;}",
+              "pm.test(\"Respuesta sin cuerpo\",()=>pm.expect(pm.response.text()).to.equal(\"\"));",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 — Rechazar access token anterior de A, sesión 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07A1Acceso}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 401\", () => pm.response.to.have.status(401));",
+              "if(pm.response.code !== 401){pm.execution.setNextRequest(null);return;}",
+              "const e=pm.response.json();",
+              "pm.test(\"Error uniforme NO_AUTENTICADO\",()=>{pm.expect(e.codigo).to.equal(\"NO_AUTENTICADO\");pm.expect(e.mensaje).to.be.a(\"string\").and.not.empty;pm.expect(e.timestamp).to.be.a(\"string\").and.not.empty;});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 — Rechazar access token anterior de A, sesión 2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07A2Acceso}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 401\", () => pm.response.to.have.status(401));",
+              "if(pm.response.code !== 401){pm.execution.setNextRequest(null);return;}",
+              "const e=pm.response.json();",
+              "pm.test(\"Error uniforme NO_AUTENTICADO\",()=>{pm.expect(e.codigo).to.equal(\"NO_AUTENTICADO\");pm.expect(e.mensaje).to.be.a(\"string\").and.not.empty;pm.expect(e.timestamp).to.be.a(\"string\").and.not.empty;});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 — Rechazar refresh anterior de A, sesión 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refreshToken\": \"{{ses07A1Refresh}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 401\", () => pm.response.to.have.status(401));",
+              "if(pm.response.code !== 401){pm.execution.setNextRequest(null);return;}",
+              "const e=pm.response.json();",
+              "pm.test(\"Error uniforme NO_AUTENTICADO\",()=>{pm.expect(e.codigo).to.equal(\"NO_AUTENTICADO\");pm.expect(e.mensaje).to.be.a(\"string\").and.not.empty;pm.expect(e.timestamp).to.be.a(\"string\").and.not.empty;});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 — Rechazar refresh anterior de A, sesión 2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refreshToken\": \"{{ses07A2Refresh}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 401\", () => pm.response.to.have.status(401));",
+              "if(pm.response.code !== 401){pm.execution.setNextRequest(null);return;}",
+              "const e=pm.response.json();",
+              "pm.test(\"Error uniforme NO_AUTENTICADO\",()=>{pm.expect(e.codigo).to.equal(\"NO_AUTENTICADO\");pm.expect(e.mensaje).to.be.a(\"string\").and.not.empty;pm.expect(e.timestamp).to.be.a(\"string\").and.not.empty;});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 — Rechazar la preautenticación anterior de A",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/verificar-codigo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07PreA2}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{ses07CodigoA2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 401\", () => pm.response.to.have.status(401));",
+              "if(pm.response.code !== 401){pm.execution.setNextRequest(null);return;}",
+              "const e=pm.response.json();",
+              "pm.test(\"Error uniforme NO_AUTENTICADO\",()=>{pm.expect(e.codigo).to.equal(\"NO_AUTENTICADO\");pm.expect(e.mensaje).to.be.a(\"string\").and.not.empty;pm.expect(e.timestamp).to.be.a(\"string\").and.not.empty;});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 — Repetir la desactivación con el token revocado",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07A1Acceso}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 401\", () => pm.response.to.have.status(401));",
+              "if(pm.response.code !== 401){pm.execution.setNextRequest(null);return;}",
+              "const e=pm.response.json();",
+              "pm.test(\"Error uniforme NO_AUTENTICADO\",()=>{pm.expect(e.codigo).to.equal(\"NO_AUTENTICADO\");pm.expect(e.mensaje).to.be.a(\"string\").and.not.empty;pm.expect(e.timestamp).to.be.a(\"string\").and.not.empty;});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 — Rechazar login de la cuenta A inactiva",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{ses07EmailA}}\", \"password\": \"{{ses07Password}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 401\", () => pm.response.to.have.status(401));",
+              "if(pm.response.code !== 401){pm.execution.setNextRequest(null);return;}",
+              "const e=pm.response.json();",
+              "pm.test(\"Error uniforme NO_AUTENTICADO\",()=>{pm.expect(e.codigo).to.equal(\"NO_AUTENTICADO\");pm.expect(e.mensaje).to.be.a(\"string\").and.not.empty;pm.expect(e.timestamp).to.be.a(\"string\").and.not.empty;});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 — B conserva el acceso después de desactivar A",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07BAcceso}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "pm.test(\"Se conserva B\",()=>pm.expect(pm.response.json().idUsuario).to.equal(pm.collectionVariables.get(\"ses07IdB\")));",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 — B conserva la renovación del refresh",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"refreshToken\": \"{{ses07BRefresh}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "const s=pm.response.json();",
+              "pm.test(\"Sesión completa\",()=>{for(const k of [\"accessToken\",\"refreshToken\",\"tipo\",\"accessTokenExpiraEn\"])pm.expect(s[k]).to.be.a(\"string\").and.not.empty;});",
+              "if(!s.accessToken||!s.refreshToken){pm.execution.setNextRequest(null);return;}",
+              "pm.collectionVariables.set(\"ses07BAcceso\",s.accessToken);",
+              "pm.collectionVariables.set(\"ses07BRefresh\",s.refreshToken);",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 — El nuevo access token de B funciona",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07BAcceso}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 200\", () => pm.response.to.have.status(200));",
+              "if(pm.response.code !== 200){pm.execution.setNextRequest(null);return;}",
+              "",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 — Cerrar la cuenta B creada por la prueba",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/usuario/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ses07BAcceso}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(() => {",
+              "pm.test(\"HTTP esperado: 204\", () => pm.response.to.have.status(204));",
+              "if(pm.response.code !== 204){pm.execution.setNextRequest(null);return;}",
+              "pm.test(\"Respuesta sin cuerpo\",()=>pm.expect(pm.response.text()).to.equal(\"\"));",
+              "})();"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

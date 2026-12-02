@@ -63,7 +63,7 @@ class SuscripcionReservaServiceTests {
 
     @Test
     void bloqueaUsuarioAntesDeBuscarYCrearReserva() {
-        when(usuarioRepository.findByIdConBloqueo(usuarioId)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.findActivoPorIdConBloqueo(usuarioId)).thenReturn(Optional.of(usuario));
         when(estadoRepository.findByEntidadAndNombre("SUSCRIPCION", "PENDIENTE"))
                 .thenReturn(Optional.of(pendiente));
         when(suscripcionRepository
@@ -84,7 +84,7 @@ class SuscripcionReservaServiceTests {
         assertThat(reserva.nueva()).isTrue();
         assertThat(reserva.idSuscripcion()).isNotNull();
         InOrder orden = inOrder(usuarioRepository, estadoRepository, suscripcionRepository);
-        orden.verify(usuarioRepository).findByIdConBloqueo(usuarioId);
+        orden.verify(usuarioRepository).findActivoPorIdConBloqueo(usuarioId);
         orden.verify(estadoRepository).findByEntidadAndNombre("SUSCRIPCION", "PENDIENTE");
         orden.verify(suscripcionRepository)
                 .findFirstByUsuario_IdUsuarioAndTipoPlanAndEstadoCatalogo_IdEstadoOrderByFechaInicioDesc(
@@ -97,7 +97,7 @@ class SuscripcionReservaServiceTests {
     @Test
     void devuelveReservaExistenteSinCrearOtra() {
         Suscripcion existente = suscripcion(UUID.randomUUID(), null);
-        when(usuarioRepository.findByIdConBloqueo(usuarioId)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.findActivoPorIdConBloqueo(usuarioId)).thenReturn(Optional.of(usuario));
         when(estadoRepository.findByEntidadAndNombre("SUSCRIPCION", "PENDIENTE"))
                 .thenReturn(Optional.of(pendiente));
         when(suscripcionRepository
@@ -180,7 +180,7 @@ class SuscripcionReservaServiceTests {
         assertThat(anterior.getEstadoCatalogo()).isSameAs(cancelada);
         assertThat(anterior.getFechaCancelacion()).isNotNull();
         InOrder orden = inOrder(usuarioRepository, suscripcionRepository);
-        orden.verify(usuarioRepository).findByIdConBloqueo(usuarioId);
+        orden.verify(usuarioRepository).findActivoPorIdConBloqueo(usuarioId);
         orden.verify(suscripcionRepository)
                 .findByIdSuscripcionAndUsuario_IdUsuario(anterior.getIdSuscripcion(), usuarioId);
         verify(suscripcionRepository).save(same(anterior));
@@ -229,7 +229,7 @@ class SuscripcionReservaServiceTests {
     }
 
     private void prepararReemplazo(Suscripcion anterior) {
-        when(usuarioRepository.findByIdConBloqueo(usuarioId)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.findActivoPorIdConBloqueo(usuarioId)).thenReturn(Optional.of(usuario));
         when(suscripcionRepository.findByIdSuscripcionAndUsuario_IdUsuario(
                 anterior.getIdSuscripcion(),
                 usuarioId)).thenReturn(Optional.of(anterior));

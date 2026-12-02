@@ -36,6 +36,26 @@ public class MercadoPagoClient implements MercadoPagoGateway {
     private final String accessToken;
     private final String backUrl;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public MercadoPagoClient(RestClient.Builder builder,
+            @Value("${mercadopago.base-url:https://api.mercadopago.com}") String baseUrl,
+            @Value("${mercadopago.access-token:}") String accessToken,
+            @Value("${mercadopago.back-url:}") String backUrl,
+            @Value("${mercadopago.connection-timeout-ms:5000}") int conexionMs,
+            @Value("${mercadopago.read-timeout-ms:15000}") int lecturaMs) {
+        this(conTiemposDeEspera(builder, conexionMs, lecturaMs), baseUrl, accessToken, backUrl);
+    }
+
+    private static RestClient.Builder conTiemposDeEspera(RestClient.Builder builder, int conexionMs, int lecturaMs) {
+        if (conexionMs <= 0 || lecturaMs <= 0) {
+            throw new IllegalArgumentException("Los tiempos de espera de Mercado Pago deben ser positivos");
+        }
+        var solicitudes = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        solicitudes.setConnectTimeout(conexionMs);
+        solicitudes.setReadTimeout(lecturaMs);
+        return builder.requestFactory(solicitudes);
+    }
+
     public MercadoPagoClient(
             RestClient.Builder restClientBuilder,
             @Value("${mercadopago.base-url:https://api.mercadopago.com}") String baseUrl,

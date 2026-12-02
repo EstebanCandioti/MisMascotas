@@ -18,11 +18,14 @@ def verificar_premium(sql, base_url, secreto_ci, mailpit_url, reiniciar_backend)
         raise ValueError("La verificación Premium solo admite el backend Docker local de CI")
     cuentas = []
 
-    def token(id_usuario, email):
+    def token(id_usuario, email, version_sesion=0):
         def codificar(valor):
             return base64.urlsafe_b64encode(valor).rstrip(b"=")
         ahora = int(time.time())
         datos = {"sub": email, "idUsuario": id_usuario, "iat": ahora, "exp": ahora + 600}
+        # Las cuentas sintéticas nacen con version_sesion=0 según V15.
+        if version_sesion is not None:
+            datos["versionSesion"] = version_sesion
         partes = [codificar(json.dumps(valor).encode()) for valor in ({"alg": "HS256", "typ": "JWT"}, datos)]
         cuerpo = b".".join(partes)
         firma = hmac.new(secreto_ci.encode(), cuerpo, hashlib.sha256).digest()
@@ -80,9 +83,15 @@ def verificar_premium(sql, base_url, secreto_ci, mailpit_url, reiniciar_backend)
                         VALUES ('{uuid.uuid4()}','{id_usuario}','PREMIUM_ANUAL',
                             (SELECT id_estado FROM estados WHERE entidad='SUSCRIPCION' AND nombre='PENDIENTE'));""")
 
+            if len(cuentas) == 1:
+                assert sql(f"SELECT version_sesion FROM usuario WHERE id_usuario='{id_usuario}'") == "0"
+                for version_invalida in (None, 1):
+                    codigo, error = http("/usuario/me", token(id_usuario, email, version_invalida))
+                    assert codigo == 401 and error["codigo"] == "NO_AUTENTICADO", ("version_sesion", version_invalida, codigo)
+
             credencial = token(id_usuario, email)
             codigo, perfil = http("/usuario/me", credencial)
-            assert codigo == 200 and perfil["idUsuario"] == id_usuario and perfil["esPremium"] == esperado, caso
+            assert codigo == 200 and perfil["idUsuario"] == id_usuario and perfil["esPremium"] == esperado, (caso, codigo, perfil.get("codigo"))
             assert set(perfil) == {"idUsuario", "nombre", "email", "esPremium"}, caso
             codigo, consulta = http("/suscripciones/me", credencial)
             assert codigo == 200 and consulta["esPremium"] == esperado, caso
@@ -116,6 +125,7 @@ def verificar_premium(sql, base_url, secreto_ci, mailpit_url, reiniciar_backend)
         pdf = verificar_pdf(sql, http, token, cuentas, base_url)
         return {"casos": len(casos), "perfil_suscripcion_y_cupo_coherentes": True,
                 "aislamiento_entre_cuentas": True, "sin_cobros_reales": True,
+                "jwt_sin_version_o_distinta_rechazado": True,
                 "cuidado_compartido": cuidado, "recordatorios_recurrentes": recordatorios, "exportacion_pdf": pdf}
     finally:
         for id_usuario in cuentas:

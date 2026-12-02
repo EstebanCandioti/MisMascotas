@@ -21,10 +21,13 @@ public class VerificacionDosFactoresService {
     private final EventoAuditoriaPendienteService auditoria;
 
     @Transactional
-    public AuthResponseDTO verificarYCrearSesion(UUID usuarioId, UUID idCodigoReservado, String codigo) {
-        var usuario = usuarios.findByIdConBloqueo(usuarioId)
+    public AuthResponseDTO verificarYCrearSesion(UUID usuarioId, long versionSesion, UUID idCodigoReservado, String codigo) {
+        var usuario = usuarios.findActivoPorIdYVersionConBloqueo(usuarioId, versionSesion)
                 .orElseThrow(() -> new BadCredentialsException("La cuenta no esta disponible"));
         if (!usuario.isActivo()) throw new BadCredentialsException("La cuenta no esta activa");
+        // La cuenta puede haber cambiado después de confirmar la reserva independiente.
+        if (usuario.getVersionSesion() != versionSesion)
+            throw new BadCredentialsException("Token de verificacion invalido");
         codigos.validarCodigo(usuarioId, idCodigoReservado, codigo);
         var refresh = sesiones.emitirParaUsuario(usuario);
         var acceso = jwt.generarTokenAcceso(usuario);

@@ -277,16 +277,20 @@ public class RecordatorioService {
             UUID idOcurrencia) {
         Recordatorio recordatorio = buscarRecordatorioActivo(id);
         accesoMascotaService.verificarGestionSalud(recordatorio.getMascota(), usuarioAutenticadoId);
+        String estadoSolicitado = normalizarEstado(nuevoEstado);
+        if (!Set.of(ESTADO_ACTIVO, ESTADO_INACTIVO, ESTADO_COMPLETADO).contains(estadoSolicitado)) {
+            throw new ValidacionRequestException("nuevoEstado: El estado debe ser ACTIVO, INACTIVO o COMPLETADO");
+        }
         bloquearRegistroActivo(recordatorio);
 
-        if (ESTADO_COMPLETADO.equals(normalizarEstado(nuevoEstado))) {
+        if (ESTADO_COMPLETADO.equals(estadoSolicitado)) {
             return confirmarRegistro(recordatorio, usuarioAutenticadoId, idOcurrencia);
         }
         if (idOcurrencia != null) {
             throw new ValidacionRequestException("idOcurrencia: solo corresponde al cambiar el estado a COMPLETADO");
         }
 
-        Estado estado = buscarEstadoRecordatorio(nuevoEstado);
+        Estado estado = buscarEstadoRecordatorio(estadoSolicitado);
         if (!esUnico(recordatorio)) {
             gestionarCambioDeEstadoDeSerie(recordatorio, estado, hoy());
         }

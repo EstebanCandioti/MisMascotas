@@ -23,10 +23,12 @@ public class IntentosDosFactoresService {
     private final AlertasDosFactoresService alertas;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public UUID reservar(UUID usuarioId) {
-        var usuario = usuarios.findByIdConBloqueo(usuarioId)
+    public UUID reservar(UUID usuarioId, long versionSesion) {
+        var usuario = usuarios.findActivoPorIdYVersionConBloqueo(usuarioId, versionSesion)
                 .orElseThrow(() -> new BadCredentialsException("La cuenta no esta disponible"));
         if (!usuario.isActivo()) throw new BadCredentialsException("La cuenta no esta activa");
+        if (usuario.getVersionSesion() != versionSesion)
+            throw new BadCredentialsException("Token de verificacion invalido");
         var codigo = codigos.findFirstByUsuario_IdUsuarioAndUsadoFalseOrderByCreadoEnDesc(usuarioId)
                 .orElseThrow(() -> new CodigoInvalidoException("El codigo no es valido"));
         if (codigo.getIntentosVerificacion() >= politica.maxIntentos()) {

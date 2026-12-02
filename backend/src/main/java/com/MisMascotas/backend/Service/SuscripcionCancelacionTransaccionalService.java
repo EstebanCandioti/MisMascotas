@@ -35,6 +35,13 @@ public class SuscripcionCancelacionTransaccionalService {
                 elegible(s), s.getActualizadaMercadopagoEn());
     }
 
+    @Transactional(readOnly = true)
+    public Candidata buscarParaDesactivar(UUID usuarioId, UUID id) {
+        var s = propia(usuarioId, id);
+        return new Candidata(s.getIdSuscripcion(), s.getIdSuscripcionMercadopago(), s.getTipoPlan(),
+                elegible(s, true), s.getActualizadaMercadopagoEn(), true);
+    }
+
     @Transactional
     public CancelarSuscripcionResponseDTO confirmar(UUID usuarioId, Candidata candidata, PreapprovalConsultado remoto) {
         usuarios.findByIdConBloqueo(usuarioId)
@@ -43,7 +50,7 @@ public class SuscripcionCancelacionTransaccionalService {
         // La petición HTTP puede conservar la entidad de la lectura inicial mediante Open EntityManager in View.
         // Recargar bajo el bloqueo compartido evita sobrescribir cambios confirmados durante las llamadas a MP.
         entityManager.refresh(s);
-        if (!elegible(s)) return CancelarSuscripcionResponseDTO.sinConfirmar(s.getIdSuscripcion(), Resultado.NO_CANCELABLE);
+        if (!elegible(s, candidata.paraDesactivacion())) return CancelarSuscripcionResponseDTO.sinConfirmar(s.getIdSuscripcion(), Resultado.NO_CANCELABLE);
         if (!Objects.equals(s.getTipoPlan(), candidata.tipoPlan())
                 || !Objects.equals(s.getIdSuscripcionMercadopago(), candidata.idMercadoPago())
                 || remoto == null || !Objects.equals(s.getIdSuscripcionMercadopago(), remoto.id())
@@ -81,9 +88,14 @@ public class SuscripcionCancelacionTransaccionalService {
     }
 
     private boolean elegible(Suscripcion s) {
-        return !s.isReemplazada() && s.getEstadoCatalogo() != null
+        return elegible(s, false);
+    }
+
+    private boolean elegible(Suscripcion s, boolean paraDesactivacion) {
+        return (paraDesactivacion || !s.isReemplazada()) && s.getEstadoCatalogo() != null
                 && "SUSCRIPCION".equals(s.getEstadoCatalogo().getEntidad())
-                && Set.of("ACTIVA", "VENCIDA", "CANCELADA").contains(s.getEstadoCatalogo().getNombre());
+                && (Set.of("ACTIVA", "VENCIDA", "CANCELADA").contains(s.getEstadoCatalogo().getNombre())
+                    || (paraDesactivacion && "PENDIENTE".equals(s.getEstadoCatalogo().getNombre())));
     }
 
     private Snapshot snapshot(Suscripcion s) {
@@ -91,7 +103,12 @@ public class SuscripcionCancelacionTransaccionalService {
                 s.getProximoRecargo(), s.getFechaCancelacion(), s.getActualizadaMercadopagoEn(), "CANCELACION_USUARIO");
     }
     public record Candidata(UUID idSuscripcion, String idMercadoPago, String tipoPlan, boolean elegible,
-            Instant actualizadaMercadoPagoEn) {}
+            Instant actualizadaMercadoPagoEn, boolean paraDesactivacion) {
+        public Candidata(UUID idSuscripcion, String idMercadoPago, String tipoPlan, boolean elegible,
+                Instant actualizadaMercadoPagoEn) {
+            this(idSuscripcion, idMercadoPago, tipoPlan, elegible, actualizadaMercadoPagoEn, false);
+        }
+    }
     private record Snapshot(String estado, String estadoMp, Instant vencimiento, Instant proximoCobro,
             Instant cancelacion, Instant actualizadaMp, String origen) {}
 }

@@ -10,8 +10,8 @@ El backend reemplaza el esquema anterior de un unico JWT de larga duracion por d
 1. `POST /auth/register` crea el usuario, genera un codigo de verificacion por email y devuelve un token de preautenticacion. No devuelve sesion.
 2. `POST /auth/login` valida credenciales, genera un codigo de verificacion por email y devuelve un token de preautenticacion.
 3. `POST /auth/verificar-codigo` recibe el token de preautenticacion por header Bearer y el codigo por body. Si el codigo es valido, devuelve `accessToken`, `refreshToken`, `tipo` y `accessTokenExpiraEn`.
-4. `POST /auth/refresh` recibe el refresh token y devuelve un par nuevo. Cada uso rota el refresh token: el anterior queda revocado y enlazado al nuevo.
-5. `POST /auth/logout` recibe el refresh token del dispositivo actual y lo revoca. El access token ya emitido sigue siendo valido hasta expirar porque no se consulta contra base.
+4. `POST /auth/refresh` recibe el refresh token, comprueba y bloquea la cuenta activa, luego bloquea el token y devuelve un par nuevo. Cada uso rota el refresh token: el anterior queda revocado y enlazado al nuevo.
+5. `POST /auth/logout` recibe el refresh token del dispositivo actual y lo revoca. El access token ya emitido sigue siendo valido hasta expirar mientras la cuenta siga activa y mantenga su version de sesion.
 
 ## Seguridad del refresh token
 
@@ -34,3 +34,16 @@ Queda obsoleta la regla anterior que indicaba una sesion JWT de 30 dias. Tambien
 ## Limpieza recomendada
 
 No se implementa limpieza automatica en este cambio. La alternativa recomendada es un job programado diario que elimine fisicamente tokens expirados o revocados hace mas de 30 dias. El costo es bajo: una consulta `DELETE` indexable por `expira_en` y `revocado_en`, y una tarea `@Scheduled` o job externo de Supabase/cron. Para este proyecto escolar conviene documentarlo y dejarlo como tarea tecnica futura antes de implementar infraestructura adicional.
+
+## Desactivación de cuenta en desarrollo
+
+El contrato de desactivación y el avance de SES-01 a SES-10 están en
+[control_sesiones.md](control_sesiones.md). SES-02 agrega `Usuario.versionSesion`
+y la migración V15. SES-03 firma `versionSesion` en los JWT de acceso y preautenticación;
+el 2FA exige la versión actual antes de reservar y consumir el código. Un JWT de preautenticación
+sin versión requiere iniciar sesión de nuevo. SES-04 exige cuenta activa y versión coincidente
+en cada petición protegida, además de firma, vencimiento y tipo de token. SES-05 renueva únicamente
+para cuentas activas y bloquea primero la cuenta, después el refresh. Las respuestas y las duraciones
+no cambian. SES-06 implementa la desactivación interna con revocación total y auditoría en una
+transacción. SES-08/09 verifican reactivación y carreras con el servicio real. SES-07 expone el endpoint propio y exige cancelación confirmada de las renovaciones antes del cierre local.
+Contrato y recuperación: [desactivacion_cuenta_api.md](desactivacion_cuenta_api.md). La colección de SES-10 usa cuentas propias de la corrida.

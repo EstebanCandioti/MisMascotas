@@ -1,6 +1,7 @@
 package com.MisMascotas.backend.Controller;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,8 +59,9 @@ public class AuthController {
     }
 
     private String extraerBearerToken(String authorizationHeader) {
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
-            throw new IllegalArgumentException("Token de verificacion invalido");
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")
+                || authorizationHeader.substring(7).isBlank()) {
+            throw new BadCredentialsException("Token de verificacion invalido");
         }
 
         return authorizationHeader.substring(7);

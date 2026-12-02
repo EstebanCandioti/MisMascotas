@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.MisMascotas.backend.DTO.LoginResponseDTO;
 import com.MisMascotas.backend.Service.AuthService;
 import com.MisMascotas.backend.Exception.GlobalExceptionHandler;
+import com.MisMascotas.backend.Exception.EmailYaRegistradoException;
 
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTests {
@@ -40,7 +41,7 @@ class AuthControllerTests {
     void emailDuplicadoConMayusculasYEspaciosDevuelveConflict() throws Exception {
         when(authService.registrar(argThat(request ->
                 "existente@mismascotas.test".equals(request.email()))))
-                .thenThrow(new IllegalArgumentException("El email ya esta registrado"));
+                .thenThrow(new EmailYaRegistradoException());
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

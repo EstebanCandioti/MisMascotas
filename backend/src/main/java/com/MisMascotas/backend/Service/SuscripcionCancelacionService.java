@@ -23,7 +23,16 @@ public class SuscripcionCancelacionService {
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public CancelarSuscripcionResponseDTO cancelar(UUID usuarioId, UUID id) {
-        var candidata = transacciones.buscar(usuarioId, id);
+        return cancelar(usuarioId, id, false);
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public CancelarSuscripcionResponseDTO cancelarParaDesactivar(UUID usuarioId, UUID id) {
+        return cancelar(usuarioId, id, true);
+    }
+
+    private CancelarSuscripcionResponseDTO cancelar(UUID usuarioId, UUID id, boolean paraDesactivacion) {
+        var candidata = paraDesactivacion ? transacciones.buscarParaDesactivar(usuarioId, id) : transacciones.buscar(usuarioId, id);
         if (!candidata.elegible()) return CancelarSuscripcionResponseDTO.sinConfirmar(id, Resultado.NO_CANCELABLE);
         if (candidata.idMercadoPago() == null || candidata.idMercadoPago().isBlank())
             return CancelarSuscripcionResponseDTO.sinConfirmar(id, Resultado.REQUIERE_CONCILIACION);
@@ -33,7 +42,8 @@ public class SuscripcionCancelacionService {
             if (!identidad(candidata, remoto))
                 return CancelarSuscripcionResponseDTO.sinConfirmar(id, Resultado.REQUIERE_CONCILIACION);
             if (!cancelada(remoto)) {
-                if (remoto.estado() == null || !Set.of("authorized", "paused").contains(remoto.estado()))
+                if (remoto.estado() == null || !(Set.of("authorized", "paused").contains(remoto.estado())
+                        || (paraDesactivacion && "pending".equals(remoto.estado()))))
                     return CancelarSuscripcionResponseDTO.sinConfirmar(id, Resultado.REQUIERE_CONCILIACION);
                 try {
                     proveedor.cancelarPreapproval(candidata.idMercadoPago());

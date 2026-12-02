@@ -103,3 +103,9 @@ La verificación final ejecutó el mismo conjunto de CI sobre PostgreSQL 17.6 te
 ```
 
 Resultado: **526 pruebas aprobadas, cero fallos, errores u omisiones; BUILD SUCCESS y JAR generado**. Incluye nueve pruebas de cancelación sobre PostgreSQL real, con Mercado Pago simulado. Los reportes están en `backend/target/surefire-reports`. Las nuevas regresiones pertenecen a la clase de integración que ya ejecuta CI; no requieren modificar la pipeline. El entorno temporal se eliminó al terminar. No se modificaron Supabase, credenciales, configuración local ni imágenes QA; no se realizó commit ni push.
+
+## Regla de desactivación de cuenta acordada el 1 de diciembre de 2026
+
+Desactivar la cuenta cancelará automáticamente la renovación en Mercado Pago.
+Se reutilizará este servicio y su comprobación remota, conservando pagos y cobertura ya abonada.
+SES-07 integra este flujo en `DELETE /usuario/me`. El modo interno de desactivación contempla también mandatos pendientes y reemplazados; el endpoint manual mantiene su matriz original. La cuenta solo se desactiva después de confirmar todos los mandatos y revalidarlos bajo bloqueo. Fallos y reintentos: [desactivacion_cuenta_api.md](desactivacion_cuenta_api.md).

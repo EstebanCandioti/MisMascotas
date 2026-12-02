@@ -16,6 +16,7 @@ import com.MisMascotas.backend.Entity.RefreshToken;
 import com.MisMascotas.backend.Entity.Usuario;
 import com.MisMascotas.backend.Exception.RefreshTokenInvalidoException;
 import com.MisMascotas.backend.Repository.RefreshTokenRepository;
+import com.MisMascotas.backend.Repository.UsuarioRepository;
 
 @Service
 public class RefreshTokenService {
@@ -27,10 +28,12 @@ public class RefreshTokenService {
     private long diasExpiracionRefreshToken;
 
     private final RefreshTokenRepository refreshTokenRepository;
+    private final UsuarioRepository usuarioRepository;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    public RefreshTokenService(RefreshTokenRepository refreshTokenRepository) {
+    public RefreshTokenService(RefreshTokenRepository refreshTokenRepository, UsuarioRepository usuarioRepository) {
         this.refreshTokenRepository = refreshTokenRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Transactional
@@ -40,8 +43,17 @@ public class RefreshTokenService {
 
     @Transactional(noRollbackFor = RefreshTokenInvalidoException.class)
     public RefreshTokenEmitido renovar(String tokenEnClaro) {
-        RefreshToken tokenActual = buscarPorValorEnClaroConBloqueo(tokenEnClaro);
-        Usuario usuario = tokenActual.getUsuario();
+        String tokenHash = hashearToken(tokenEnClaro);
+        var usuarioId = refreshTokenRepository.findUsuarioIdByTokenHash(tokenHash)
+                .orElseThrow(() -> new RefreshTokenInvalidoException(MENSAJE_TOKEN_INVALIDO));
+        // Orden compartido con 2FA y desactivación: cuenta primero, refresh después.
+        Usuario usuario = usuarioRepository.findActivoPorIdConBloqueo(usuarioId)
+                .orElseThrow(() -> new RefreshTokenInvalidoException(MENSAJE_TOKEN_INVALIDO));
+        RefreshToken tokenActual = refreshTokenRepository.findByTokenHashConBloqueo(tokenHash)
+                .orElseThrow(() -> new RefreshTokenInvalidoException(MENSAJE_TOKEN_INVALIDO));
+        if (!usuario.isActivo() || !usuarioId.equals(tokenActual.getUsuario().getIdUsuario())) {
+            throw new RefreshTokenInvalidoException(MENSAJE_TOKEN_INVALIDO);
+        }
 
         if (tokenActual.getRevocadoEn() != null) {
             if (tokenActual.getReemplazadoPor() != null) {
@@ -92,12 +104,6 @@ public class RefreshTokenService {
     private RefreshToken buscarPorValorEnClaro(String tokenEnClaro) {
         String tokenHash = hashearToken(tokenEnClaro);
         return refreshTokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new RefreshTokenInvalidoException(MENSAJE_TOKEN_INVALIDO));
-    }
-
-    private RefreshToken buscarPorValorEnClaroConBloqueo(String tokenEnClaro) {
-        String tokenHash = hashearToken(tokenEnClaro);
-        return refreshTokenRepository.findByTokenHashConBloqueo(tokenHash)
                 .orElseThrow(() -> new RefreshTokenInvalidoException(MENSAJE_TOKEN_INVALIDO));
     }
 

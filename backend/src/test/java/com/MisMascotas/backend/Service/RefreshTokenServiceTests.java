@@ -33,6 +33,7 @@ import com.MisMascotas.backend.Entity.RefreshToken;
 import com.MisMascotas.backend.Entity.Usuario;
 import com.MisMascotas.backend.Exception.RefreshTokenInvalidoException;
 import com.MisMascotas.backend.Repository.RefreshTokenRepository;
+import com.MisMascotas.backend.Repository.UsuarioRepository;
 import com.MisMascotas.backend.Service.RefreshTokenService.RefreshTokenEmitido;
 
 import jakarta.persistence.LockModeType;
@@ -45,19 +46,24 @@ class RefreshTokenServiceTests {
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
+    @Mock
+    private UsuarioRepository usuarios;
+
     private RefreshTokenService refreshTokenService;
 
     @BeforeEach
     void setUp() {
-        refreshTokenService = new RefreshTokenService(refreshTokenRepository);
+        refreshTokenService = new RefreshTokenService(refreshTokenRepository, usuarios);
         ReflectionTestUtils.setField(refreshTokenService, "diasExpiracionRefreshToken", 14L);
     }
 
     @Test
-    void renovarBloqueaElTokenAntesDeCrearUnUnicoReemplazo() {
+    void renovarBloqueaLaCuentaYDespuesElTokenAntesDeCrearUnUnicoReemplazo() {
         Usuario usuario = crearUsuario();
         RefreshToken tokenActual = crearTokenActivo(usuario);
         String hash = refreshTokenService.hashearToken(TOKEN_EN_CLARO);
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(hash)).thenReturn(Optional.of(usuario.getIdUsuario()));
+        when(usuarios.findActivoPorIdConBloqueo(usuario.getIdUsuario())).thenReturn(Optional.of(usuario));
         when(refreshTokenRepository.findByTokenHashConBloqueo(hash))
                 .thenReturn(Optional.of(tokenActual));
         when(refreshTokenRepository.save(any(RefreshToken.class)))
@@ -70,7 +76,9 @@ class RefreshTokenServiceTests {
         assertNotNull(tokenActual.getRevocadoEn());
         assertSame(resultado.entidad(), tokenActual.getReemplazadoPor());
 
-        InOrder orden = inOrder(refreshTokenRepository);
+        InOrder orden = inOrder(usuarios, refreshTokenRepository);
+        orden.verify(refreshTokenRepository).findUsuarioIdByTokenHash(hash);
+        orden.verify(usuarios).findActivoPorIdConBloqueo(usuario.getIdUsuario());
         orden.verify(refreshTokenRepository).findByTokenHashConBloqueo(hash);
         orden.verify(refreshTokenRepository).save(resultado.entidad());
         orden.verify(refreshTokenRepository).save(tokenActual);
@@ -86,6 +94,8 @@ class RefreshTokenServiceTests {
         tokenReemplazado.setRevocadoEn(Instant.now().minus(1, ChronoUnit.MINUTES));
         tokenReemplazado.setReemplazadoPor(crearTokenActivo(usuario));
         String hash = refreshTokenService.hashearToken(TOKEN_EN_CLARO);
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(hash)).thenReturn(Optional.of(usuario.getIdUsuario()));
+        when(usuarios.findActivoPorIdConBloqueo(usuario.getIdUsuario())).thenReturn(Optional.of(usuario));
         when(refreshTokenRepository.findByTokenHashConBloqueo(hash))
                 .thenReturn(Optional.of(tokenReemplazado));
         when(refreshTokenRepository.revocarActivosPorUsuario(any(), any())).thenReturn(1);
@@ -94,7 +104,9 @@ class RefreshTokenServiceTests {
                 RefreshTokenInvalidoException.class,
                 () -> refreshTokenService.renovar(TOKEN_EN_CLARO));
 
-        InOrder orden = inOrder(refreshTokenRepository);
+        InOrder orden = inOrder(usuarios, refreshTokenRepository);
+        orden.verify(refreshTokenRepository).findUsuarioIdByTokenHash(hash);
+        orden.verify(usuarios).findActivoPorIdConBloqueo(usuario.getIdUsuario());
         orden.verify(refreshTokenRepository).findByTokenHashConBloqueo(hash);
         orden.verify(refreshTokenRepository).revocarActivosPorUsuario(
                 org.mockito.ArgumentMatchers.eq(usuario.getIdUsuario()),
@@ -129,6 +141,7 @@ class RefreshTokenServiceTests {
         Usuario usuario = new Usuario();
         usuario.setIdUsuario(UUID.randomUUID());
         usuario.setEmail("qa.auth.refresh@mismascotas.test");
+        usuario.setActivo(true);
         return usuario;
     }
 

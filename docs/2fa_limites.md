@@ -8,10 +8,10 @@ Esta política reemplaza el conteo posterior de fallos documentado en [2fa_trans
 
 ## Verificación
 
-1. `AuthService` valida el token de preautenticación.
-2. `IntentosDosFactoresService.reservar` abre una transacción `REQUIRES_NEW`, bloquea la cuenta y comprueba que esté activa. Busca el código disponible y verifica presupuesto y vencimiento. Confirma una reserva y devuelve su ID.
+1. `AuthService` valida la firma, el vencimiento, el tipo y la presencia de `versionSesion` en el token de preautenticación. Identidad y versión se leen del mismo JWT.
+2. `IntentosDosFactoresService.reservar` abre una transacción `REQUIRES_NEW`, bloquea la cuenta y exige que esté activa y que su versión coincida con la preautenticación, mediante un predicado SQL. Un token anterior o sin versión recibe 401 sin gastar reservas. Busca el código disponible y verifica presupuesto y vencimiento. Confirma una reserva y devuelve su ID.
 3. Esa transacción termina antes de abrir la de sesión. No se mantiene una conexión exterior esperando otra para reservar.
-4. `VerificacionDosFactoresService` bloquea la misma cuenta y consume exclusivamente el ID reservado. Consumo, marca de éxito, refresh y auditoría pendiente se confirman juntos.
+4. `VerificacionDosFactoresService` bloquea la misma cuenta, vuelve a exigir cuenta activa y versión coincidente en SQL, y consume exclusivamente el ID reservado. Consumo, marca de éxito, refresh y auditoría pendiente se confirman juntos.
 5. Si falla la sesión, el código queda sin usar y sin marca de éxito. La reserva no se devuelve. Si era la quinta, el código queda agotado aunque siga sin usar.
 
 La reserva ejecuta un `UPDATE` condicional equivalente a:

@@ -1,3 +1,9 @@
+> La tabla original es un relevamiento histórico. No constituye el inventario completo de los módulos agregados después. Para cuentas y sesiones, usar la colección indicada a continuación.
+
+## Cuentas y sesiones — SES-07 a SES-10
+
+`MisMascotas Cuentas y Sesiones.postman_collection.json` agrega cobertura de `DELETE /usuario/me`: identidad propia, rechazo sin autenticar, corte de dos sesiones y conservación del acceso de otra cuenta. Obtiene códigos desde Mailpit y usa cuentas nuevas, sin credenciales personales. Instrucciones: [README_cuentas_sesiones.md](README_cuentas_sesiones.md).
+
 # Matriz de cobertura controller ↔ Postman
 
 ## Recordatorios recurrentes al cierre de REC-09
@@ -62,7 +68,7 @@ Contrato relevado desde la rama `backend` el 11 de octubre de 2026.
 | LogAuditoriaController | GET /auditoria/actor/{actorId} | Sí | Deshabilitado: espera 404. |
 | LogAuditoriaController | GET /auditoria | Sí | Deshabilitado: espera 404; queries documentadas. |
 
-## Resultado
+## Resultado del relevamiento original
 
 - Controllers relevados: 9.
 - Endpoints expuestos: 40.
