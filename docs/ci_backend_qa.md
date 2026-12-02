@@ -85,6 +85,14 @@ periódicos y dirige MP/correo a localhost sin servicios externos. Las pruebas
 del ciclo sustituyen Mercado Pago por un proveedor simulado. No se realizan
 cobros ni se envían correos externos. `CuidadoCorreoPostgresIT` usa el listener real con transporte SMTP simulado.
 
+Antes de crear PostgreSQL, cada grupo ejecuta `bash ci/preparar_maven.sh`.
+Este paso prepara la versión definida en el wrapper y muestra su diagnóstico de
+descarga. Hace hasta tres intentos de 60 segundos, con esperas de 5 y 15 segundos;
+si un proceso no termina, se fuerza su cierre 5 segundos después del límite.
+Si no logra preparar Maven, el job falla antes de ejecutar las pruebas.
+Esto permite recuperarse de una descarga temporalmente fallida sin ocultar el
+error. No cambia la versión de Maven ni reintenta pruebas fallidas.
+
 Cada grupo ejecuta (con `SELECCION_PRUEBAS` tomado de su elemento de la matriz):
 
 ```bash

@@ -76,6 +76,10 @@ jobs:
           mkdir -p backend/src/main/resources
           cp backend/configuracion/application.properties backend/src/main/resources/application.properties
 
+      - name: Preparar Maven con reintentos de descarga
+        timeout-minutes: 5
+        run: bash ci/preparar_maven.sh
+
       - name: Crear PostgreSQL temporal vacío para las migraciones
         run: docker compose -f ci/compose.yaml up -d --wait --wait-timeout 120
 
