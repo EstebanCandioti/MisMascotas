@@ -11,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.MisMascotas.backend.DTO.AuthResponseDTO;
 import com.MisMascotas.backend.DTO.LoginRequestDTO;
@@ -22,6 +23,7 @@ import com.MisMascotas.backend.Entity.TipoAccionAuditoria;
 import com.MisMascotas.backend.Entity.Usuario;
 import com.MisMascotas.backend.Exception.CodigoExpiradoException;
 import com.MisMascotas.backend.Exception.CodigoInvalidoException;
+import com.MisMascotas.backend.Exception.EmailYaRegistradoException;
 import com.MisMascotas.backend.Repository.UsuarioRepository;
 import com.MisMascotas.backend.Security.JwtService;
 import com.MisMascotas.backend.Security.JwtService.TokenAcceso;
@@ -65,7 +67,7 @@ public class AuthService {
     public LoginResponseDTO registrar(RegistroRequestDTO request) {
         String emailNormalizado = NormalizadorEmail.normalizar(request.email());
         if (usuarioRepository.existsByEmail(emailNormalizado)) {
-            throw new IllegalArgumentException("El email ya esta registrado");
+            throw new EmailYaRegistradoException();
         }
 
         Usuario usuario = new Usuario();
@@ -75,7 +77,15 @@ public class AuthService {
         usuario.setActivo(true);
         usuario.setEsPremium(false);
 
-        Usuario usuarioGuardado = usuarioRepository.save(usuario);
+        Usuario usuarioGuardado;
+        try {
+            // La restricción única resuelve la carrera posterior a existsByEmail.
+            // El proxy del repository confirma o revierte la inserción antes de continuar.
+            usuarioGuardado = usuarioRepository.saveAndFlush(usuario);
+        } catch (DataIntegrityViolationException ex) {
+            if (esEmailDuplicado(ex)) throw new EmailYaRegistradoException();
+            throw ex;
+        }
         registrarAuditoriaUsuario(
                 usuarioGuardado,
                 TipoAccionAuditoria.CREATE,
@@ -84,6 +94,16 @@ public class AuthService {
         generarYEnviarCodigoVerificacion(usuarioGuardado);
         String tokenPreAuth = jwtService.generarTokenPreAuth(usuarioGuardado);
         return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado");
+    }
+
+    private boolean esEmailDuplicado(DataIntegrityViolationException error) {
+        Throwable causa = error;
+        for (int profundidad = 0; causa != null && profundidad < 16; profundidad++, causa = causa.getCause()) {
+            if (causa instanceof org.hibernate.exception.ConstraintViolationException restriccion
+                    && "usuario_email_key".equals(restriccion.getConstraintName())
+                    && "23505".equals(restriccion.getSQLState())) return true;
+        }
+        return false;
     }
 
     public LoginResponseDTO autenticarCredenciales(LoginRequestDTO request) {

@@ -106,13 +106,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleValidacionRequestException(ValidacionRequestException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_VALIDACION", ex.getMessage());
     }
+    @ExceptionHandler(EmailYaRegistradoException.class)
+    public ResponseEntity<ErrorResponse> emailYaRegistrado(EmailYaRegistradoException ex) {
+        return buildResponse(HttpStatus.CONFLICT, "ERROR_NEGOCIO", ex.getMessage());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
-        HttpStatus status = ex.getMessage() != null && ex.getMessage().contains("ya esta registrado")
-                ? HttpStatus.CONFLICT
-                : HttpStatus.BAD_REQUEST;
-
-        return buildResponse(status, "ERROR_NEGOCIO", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_REQUEST, "ERROR_NEGOCIO", ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

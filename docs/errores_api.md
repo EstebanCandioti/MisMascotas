@@ -28,7 +28,7 @@ El 415 incluye `Accept` con los tipos que informa Spring cuando están disponibl
 - Seguridad se evalúa antes del binding MVC: una ruta protegida sin sesión puede responder 401 aunque la petición también tenga datos inválidos. No se cambia el filtro JWT.
 - El webhook de Mercado Pago conserva la verificación de firma antes de interpretar el JSON y sus respuestas sin cuerpo; no se aplica un contrato nuevo al proveedor.
 
-## Pruebas y resultado
+## Pruebas y resultado de API-01 a API-04
 
 `ErroresEntradaControllerTests` contiene 41 casos HTTP con MockMvc, controllers reales y services simulados. Cubre UUID en varios módulos y query, conversión de entero/enum/fecha, parámetro obligatorio ausente, JSON roto y cuerpos vacíos/nulos, formatos no admitidos, entradas válidas y conservación de los contratos anteriores. En cada rechazo comprueba que ningún service fue invocado y verifica los tres campos de la respuesta y su timestamp.
 
@@ -55,6 +55,41 @@ Los mensajes originales de las excepciones se omiten porque pueden contener SQL,
 
 Regresión dirigida (`clean test`, Java 21, JVM separada por clase, selección `*ControllerTests,DesactivacionPropiaPostgresIT`): **191 pruebas aprobadas, sin fallos, errores ni omisiones**. Incluye todos los controllers y 28 integraciones existentes con PostgreSQL 17.6 real en Testcontainers; entre ellas, un 500 forzado con rollback local y recuperación por reintento. La captura precisa de logs corresponde a las pruebas nuevas con servicios simulados. No se repitió toda la suite histórica de 1048 ni se ejecutó Postman para este cambio. La clase nueva queda incluida en el patrón `*Tests` de CI; la ejecución remota requiere publicar los cambios.
 
+## Longitudes de entrada — API-06
+
+| Petición / campo | Máximo existente en PostgreSQL |
+| --- | --- |
+| Registro de cuenta: `nombre` | 100 caracteres |
+| Registro de cuenta: `email` normalizado | 150 caracteres |
+| Alta de badge: `texto` | 100 caracteres |
+| Alta de badge: `emoji` | 10 caracteres |
+| Alta de foto: `formato` | 20 caracteres |
+
+Los DTO usan `CodePointLength`, disponible en Hibernate Validator ya incluido en el proyecto. Se cuentan puntos de código Unicode, como `char_length` en PostgreSQL: un carácter suplementario como 🐾 cuenta uno. Una combinación visual formada por varios puntos de código cuenta varios; no se impone un cupo de diez emojis visuales. El exceso devuelve **400 / ERROR_VALIDACION**, con `<campo>: No puede superar los <máximo> caracteres`, antes de llamar al service. Los campos opcionales siguen admitiendo null. El email se valida después de la normalización existente de espacios exteriores y mayúsculas. No se cambian columnas, cuotas Premium ni el nombre de álbum: ALB-01 sigue separado.
+
+## Email duplicado — API-07
+
+`EmailYaRegistradoException` devuelve **409 / ERROR_NEGOCIO**, mensaje `El email ya esta registrado`. Se conserva el contrato público anterior. El estado HTTP ya no depende de buscar frases en un mensaje de IllegalArgumentException; estas últimas conservan 400 / ERROR_NEGOCIO.
+
+AuthService mantiene la consulta previa y confirma la inserción mediante `UsuarioRepository.saveAndFlush`. Si dos peticiones superan esa consulta, la restricción única de PostgreSQL decide cuál inserta. Se traduce únicamente el fallo Hibernate asociado a **`usuario_email_key` y SQLState `23505`**. Otro fallo de persistencia se propaga y conserva su clasificación; no se adivina la causa por textos.
+
+La inserción termina en la transacción del repository antes de continuar con auditoría y emisión del 2FA. El registro rechazado por duplicidad no genera cuenta, código, correo ni sesión adicionales. No se agrega una transacción que englobe todo AuthService ni se altera el flujo transaccional del 2FA. La cuenta existente, incluida una inactiva, conserva sus datos.
+
+## Preautenticación — API-08
+
+Con un cuerpo válido de verificación, `POST /auth/verificar-codigo` sin Authorization, con esquema incorrecto o Bearer vacío devuelve **401 / NO_AUTENTICADO**, mensaje `Credenciales invalidas`, antes de llamar al service. Un JWT inválido, vencido, de acceso, sin versión, con versión anterior o asociado a una cuenta no disponible conserva el mismo rechazo sin reservar un intento ni crear una sesión.
+
+La sintaxis Bearer válida y la validación central de JWT no cambian. Un código incorrecto con una preautenticación válida sigue devolviendo 400 / CODIGO_INVALIDO y consume un intento según la política existente. La validación MVC del cuerpo sigue ocurriendo antes de ejecutar el método: un JSON roto o un código obligatorio ausente conserva su error 400; este ticket no modifica el filtro JWT ni incorpora reglas nuevas de contraseñas.
+
+## Pruebas de API-06 a API-08
+
+- **Unitarias (7):** excepción explícita del email existente; traducción de la restricción concreta; otras restricciones/SQLState y mensajes parecidos conservan el fallo original; registro válido mantiene el desafío 2FA.
+- **HTTP con MockMvc y services simulados (28):** límites exactos y exceso en los cinco campos, Unicode, campos opcionales nulos, cabeceras ausentes/incorrectas/vacías y clasificación independiente del texto de excepción. Los rechazos de formato no llaman a los services.
+- **HTTP y PostgreSQL real (27):** persistencia en el máximo y rechazo atómico del exceso; comparación con char_length; normalización y duplicidad sin modificar la cuenta; cuenta inactiva conservada; otra restricción de base sigue devolviendo 500 sin escrituras; preautenticaciones rechazadas dejan código e intentos intactos y no crean refresh; código válido crea sesión y el incorrecto consume un intento.
+- **Carrera de registro:** una barrera en el codificador de la prueba garantiza que las dos peticiones ya superaron existsByEmail antes de insertar. Se comprueban exactamente una cuenta, un código, un correo y una auditoría de alta; respuestas 200 y 409, sin refresh previo al 2FA. La restricción única se ejecuta en PostgreSQL real.
+
+Regresión completa con la selección actualizada de CI, Java 21 y `clean verify`: **1122 pruebas aprobadas, sin fallos, errores ni omisiones**. La integración `ValidacionesEntradaPostgresIT` se agregó expresamente al workflow; las dos clases nuevas terminadas en `Tests` quedan incluidas por el patrón existente. Se usaron bases descartables; la ejecución remota de GitHub requiere publicar los cambios.
+
 ## Trabajo separado
 
-API-06: longitudes que hoy dependen de la base. API-07: email duplicado y carrera de registro. API-08: preautenticación ausente/inválida. REC-10: estado de recordatorio desconocido. ALB-01: longitud del nombre del álbum. Estos tickets siguen pendientes y no forman parte de API-01 a API-05.
+REC-10: estado de recordatorio desconocido. ALB-01: longitud del nombre del álbum. Estos tickets siguen pendientes; no se refactorizaron servicios ni se reorganizaron módulos.
