@@ -93,6 +93,11 @@ Si no logra preparar Maven, el job falla antes de ejecutar las pruebas.
 Esto permite recuperarse de una descarga temporalmente fallida sin ocultar el
 error. No cambia la versión de Maven ni reintenta pruebas fallidas.
 
+El verificador de imágenes usa cuentas y JWT sintéticos exclusivos de CI. Los
+tokens incluyen `versionSesion=0`, la versión inicial de esas cuentas según V15.
+Antes de verificar Premium, comprueba por HTTP que un token sin versión y otro
+con versión distinta reciben `401 / NO_AUTENTICADO`. No se relaja el filtro JWT.
+
 Cada grupo ejecuta (con `SELECCION_PRUEBAS` tomado de su elemento de la matriz):
 
 ```bash
