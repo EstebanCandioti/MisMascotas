@@ -8,12 +8,18 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04 y API-01 a API-08, REC-01 a REC-10 y ALB-01 a ALB-03 ya están completadas y se registran aparte.
+- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04, API-01 a API-08, REC-01 a REC-10 y ALB-01 a ALB-03 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
 
 ## Trabajo completado y publicación
+
+- ALB-01 a ALB-03: decisión acordada y aplicada. Nombre de hasta 150 caracteres
+  Unicode y conservación de accesos multimedia con mascota eliminada, manteniendo
+  permisos y Premium. Unitarias, HTTP/PostgreSQL, regresión de CI y colección
+  Postman verificadas. QA local actualizado mediante el commit `1f50441`.
+  Contrato y resultados por tipo en `albumes_premium.md`.
 
 - REC-10: nuevoEstado desconocido o vacío devuelve 400 / ERROR_VALIDACION antes de consultar el catálogo; un estado válido ausente conserva 500 / ESTADO_NO_CONFIGURADO y el rollback. 32 pruebas nuevas (13 unitarias y 19 HTTP/PostgreSQL) y regresión dirigida de 299 aprobadas, sin omisiones. Contrato y evidencia por tipo en `recordatorios_api.md`.
 

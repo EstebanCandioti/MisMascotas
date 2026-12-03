@@ -139,3 +139,26 @@ Premium; la cuenta ajena no debe tenerlos. Usar cuentas/vínculos exclusivos: la
 colección revoca Familia y elimina lógicamente solo los recursos que crea.
 Los UUID de mascota, álbum y fotos se capturan automáticamente; no completar esos
 campos en el entorno. No cambia el plan de ninguna cuenta ni crea nuevos endpoints.
+
+### Resultado del 3 de diciembre de 2026
+
+- Unitarias: regresión del servicio de permisos y selección `*Tests` aprobadas.
+- HTTP/PostgreSQL: casos nuevos de ALB-01/03 y pruebas anteriores de Premium
+  aprobados, con transacciones confirmadas y comprobación de filas y auditoría.
+- Regresión: selección completa de CI verificada. En el primer pase faltaban
+  `QA_COBRO_DB_*` en la ejecución local; se corrigió esa preparación y se repitieron
+  las integraciones afectadas de migraciones, ciclo y primer cobro, todas aprobadas.
+  El resultado agregado no tiene fallos ni omisiones.
+- Postman/Newman: colección ALB-01/03 ejecutada completa contra el backend real
+  de `mismascotas-qa`, con propietario Premium, Familia, Cuidador y cuenta ajena
+  exclusivos. Se verificaron límites de nombre, conservación de accesos, gestión
+  propia, rechazo invitado/ajeno, revocación y borrado lógico en cascada.
+  Cuentas, asociaciones y recursos de la prueba retirados al finalizar.
+- QA actualizado automáticamente por el hook del commit `1f50441`; respaldo
+  previo verificado, volumen conservado, Flyway V15 y servicios saludables.
+  La clase de integración ya pertenecía al grupo B de CI; no se cambia el workflow.
+
+Evidencia local externa al repositorio: `tmp/albumes/antes.log`, `dirigidas.log`,
+`regresion.log`, `regresion_conexion_corregida.log`, `evidencia_regresion.json`,
+`postman_resultado.json` y `commit_qa.log`, dentro del workspace de este chat.
+Los informes de resultados no guardan tokens.
