@@ -116,7 +116,7 @@ No se agrega ninguna tabla. Sin marcas históricas de éxito se aplica la racha 
 
 `AlertasDosFactoresService` registra motivo, ID de cuenta, IP remota y fecha ante verificación rechazada, código agotado y emisión durante la espera. No registra códigos, correos, contraseñas ni tokens. Obtiene la IP del request del servidor y no interpreta directamente `X-Forwarded-For`. Un llamado interno queda identificado como `sin-contexto-http`.
 
-Estas alertas no bloquean cuentas. El control de intentos de contraseña sigue pendiente como tarea separada.
+Estas alertas no bloquean cuentas. El control adicional del login y el rate limiting quedan postergados fuera del MVP por decisión del usuario del 3 de diciembre de 2026; se registran como LGN-01/02 en `backlog_mvp.md`.
 
 ## Pruebas y Postman
 

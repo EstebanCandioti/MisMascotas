@@ -4,11 +4,28 @@ Fecha de revisión: 3 de diciembre de 2026.
 
 Cada ticket define un cambio o una comprobación concreta y un resultado verificable. Las pruebas necesarias para un cambio forman parte de ese ticket; no se considera terminado solo por tener código escrito.
 
+## Estado del desarrollo del backend
+
+**Cerrado para el MVP el 3 de diciembre de 2026, por decisión del usuario.**
+No quedan tickets de desarrollo del backend dentro del alcance acordado. Los
+próximos cambios se abrirán a partir de las devoluciones de QA, con un ticket
+concreto por defecto: módulo, versión probada, pasos para reproducir, resultado
+esperado y criterio de cierre.
+
+La última implementación es ALB-01/03 (`1f50441`), con evidencia en `83adafd`:
+validación del nombre y conservación de accesos multimedia verificadas con
+PostgreSQL real, regresión y Postman; QA local actualizado automáticamente.
+
+El rate limiting y los límites adicionales de contraseña quedan fuera del MVP.
+Los controles actuales de 2FA y sesiones se conservan. La integración web, la
+publicación, la distribución de QA y el ensayo de la presentación continúan en
+sus tickets de entrega; este cierre corresponde al desarrollo del backend.
+
 ## Alcance y prioridades
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04, API-01 a API-08, REC-01 a REC-10 y ALB-01 a ALB-03 ya están completadas y se registran aparte.
+- Las tablas de la sección de tickets pendientes corresponden al trabajo de integración y entrega. Las mejoras posteriores se registran aparte, fuera del cierre del MVP. SES-01 a SES-10, PAG-01 a PAG-04, API-01 a API-08, REC-01 a REC-10 y ALB-01 a ALB-03 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
@@ -37,23 +54,14 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 - SES-06: servicio transaccional de desactivación, revocación total y auditoría. SES-08/09: reactivación y carreras con PostgreSQL real. Regresión completa de 973 pruebas aprobadas, sin omisiones; 23 casos nuevos.
 - SES-07 y PAG-02/03/04: endpoint propio con cancelación confirmada de MP, recuperación por reintento y pruebas HTTP/PostgreSQL. Contrato: `desactivacion_cuenta_api.md`.
 - SES-10: regresión completa aprobada (1007 pruebas, sin omisiones) y colección Postman ejecutada en QA (27 solicitudes, 47 aserciones). Comprobación SQL de revocaciones y auditoría. Resultados por tipo en `control_sesiones.md`.
-- `origin/backend` revisado: `0df0222`, integración de la PR #9 con los límites del 2FA. SES-01/02 aún no están integradas allí.
-- Se integró el ajuste remoto `257090b` de CI: se conserva la ejecución en grupos aislados y se incluyen las integraciones locales de cuentas, sesiones, validaciones y recordatorios. REL-01 continúa con la publicación, revisión de la PR e integración en backend.
+- SES, API y REC integrados mediante la PR #10 en `674ec9d`. ALB-01/03 y su evidencia están en los commits locales `1f50441` y `83adafd`; su publicación continúa en REL-01.
+- Se integró el ajuste remoto `257090b` de CI: se conserva la ejecución en grupos aislados y se incluyen las integraciones locales de cuentas, sesiones, validaciones y recordatorios. REL-01 continúa con la integración de los cambios locales pendientes y la verificación del CI de la versión candidata.
 
 ## Tickets pendientes
 
 ### Cuentas, sesiones y pagos
 
-SES-01 a SES-10 y PAG-01 a PAG-04 están completadas. La desactivación cancela las renovaciones confirmadas en MP y corta todas las sesiones; reactivar exige login nuevo. El contrato, las pruebas por tipo y la colección QA están documentados en `desactivacion_cuenta_api.md`, `control_sesiones.md` y `postman/README_cuentas_sesiones.md`. No hay tickets pendientes de estas etapas; su integración remota continúa en REL-01. No se reabren los pagos recurrentes.
-
-### Protección del login
-
-LGN-02 depende de LGN-01. La protección de códigos 2FA ya está terminada.
-
-| Ticket | Prioridad | Tarea | Criterio de cierre |
-| --- | --- | --- | --- |
-| LGN-01 | P2 | Definir la política de intentos de contraseña. | Fijar umbral, ventana, alcance por cuenta/IP, espera y recuperación con ejemplos verificables. No reutilizar por suposición los límites del 2FA. |
-| LGN-02 | P2 | Aplicar la política aprobada a POST /auth/login. | HTTP y concurrencia: el exceso se rechaza según la política y el login legítimo se recupera al cumplirse la espera. No alterar los cinco intentos del 2FA. |
+SES-01 a SES-10 y PAG-01 a PAG-04 están completadas. La desactivación cancela las renovaciones confirmadas en MP y corta todas las sesiones; reactivar exige login nuevo. El contrato, las pruebas por tipo y la colección QA están documentados en `desactivacion_cuenta_api.md`, `control_sesiones.md` y `postman/README_cuentas_sesiones.md`. No hay tickets pendientes de estas etapas; están integradas mediante la PR #10. REL-01 conserva la publicación de los cambios locales posteriores. No se reabren los pagos recurrentes.
 
 ### Respuestas de error y diagnóstico del backend
 
@@ -138,7 +146,7 @@ REL-01 no requiere publicar cada mejora P2: se entrega el alcance aprobado y pro
 
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
-| REL-01 | P1 | Integrar y publicar el trabajo local pendiente del backend. | La rama de integración contiene los commits acordados y el CI del resultado final pasa. SES-01/02 están locales; revisar los cambios remotos de CI antes de preparar la PR. |
+| REL-01 | P1 | Integrar y publicar el trabajo local probado del backend. | La rama de integración incluye ALB-01/03 y su documentación; el CI de la versión final pasa. SES, API y REC ya se integraron mediante la PR #10. |
 | REL-02 | P1 | Construir las imágenes de la versión candidata. | Backend, DB y web tienen una versión identificable; registrar commits y referencias de imágenes publicadas. No entregar una web histórica como si fuera la nueva. |
 | REL-03 | P1 | Preparar el Compose y ZIP de la versión candidata. | El paquete referencia las imágenes verificadas e incluye instrucciones, configuración de ejemplo y Mailpit. No empaquetar secretos reales. |
 | QA-ENV-01 | P1 | Probar una instalación nueva del paquete. | En un proyecto Docker aislado, arrancan los servicios, se carga el seed una sola vez y se completa login/2FA. Registrar las versiones realmente ejecutadas. |
@@ -152,14 +160,12 @@ REL-01 no requiere publicar cada mejora P2: se entrega el alcance aprobado y pro
 | DEM-01 | P1 | Preparar las cuentas y los datos de la demostración. | Disponibles cuentas Free/Premium y vínculos propietario/Familia/Cuidador, mascotas e historial ficticios. Documentar acceso al correo de prueba y cómo preparar el estado inicial. |
 | DEM-02 | P1 | Ensayar el guion de presentación. | Ejecutar el recorrido acordado con la versión candidata, registrar resultado y dejar una alternativa para pagos si no hay conexión al proveedor. No confundir la alternativa con un pago real. |
 
-## Dependencias para empezar
+## Dependencias para la entrega
 
-1. SES-03A precede a SES-03B y SES-04. SES-05 y SES-06 deben compartir la regla de bloqueo de la cuenta.
-2. PAG-01 a PAG-04 están cerradas con SES-07; conservan la cobertura abonada y la recuperación por reintento.
-3. SES-01 a SES-10 están cerradas localmente. REL-01 integra esos cambios y el equipo web verifica la desactivación contra esa versión.
-4. LGN-02 requiere LGN-01. ALB-01 a ALB-03 están cerradas; la purga permanece fuera de este alcance.
-5. El equipo web puede verificar pagos, cuidado compartido, multimedia y PDF en paralelo al backend. El cierre de sesión debe volver a verificarse con los cambios SES integrados.
-6. REL-03 y las pruebas de entorno usan las imágenes finales de REL-02. El ensayo DEM-02 usa ese mismo paquete.
+1. El equipo web y QA verifican los flujos contra una versión identificada que incluya SES y ALB-01/03.
+2. REL-01 integra los cambios locales probados; REL-02 identifica y publica las imágenes finales.
+3. REL-03 y las pruebas de entorno usan las imágenes de REL-02. El ensayo DEM-02 usa ese mismo paquete.
+4. LGN-01/02 y el rate limiting están postergados y no condicionan el cierre del backend MVP.
 
 ## Fuera del cierre actual o postergado
 
@@ -169,6 +175,21 @@ REL-01 no requiere publicar cada mejora P2: se entrega el alcance aprobado y pro
 - Push, edición de badges, selección de varias mascotas por álbum y pantalla de consulta de auditoría: postergados.
 - Impresión física del PDF: pendiente aceptada, sin bloquear la revisión digital.
 - Purga física de datos históricos y limpieza programada de tokens: mejoras posteriores; no son parte de la desactivación lógica.
+
+### Rate limiting y protección adicional del login — posterior al MVP
+
+Decisión del 3 de diciembre de 2026: postergar LGN-01/02 y la implementación de
+rate limiting. Se conserva la propuesta de un componente central con filtros
+registrados y ordenados en el builder de `SecurityConfig`, y un servicio que
+mantenga reglas y contadores. El filtro JWT mantiene su responsabilidad actual.
+Cantidad, ventana, claves por IP/cuenta/usuario y endpoints se definirán antes
+de implementar; la discusión no aprueba límites concretos ni un motor nuevo.
+La emisión y verificación 2FA conservan sus controles actuales.
+
+| Ticket | Estado | Tarea posterior | Criterio de cierre futuro |
+| --- | --- | --- | --- |
+| LGN-01 | Postergado fuera del MVP | Definir la política de limitación del login y el alcance inicial del rate limiting. | Acordar cantidad, ventana, alcance por IP/cuenta, espera y recuperación con ejemplos verificables. Distinguir llamadas totales de intentos fallidos y conservar los límites del 2FA. |
+| LGN-02 | Postergado fuera del MVP | Aplicar la política aprobada. Depende de LGN-01. | HTTP y concurrencia: el exceso devuelve 429 con espera informada y el uso legítimo se recupera al cumplirse el plazo. Verificar el orden de los filtros y la conservación de los controles actuales. |
 
 ## Cómo cerrar y mantener un ticket
 
