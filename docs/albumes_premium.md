@@ -16,6 +16,37 @@ El vencimiento conserva los álbumes, las fotos, las asociaciones y la lectura a
 
 No se modifica `PremiumService`, pagos, JWT, interfaz web, almacenamiento ni esquema. No se introduce un cupo de álbumes. La matriz posterior de fotos permite eliminar fotos individuales y álbumes propios incluso en Free o vencido; se documenta junto con la foto de perfil en [fotos_premium.md](fotos_premium.md). Badges y su cupo se implementan en [badges_premium.md](badges_premium.md).
 
+## Conservación tras eliminar una mascota — ALB-02/03
+
+Decisión del 3 de diciembre de 2026: eliminar lógicamente una mascota no cambia
+los permisos de sus álbumes y fotos. Se conservan sus asociaciones y su UUID.
+El propietario, Familia y Cuidador mantienen lectura; los invitados no ganan
+escrituras. La revocación o salida del cuidado compartido sigue quitando acceso.
+Crear álbumes nuevos sigue requiriendo una mascota activa. Editar un álbum
+existente o cargar fotos requiere al propietario Premium, incluso con mascota
+eliminada. El propietario puede eliminar álbumes y fotos sin Premium.
+
+Las consultas de `AlbumMascotaRepository` seleccionan asociaciones no eliminadas,
+sin filtrar por el borrado de la mascota. Los permisos exclusivos de multimedia
+reutilizan la validación de propiedad y vínculo compartido de
+`AccesoMascotaService`; su variante general sigue exigiendo mascota activa.
+Se comprueban todas las asociaciones: una mascota eliminada ajena tampoco puede
+desaparecer de la autorización. Un álbum sin asociaciones vigentes conserva el 404.
+El DTO conserva `mascotaId`; las consultas no reactivan la mascota ni generan auditoría.
+
+No se modifica el esquema ni se implementa la purga. Para la futura limpieza se
+acordó conservar las mascotas mientras tengan asociaciones a álbumes conservados.
+La ficha general, el historial clínico y los recordatorios de una mascota eliminada
+continúan devolviendo 404.
+
+## Longitud del nombre — ALB-01
+
+`nombre` admite hasta 150 puntos de código Unicode, igual que `varchar(150)` en
+PostgreSQL. Se usa `@CodePointLength`, ya disponible, sin truncar ni normalizar
+el nombre. Crear o editar con 151 caracteres devuelve `400 / ERROR_VALIDACION`
+mediante el handler existente, con `nombre` en el mensaje. No cambia el álbum,
+sus relaciones, fotos ni auditoría. Se conserva la validación de nombre obligatorio.
+
 ## Contrato HTTP
 
 | Operación | Ruta | Resultado exitoso | Requisito adicional |
@@ -81,3 +112,30 @@ Verificación del bloque anterior, antes de permitir eliminar sin Premium (25/11
 - `git diff --check` y el verificador de configuración empaquetada aprobados.
 
 Las salidas locales se registran en `backend/target-albumes-dirigidas.log` y `backend/target-albumes-ci.log`. Los resultados de Newman se guardan fuera del repositorio en `artifacts/testing/albumes-premium/newman.json`; la verificación Docker, en `artifacts/testing/albumes-premium-docker.log`. Se utilizaron recursos descartables; el contenedor y los datos de QA habituales conservan su versión anterior hasta su actualización explícita.
+
+## Verificación ALB-01 y ALB-03
+
+`AlbumPremiumPostgresIT`, ya incluida en CI, verifica HTTP con MockMvc y
+PostgreSQL 17.6 real, transacciones confirmadas y snapshots de filas y auditoría:
+
+- Alta y edición con 150 caracteres ASCII, tildes o emojis; rechazo de 151 sin escrituras.
+- Borrado de mascota por HTTP y lectura del álbum/fotos por propietario, Familia y Cuidador.
+- Propietario Free/vencido conserva lectura y eliminación; Premium conserva edición y carga de fotos.
+- Rechazo de escritura invitada, lectura ajena y asociaciones ajenas también eliminadas.
+- Revocación real del vínculo Familia/Cuidador y pérdida de acceso sin eliminar otros vínculos.
+- Borrado lógico de álbum en cascada sobre todas sus asociaciones y fotos.
+- La excepción multimedia no habilita ficha, historial clínico ni recordatorios eliminados.
+
+La prueba anterior al cambio reproduce 500 para nombres demasiado largos y 404
+al consultar recuerdos tras eliminar la mascota. La regresión dirigida conserva
+las pruebas existentes de Premium y del servicio de acceso.
+
+Para la repetición manual, importar
+`postman/MisMascotas ALB-01 y ALB-03.postman_collection.json` y seleccionar
+`MisMascotas Local`. Completar los cuatro access tokens vigentes
+`albTokenPropietario`, `albTokenFamilia`, `albTokenCuidador`, `albTokenAjeno`
+y `albAccesoFamiliaId`. Los invitados deben tener vínculos activos con el propietario
+Premium; la cuenta ajena no debe tenerlos. Usar cuentas/vínculos exclusivos: la
+colección revoca Familia y elimina lógicamente solo los recursos que crea.
+Los UUID de mascota, álbum y fotos se capturan automáticamente; no completar esos
+campos en el entorno. No cambia el plan de ninguna cuenta ni crea nuevos endpoints.

@@ -1,0 +1,1683 @@
+{
+  "info": {
+    "name": "MisMascotas — ALB-01 y ALB-03",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar en orden sobre QA actualizado. Requiere cuatro cuentas exclusivas: propietario Premium, Familia y Cuidador con acceso vigente hacia ese propietario, y una cuenta ajena. Completar albTokenPropietario, albTokenFamilia, albTokenCuidador, albTokenAjeno y albAccesoFamiliaId. Usa baseUrl del entorno MisMascotas Local. Crea y elimina lógicamente sus propios recursos y revoca el acceso Familia indicado; no usar vínculos reales. No modifica Premium ni reactiva la mascota."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "albTokenPropietario",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albTokenFamilia",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albTokenCuidador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albTokenAjeno",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albAccesoFamiliaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albMascotaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albAlbumId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albFotoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albFotoNuevaId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.info.requestName.startsWith(\"01 —\")) {",
+          "  for (const clave of [\"albMascotaId\", \"albAlbumId\", \"albFotoId\", \"albFotoNuevaId\"]) {",
+          "    pm.collectionVariables.unset(clave); pm.variables.unset(clave);",
+          "  }",
+          "}",
+          "for (const clave of [\"albMascotaId\", \"albAlbumId\", \"albFotoId\", \"albFotoNuevaId\"]) {",
+          "  const valor = pm.collectionVariables.get(clave);",
+          "  if (valor) pm.variables.set(clave, valor);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Crear mascota exclusiva",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"Recuerdos ALB QA\", \"especie\": \"Perro\", \"fechaNacimiento\": \"2020-01-01\", \"fechaAproximada\": false}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Guardar identificador de esta corrida\", () => { pm.expect(datos.idMascota).to.match(/^[0-9a-f-]{36}$/i); pm.collectionVariables.set(\"albMascotaId\", datos.idMascota); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 — Crear álbum con 150 caracteres",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas/{{albMascotaId}}/albumes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"mascotaId\": \"{{albMascotaId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Guardar identificador de esta corrida\", () => { pm.expect(datos.idAlbum).to.match(/^[0-9a-f-]{36}$/i); pm.collectionVariables.set(\"albAlbumId\", datos.idAlbum); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — Rechazar alta con 151 caracteres",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas/{{albMascotaId}}/albumes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"mascotaId\": \"{{albMascotaId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "if (pm.response.code !== 400) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"ERROR_VALIDACION\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 — Comprobar que no se creó otro álbum",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas/{{albMascotaId}}/albumes"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Solo existe el álbum de esta corrida\", () => { pm.expect(datos).to.have.lengthOf(1); pm.expect(datos[0].idAlbum).to.eql(pm.variables.get(\"albAlbumId\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 — Editar con 150 caracteres Unicode",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾\", \"mascotaId\": \"{{albMascotaId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 — Rechazar edición con 151 caracteres Unicode",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾🐾\", \"mascotaId\": \"{{albMascotaId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "if (pm.response.code !== 400) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"ERROR_VALIDACION\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 — Comprobar nombre conservado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Nombre completo sin truncar\", () => pm.expect(datos.nombre).to.eql(\"🐾\".repeat(150)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 — Cargar foto exclusiva",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}/fotos",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"urlArchivo\": \"https://example.test/recuerdos-alb.jpg\", \"formato\": \"jpg\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Guardar identificador de esta corrida\", () => { pm.expect(datos.idFoto).to.match(/^[0-9a-f-]{36}$/i); pm.collectionVariables.set(\"albFotoId\", datos.idFoto); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 — Eliminar lógicamente la mascota",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas/{{albMascotaId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 — La ficha de mascota sigue oculta",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas/{{albMascotaId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "if (pm.response.code !== 404) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"RECURSO_NO_ENCONTRADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 — Propietario consulta el álbum conservado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Conserva mascota y foto\", () => { pm.expect(datos.mascotaId).to.eql(pm.variables.get(\"albMascotaId\")); pm.expect(datos.cantidadFotos).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 — Propietario lista las fotos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}/fotos"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Conserva la foto\", () => pm.expect(datos.map(f => f.idFoto)).to.include(pm.variables.get(\"albFotoId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 — Propietario consulta la foto",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/fotos/{{albFotoId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 — Familia consulta el álbum conservado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenFamilia}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenFamilia\")) throw new Error(\"Completá albTokenFamilia con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Conserva mascota y foto\", () => { pm.expect(datos.mascotaId).to.eql(pm.variables.get(\"albMascotaId\")); pm.expect(datos.cantidadFotos).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 — Familia lista las fotos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenFamilia}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}/fotos"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenFamilia\")) throw new Error(\"Completá albTokenFamilia con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Conserva la foto\", () => pm.expect(datos.map(f => f.idFoto)).to.include(pm.variables.get(\"albFotoId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 — Familia consulta la foto",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenFamilia}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/fotos/{{albFotoId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenFamilia\")) throw new Error(\"Completá albTokenFamilia con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 — Cuidador consulta el álbum conservado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenCuidador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenCuidador\")) throw new Error(\"Completá albTokenCuidador con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Conserva mascota y foto\", () => { pm.expect(datos.mascotaId).to.eql(pm.variables.get(\"albMascotaId\")); pm.expect(datos.cantidadFotos).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 — Cuidador lista las fotos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenCuidador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}/fotos"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenCuidador\")) throw new Error(\"Completá albTokenCuidador con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Conserva la foto\", () => pm.expect(datos.map(f => f.idFoto)).to.include(pm.variables.get(\"albFotoId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 — Cuidador consulta la foto",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenCuidador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/fotos/{{albFotoId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenCuidador\")) throw new Error(\"Completá albTokenCuidador con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 — Listar álbumes por la mascota eliminada",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas/{{albMascotaId}}/albumes"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 — Rechazar lectura de una cuenta ajena",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenAjeno}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenAjeno\")) throw new Error(\"Completá albTokenAjeno con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"ACCESO_DENEGADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 — Familia no puede editar",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenFamilia}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"No guardar\", \"mascotaId\": \"{{albMascotaId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenFamilia\")) throw new Error(\"Completá albTokenFamilia con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"ACCESO_DENEGADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 — Cuidador no puede eliminar fotos",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenCuidador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/fotos/{{albFotoId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenCuidador\")) throw new Error(\"Completá albTokenCuidador con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"ACCESO_DENEGADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 — No crear álbumes nuevos para una mascota eliminada",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas/{{albMascotaId}}/albumes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"No crear\", \"mascotaId\": \"{{albMascotaId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "if (pm.response.code !== 404) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"RECURSO_NO_ENCONTRADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 — Premium conserva edición del álbum",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"Recuerdos conservados\", \"mascotaId\": \"{{albMascotaId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 — Premium conserva carga de fotos",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}/fotos",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"urlArchivo\": \"https://example.test/recuerdos-alb-nueva.jpg\", \"formato\": \"jpg\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code !== 201) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Guardar identificador de esta corrida\", () => { pm.expect(datos.idFoto).to.match(/^[0-9a-f-]{36}$/i); pm.collectionVariables.set(\"albFotoNuevaId\", datos.idFoto); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 — Revocar el vínculo Familia de prueba",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/cuidado-compartido/accesos/{{albAccesoFamiliaId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");",
+              "if (!pm.variables.get(\"albAccesoFamiliaId\")) throw new Error(\"Completá albAccesoFamiliaId con el vínculo de prueba que se va a revocar.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 — Familia pierde acceso al revocar",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenFamilia}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenFamilia\")) throw new Error(\"Completá albTokenFamilia con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "if (pm.response.code !== 403) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"ACCESO_DENEGADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29 — Cuidador conserva su acceso vigente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenCuidador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenCuidador\")) throw new Error(\"Completá albTokenCuidador con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 — Eliminar foto individual propia",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/fotos/{{albFotoId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "31 — La foto eliminada deja de consultarse",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/fotos/{{albFotoId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "if (pm.response.code !== 404) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"RECURSO_NO_ENCONTRADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "32 — Eliminar el álbum propio",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "33 — El álbum eliminado deja de consultarse",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "if (pm.response.code !== 404) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"RECURSO_NO_ENCONTRADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "34 — Cuidador tampoco consulta el álbum eliminado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenCuidador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/albumes/{{albAlbumId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenCuidador\")) throw new Error(\"Completá albTokenCuidador con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "if (pm.response.code !== 404) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"RECURSO_NO_ENCONTRADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "35 — La cascada oculta la segunda foto",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/fotos/{{albFotoNuevaId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "if (pm.response.code !== 404) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Contrato de error\", () => { pm.expect(datos.codigo).to.eql(\"RECURSO_NO_ENCONTRADO\"); pm.expect(datos.mensaje).to.be.a(\"string\"); pm.expect(datos.timestamp).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "36 — El listado final queda vacío",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/mascotas/{{albMascotaId}}/albumes"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get(\"albTokenPropietario\")) throw new Error(\"Completá albTokenPropietario con un access token vigente.\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "const datos = pm.response.json();",
+              "pm.test(\"Sin álbumes activos\", () => pm.expect(datos).to.have.lengthOf(0));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

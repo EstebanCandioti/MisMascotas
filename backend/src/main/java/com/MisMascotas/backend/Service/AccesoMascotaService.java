@@ -32,7 +32,16 @@ public class AccesoMascotaService {
     }
 
     public void verificarAcceso(Mascota mascota, UUID usuarioAutenticadoId) {
-        if (mascota == null || mascota.getFechaEliminacion() != null) {
+        verificarPropietario(mascota, usuarioAutenticadoId, false);
+    }
+
+    /** Conserva la gestión de álbumes y fotos sin reactivar la mascota eliminada. */
+    public void verificarEscrituraMultimedia(Mascota mascota, UUID actorId) {
+        verificarPropietario(mascota, actorId, true);
+    }
+
+    private void verificarPropietario(Mascota mascota, UUID usuarioAutenticadoId, boolean permitirEliminada) {
+        if (mascota == null || (!permitirEliminada && mascota.getFechaEliminacion() != null)) {
             throw new RecursoNoEncontradoException("Mascota no encontrada");
         }
 
@@ -57,6 +66,19 @@ public class AccesoMascotaService {
 
     public void verificarLectura(Mascota mascota, UUID actorId) { verificarCompartido(mascota, actorId, false); }
 
+    /** Uso exclusivo de álbumes y fotos: conserva la lectura con el vínculo vigente. */
+    @Transactional(readOnly = true)
+    public Mascota verificarLecturaMultimedia(UUID mascotaId, UUID actorId) {
+        var mascota = mascotaRepository.findById(mascotaId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Mascota no encontrada"));
+        verificarLecturaMultimedia(mascota, actorId);
+        return mascota;
+    }
+
+    public void verificarLecturaMultimedia(Mascota mascota, UUID actorId) {
+        verificarCompartido(mascota, actorId, false, true);
+    }
+
     @Transactional(readOnly = true)
     public Mascota verificarGestionSalud(UUID mascotaId, UUID actorId) {
         var mascota = buscar(mascotaId); verificarGestionSalud(mascota, actorId); return mascota;
@@ -71,7 +93,11 @@ public class AccesoMascotaService {
     }
 
     private void verificarCompartido(Mascota mascota, UUID actorId, boolean gestionSalud) {
-        validarMascota(mascota);
+        verificarCompartido(mascota, actorId, gestionSalud, false);
+    }
+
+    private void verificarCompartido(Mascota mascota, UUID actorId, boolean gestionSalud, boolean permitirEliminada) {
+        validarMascota(mascota, permitirEliminada);
         if (actorId.equals(mascota.getPropietario().getIdUsuario())) return;
         var perfil = perfil(mascota, actorId);
         if (gestionSalud && perfil != PerfilCompartido.Familia)
@@ -93,7 +119,11 @@ public class AccesoMascotaService {
     }
 
     private void validarMascota(Mascota mascota) {
-        if (mascota == null || mascota.getFechaEliminacion() != null || mascota.getPropietario() == null)
+        validarMascota(mascota, false);
+    }
+
+    private void validarMascota(Mascota mascota, boolean permitirEliminada) {
+        if (mascota == null || (!permitirEliminada && mascota.getFechaEliminacion() != null) || mascota.getPropietario() == null)
             throw new RecursoNoEncontradoException("Mascota no encontrada");
     }
 }

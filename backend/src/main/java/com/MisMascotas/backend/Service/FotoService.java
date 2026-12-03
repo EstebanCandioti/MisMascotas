@@ -112,8 +112,8 @@ public class FotoService {
         }
 
         relaciones.forEach(rel -> {
-            if (escritura) accesoMascotaService.verificarAcceso(rel.getMascota(), usuarioAutenticadoId);
-            else accesoMascotaService.verificarLectura(rel.getMascota(), usuarioAutenticadoId);
+            if (escritura) accesoMascotaService.verificarEscrituraMultimedia(rel.getMascota(), usuarioAutenticadoId);
+            else accesoMascotaService.verificarLecturaMultimedia(rel.getMascota(), usuarioAutenticadoId);
         });
         return relaciones.getFirst().getMascota().getPropietario().getIdUsuario();
     }

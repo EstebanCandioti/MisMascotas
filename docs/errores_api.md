@@ -92,4 +92,4 @@ Regresión completa con la selección actualizada de CI, Java 21 y `clean verify
 
 ## Trabajo separado
 
-REC-10 completada: nuevoEstado desconocido devuelve 400 / ERROR_VALIDACION; falta de un estado válido necesario conserva 500 / ESTADO_NO_CONFIGURADO y rollback. Contrato y pruebas en `recordatorios_api.md`. ALB-01 (longitud del nombre del álbum) sigue pendiente. No se refactorizaron servicios ni se reorganizaron módulos.
+REC-10 completada: nuevoEstado desconocido devuelve 400 / ERROR_VALIDACION; falta de un estado válido necesario conserva 500 / ESTADO_NO_CONFIGURADO y rollback. Contrato y pruebas en `recordatorios_api.md`. ALB-01 completada el 3 de diciembre de 2026: el nombre del álbum admite 150 caracteres Unicode y rechaza 151 con 400 / ERROR_VALIDACION. Contrato y pruebas en `albumes_premium.md`. No se refactorizaron servicios ni se reorganizaron módulos.

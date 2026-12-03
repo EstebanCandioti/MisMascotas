@@ -220,6 +220,116 @@ class AlbumPremiumPostgresIT {
         llamar(propietario, "POST", rutaFotos(), datosFoto(), 404);
     }
 
+    @ParameterizedTest @ValueSource(strings = {"a", "ñ", "🐾"})
+    void nombreDelAlbumAdmite150CaracteresYRechaza151SinEscrituras(String caracter) throws Exception {
+        cobertura("manual");
+        String limite = caracter.repeat(150);
+        var creado = llamar(propietario, "POST", rutaAlta(), datosAlbum(limite), 201);
+        assertThat(creado.get("nombre").asText()).isEqualTo(limite);
+        assertThat(llamar(propietario, "PUT", rutaAlbum(), datosAlbum(limite), 200).get("nombre").asText()).isEqualTo(limite);
+        assertThat(sql.queryForObject("SELECT char_length(nombre) FROM album WHERE id_album=?", Integer.class, album.getIdAlbum())).isEqualTo(150);
+        var antes = estadoDatos();
+        for (var metodo : List.of("POST", "PUT")) {
+            var error = llamar(propietario, metodo, "POST".equals(metodo) ? rutaAlta() : rutaAlbum(), datosAlbum(caracter.repeat(151)), 400);
+            assertThat(error.get("codigo").asText()).isEqualTo("ERROR_VALIDACION");
+            assertThat(error.get("mensaje").asText()).contains("nombre");
+            assertThat(estadoDatos()).isEqualTo(antes);
+        }
+    }
+
+    @Test void mascotaEliminadaConservaLecturaDeAlbumYFotosParaTodosLosAccesos() throws Exception {
+        eliminarMascota();
+        var antes = estadoDatos();
+        for (var actor : List.of(propietario, familia, cuidador)) {
+            comprobarLectura(actor);
+            var detalle = llamar(actor, "GET", rutaAlbum(), null, 200);
+            assertThat(detalle.get("mascotaId").asText()).isEqualTo(mascota.getIdMascota().toString());
+            assertThat(detalle.get("cantidadFotos").asInt()).isEqualTo(1);
+            llamar(actor, "GET", "/mascotas/" + mascota.getIdMascota(), null, 404);
+            llamar(actor, "GET", "/mascotas/" + mascota.getIdMascota() + "/eventos-clinicos", null, 404);
+            llamar(actor, "GET", "/mascotas/" + mascota.getIdMascota() + "/recordatorios", null, 404);
+        }
+        for (var ruta : List.of(rutaAlta(), rutaAlbum(), rutaFotos(), "/fotos/" + foto.getIdFoto()))
+            llamar(ajeno, "GET", ruta, null, 403);
+        assertThat(estadoDatos()).isEqualTo(antes);
+        assertThat(sql.queryForObject("SELECT nombre FROM mascota WHERE id_mascota=?", String.class, mascota.getIdMascota())).isEqualTo("Mascota QA");
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"free", "vencido", "manual", "mensual"})
+    void mascotaEliminadaConservaPermisosDeEscrituraYReglaPremium(String caso) throws Exception {
+        if (!"free".equals(caso)) cobertura(caso);
+        eliminarMascota();
+        var antes = estadoDatos();
+        // El borrado no habilita altas nuevas ni la ficha general de la mascota.
+        llamar(propietario, "POST", rutaAlta(), datosAlbum("No crear"), 404);
+        assertThat(estadoDatos()).isEqualTo(antes);
+        boolean premium = List.of("manual", "mensual").contains(caso);
+        if (premium) {
+            llamar(propietario, "PUT", rutaAlbum(), datosAlbum("Recuerdos conservados"), 200);
+            llamar(propietario, "POST", rutaFotos(), datosFoto(), 201);
+        } else {
+            for (var metodo : List.of("PUT", "POST")) {
+                var error = llamar(propietario, metodo, "PUT".equals(metodo) ? rutaAlbum() : rutaFotos(),
+                        "PUT".equals(metodo) ? datosAlbum("No editar") : datosFoto(), 403);
+                assertThat(error.get("codigo").asText()).isEqualTo("PREMIUM_REQUERIDO");
+                assertThat(estadoDatos()).isEqualTo(antes);
+            }
+        }
+        var antesInvitados = estadoDatos();
+        for (var actor : List.of(familia, cuidador, ajeno)) {
+            llamar(actor, "PUT", rutaAlbum(), datosAlbum("No editar"), 403);
+            llamar(actor, "POST", rutaFotos(), datosFoto(), 403);
+            llamar(actor, "DELETE", "/fotos/" + foto.getIdFoto(), null, 403);
+            llamar(actor, "DELETE", rutaAlbum(), null, 403);
+        }
+        assertThat(estadoDatos()).isEqualTo(antesInvitados);
+        llamar(propietario, "DELETE", "/fotos/" + foto.getIdFoto(), null, 204);
+        llamar(propietario, "DELETE", rutaAlbum(), null, 204);
+        assertThat(sql.queryForObject("SELECT count(*) FROM album_mascota WHERE id_album=? AND fecha_eliminacion IS NULL", Integer.class, album.getIdAlbum())).isZero();
+        assertThat(sql.queryForObject("SELECT count(*) FROM foto WHERE album_id=? AND fecha_eliminacion IS NULL", Integer.class, album.getIdAlbum())).isZero();
+        assertThat(albumes.findById(album.getIdAlbum()).orElseThrow().getFechaEliminacion()).isNotNull();
+        assertThat(mascotas.findById(mascota.getIdMascota()).orElseThrow().getFechaEliminacion()).isNotNull();
+        for (var actor : List.of(propietario, familia, cuidador)) {
+            llamar(actor, "GET", rutaAlbum(), null, 404);
+            llamar(actor, "GET", "/fotos/" + foto.getIdFoto(), null, 404);
+        }
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"Familia", "Cuidador"})
+    void mascotaEliminadaNoConservaAccesoCuandoSeRevocaElVinculo(String perfil) throws Exception {
+        eliminarMascota();
+        var invitado = "Familia".equals(perfil) ? familia : cuidador;
+        comprobarLectura(invitado);
+        var acceso = accesos.findByPropietario_IdUsuarioAndInvitado_IdUsuarioAndActivoTrue(propietario.getIdUsuario(), invitado.getIdUsuario()).orElseThrow();
+        llamar(propietario, "DELETE", "/cuidado-compartido/accesos/" + acceso.getIdAcceso(), null, 200);
+        var antes = estadoDatos();
+        for (var ruta : List.of(rutaAlta(), rutaAlbum(), rutaFotos(), "/fotos/" + foto.getIdFoto()))
+            llamar(invitado, "GET", ruta, null, 403);
+        comprobarLectura(propietario);
+        comprobarLectura(invitado == familia ? cuidador : familia);
+        assertThat(estadoDatos()).isEqualTo(antes);
+    }
+
+    @Test void mascotaEliminadaAjenaNoDesapareceDeLasVerificacionesDelAlbum() throws Exception {
+        var otra = mascota(ajeno);
+        asociar(otra);
+        eliminarMascota();
+        llamar(ajeno, "DELETE", "/mascotas/" + otra.getIdMascota(), null, 204);
+        var antes = estadoDatos();
+        for (var actor : List.of(propietario, familia, cuidador)) {
+            for (var ruta : List.of(rutaAlta(), rutaAlbum(), rutaFotos(), "/fotos/" + foto.getIdFoto()))
+                llamar(actor, "GET", ruta, null, 403);
+        }
+        llamar(propietario, "PUT", rutaAlbum(), datosAlbum("No guardar"), 403);
+        llamar(propietario, "DELETE", rutaAlbum(), null, 403);
+        llamar(propietario, "POST", rutaFotos(), datosFoto(), 403);
+        assertThat(estadoDatos()).isEqualTo(antes);
+    }
+
+    private void eliminarMascota() throws Exception {
+        llamar(propietario, "DELETE", "/mascotas/" + mascota.getIdMascota(), null, 204);
+    }
+
     private void rechazarGestion(Usuario actor, String codigo) throws Exception {
         assertThat(llamar(actor, "POST", rutaAlta(), datosAlbum("No crear"), 403).get("codigo").asText()).isEqualTo(codigo);
         assertThat(llamar(actor, "PUT", rutaAlbum(), datosAlbum("No editar"), 403).get("codigo").asText()).isEqualTo(codigo);

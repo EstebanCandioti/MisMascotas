@@ -5,7 +5,7 @@
 Álbumes, fotos y badges permiten lectura al propietario y a sus invitados activos Familia/Cuidador. Las escrituras siguen siendo exclusivas del propietario.
 
 - Badges: se valida lectura o escritura sobre la mascota del badge según la operación.
-- Álbumes: el actor debe tener el permiso de lectura/escritura sobre todas las mascotas activas asociadas, también en listados. Si el álbum no tiene mascotas activas asociadas, se trata como no encontrado. Con varias mascotas, `mascotaId` representa la primera por UUID para mantener el DTO actual.
+- Álbumes: el actor debe tener el permiso de lectura/escritura sobre todas las asociaciones vigentes, también en listados, aunque la mascota tenga borrado lógico. Se conservan los accesos propios y compartidos; revocar o abandonar el vínculo sigue quitando acceso. Solo un álbum sin asociaciones vigentes se trata como no encontrado. Con varias mascotas, `mascotaId` representa la primera por UUID para mantener el DTO actual. La ficha general de la mascota eliminada permanece oculta. Decisión y pruebas ALB-01/03 en `albumes_premium.md`.
 - Fotos: el acceso se deriva del album que contiene la foto.
 
 La autorización se delega en `AccesoMascotaService`; no se amplía el permiso de escritura por el solo hecho de compartir la lectura.

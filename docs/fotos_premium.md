@@ -15,6 +15,12 @@ Exigir Premium efectivo del propietario para cargar fotos en álbumes y asignar 
 
 Esta decisión sustituye la restricción de eliminación del bloque anterior de álbumes. Vencer Premium no borra contenido ni revoca lectura. La eliminación solicitada por el propietario conserva el borrado lógico y la cascada existente del álbum.
 
+Eliminar lógicamente una mascota conserva los mismos permisos sobre sus álbumes
+y fotos. La lectura compartida requiere un vínculo vigente; revocarlo o salir
+sigue quitando acceso. El propietario Premium puede seguir cargando fotos y el
+propietario Free/vencido puede eliminarlas. La regla y sus pruebas se detallan
+en [albumes_premium.md](albumes_premium.md).
+
 No existe una ruta para editar una foto individual. No se agrega una ni se convierte la carga por URL en carga binaria o S3.
 
 ## Foto de perfil

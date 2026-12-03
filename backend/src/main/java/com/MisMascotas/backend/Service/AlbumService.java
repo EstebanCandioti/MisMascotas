@@ -61,7 +61,7 @@ public class AlbumService {
 
     @Transactional(readOnly = true)
     public List<AlbumResponseDTO> listarPorMascota(UUID mascotaId, UUID usuarioAutenticadoId) {
-        Mascota mascota = accesoMascotaService.verificarLectura(mascotaId, usuarioAutenticadoId);
+        accesoMascotaService.verificarLecturaMultimedia(mascotaId, usuarioAutenticadoId);
 
         List<AlbumMascota> relaciones = albumMascotaRepository.findByMascotaIdActivos(mascotaId);
 
@@ -148,8 +148,8 @@ public class AlbumService {
         }
 
         relaciones.forEach(rel -> {
-            if (escritura) accesoMascotaService.verificarAcceso(rel.getMascota(), usuarioAutenticadoId);
-            else accesoMascotaService.verificarLectura(rel.getMascota(), usuarioAutenticadoId);
+            if (escritura) accesoMascotaService.verificarEscrituraMultimedia(rel.getMascota(), usuarioAutenticadoId);
+            else accesoMascotaService.verificarLecturaMultimedia(rel.getMascota(), usuarioAutenticadoId);
         });
         // El propietario puede eliminar aunque su cobertura haya vencido.
         return relaciones.getFirst().getMascota().getPropietario().getIdUsuario();

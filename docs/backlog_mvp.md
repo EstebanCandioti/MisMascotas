@@ -1,6 +1,6 @@
 # Backlog MVP por módulo
 
-Fecha de revisión: 1 de diciembre de 2026.
+Fecha de revisión: 3 de diciembre de 2026.
 
 Cada ticket define un cambio o una comprobación concreta y un resultado verificable. Las pruebas necesarias para un cambio forman parte de ese ticket; no se considera terminado solo por tener código escrito.
 
@@ -8,7 +8,7 @@ Cada ticket define un cambio o una comprobación concreta y un resultado verific
 
 - **P1:** primera prioridad de trabajo o condición de cierre de la entrega correspondiente.
 - **P2:** mejora recomendada, posterior al recorrido principal; no se convierte automáticamente en un bloqueo de la demo.
-- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04 y API-01 a API-08 y REC-01 a REC-10 ya están completadas y se registran aparte.
+- Todos los tickets de las tablas siguen pendientes. SES-01 a SES-10, PAG-01 a PAG-04 y API-01 a API-08, REC-01 a REC-10 y ALB-01 a ALB-03 ya están completadas y se registran aparte.
 - Los tickets web son de **verificación e integración por flujo**. Su creación no significa que el equipo deba reconstruir una pantalla que ya funciona. Si se comprueba que está resuelta, cerrar con evidencia; si falta una implementación o aparece un defecto, abrir un ticket pequeño vinculado.
 - El backend de Mercado Pago, Premium, cuidado compartido, recurrencias, calendario y PDF ya está construido. No reabrir esos módulos completos.
 - El alcance del calendario **en la interfaz web** queda por confirmar con el equipo; no se agrega una nueva pantalla a este backlog por suposición. La API está terminada. Tampoco se incorpora edición de perfil o recuperación de contraseña sin cerrar su alcance.
@@ -51,7 +51,7 @@ LGN-02 depende de LGN-01. La protección de códigos 2FA ya está terminada.
 
 ### Respuestas de error y diagnóstico del backend
 
-API-01 a API-08 completadas. Contrato y pruebas en `errores_api.md`. No quedan tickets pendientes de este bloque. REC-10 está completada y ALB-01 permanece pendiente en su módulo.
+API-01 a API-08 completadas. Contrato y pruebas en `errores_api.md`. No quedan tickets pendientes de este bloque. REC-10 y ALB-01 están completadas en sus respectivos módulos.
 
 ### Recordatorios del backend
 
@@ -59,13 +59,16 @@ REC-01 a REC-10 completadas. REC-10 corrige la clasificación del estado recibid
 
 ### Álbumes del backend
 
-ALB-03 depende de ALB-02. No ampliar asociaciones a varias mascotas ni agregar edición de badges.
+ALB-01 completada: crear y editar admiten 150 caracteres Unicode y rechazan
+151 con 400 / ERROR_VALIDACION, sin escrituras parciales.
 
-| Ticket | Prioridad | Tarea | Criterio de cierre |
-| --- | --- | --- | --- |
-| ALB-01 | P2 | Validar la longitud del nombre al crear y editar. | HTTP/PostgreSQL: 150 caracteres admitidos; 151 reciben 400 sin crear ni modificar el álbum. Sin cupos nuevos. |
-| ALB-02 | P2 | Definir el acceso a álbumes cuando no quedan mascotas activas. | Matriz aprobada para propietario e invitados: consulta y eliminación, con asociaciones históricas y sin reactivar mascotas. |
-| ALB-03 | P2 | Aplicar la regla aprobada para álbumes sin mascotas activas. | HTTP/PostgreSQL: permisos de ALB-02 cumplidos, terceros rechazados y datos conservados. Mantener la matriz Free/Premium existente. |
+ALB-02 definida y ALB-03 implementada: eliminar la mascota no cambia los accesos
+de álbumes/fotos. Se conservan propietario, invitados y matriz Premium; la
+revocación del vínculo sigue quitando acceso. Crear álbumes nuevos requiere
+mascota activa. No se implementa purga ni se reactivan mascotas.
+
+Contrato, casos HTTP/PostgreSQL y colección Postman: `albumes_premium.md`.
+No quedan tickets pendientes de este bloque.
 
 ### Sesión del front web
 
@@ -148,7 +151,7 @@ REL-01 no requiere publicar cada mejora P2: se entrega el alcance aprobado y pro
 1. SES-03A precede a SES-03B y SES-04. SES-05 y SES-06 deben compartir la regla de bloqueo de la cuenta.
 2. PAG-01 a PAG-04 están cerradas con SES-07; conservan la cobertura abonada y la recuperación por reintento.
 3. SES-01 a SES-10 están cerradas localmente. REL-01 integra esos cambios y el equipo web verifica la desactivación contra esa versión.
-4. LGN-02 requiere LGN-01. ALB-03 requiere ALB-02.
+4. LGN-02 requiere LGN-01. ALB-01 a ALB-03 están cerradas; la purga permanece fuera de este alcance.
 5. El equipo web puede verificar pagos, cuidado compartido, multimedia y PDF en paralelo al backend. El cierre de sesión debe volver a verificarse con los cambios SES integrados.
 6. REL-03 y las pruebas de entorno usan las imágenes finales de REL-02. El ensayo DEM-02 usa ese mismo paquete.
 

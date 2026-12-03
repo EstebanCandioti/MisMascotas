@@ -98,7 +98,7 @@ AlbumRequestDTO contradice el modelo N:M. Tiene un campo mascotaId singular y ob
 
 Nombre inconsistente en recordatorios. El DTO de request usa diasSemana y el de response devuelve diaSemana. Conviene unificarlo cuando se implemente el motor de recurrencia, que es donde ese campo va a cambiar de todos modos.
 
-Álbum sin mascotas activas queda inaccesible. Si todas las mascotas asociadas a un álbum fueron eliminadas lógicamente, la verificación de acceso devuelve recurso no encontrado también para el propietario legítimo, que no puede ni verlo ni eliminarlo. Es un efecto secundario conocido del guard contra la lista vacía.
+Álbum sin mascotas activas: resuelto con ALB-02/03 el 3 de diciembre de 2026. Las asociaciones vigentes conservan los accesos a álbumes y fotos aunque la mascota esté eliminada lógicamente. Se mantienen propiedad, vínculos compartidos y Premium; solo la falta de asociaciones vigentes conserva el 404. Contrato y pruebas en `albumes_premium.md`.
 
 Edición de badges no implementada. CU27 paso 3.2 define modificar texto o emoji, y no existe endpoint.
 
