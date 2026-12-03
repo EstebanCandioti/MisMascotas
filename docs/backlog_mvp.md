@@ -32,6 +32,23 @@ sus tickets de entrega; este cierre corresponde al desarrollo del backend.
 
 ## Trabajo completado y publicación
 
+- REL-01 completada: los cambios de ALB-01/03 y el cierre del backlog están
+  publicados en `backend` hasta `6da369d`. El CI de ese commit aprobó ambos
+  grupos de pruebas, la verificación de imágenes QA y la publicación de backend
+  y DB en Docker Hub. Evidencia: [ejecución de CI](https://github.com/EstebanCandioti/MisMascotas/actions/runs/47146959951).
+  Las imágenes publicadas usan la referencia `sha-6da369dc935e07290af5f3d4b888c51341742b12`.
+  REL-02 sigue pendiente para identificar la versión candidata completa con la web;
+  la publicación de estas dos imágenes no cierra el paquete de distribución.
+
+- Contratos de Obsidian actualizados el 3 de diciembre de 2026 en
+  `C:/Users/Esteban/Documents/Obsidian IES/PP2/Proyecto/Arquitectura/Backend`.
+  Se revisaron las notas existentes y se agregaron los módulos faltantes,
+  índice y convenciones comunes, contrastando las rutas y los DTO del backend
+  `6da369d`. El índice es `Contratos Backend.md`. Son archivos locales del vault,
+  no archivos publicados por este repositorio. Los PDF de tickets del equipo
+  siguen correspondiendo a la preparación del 1 de diciembre; este backlog es
+  el registro vigente del estado y las decisiones.
+
 - ALB-01 a ALB-03: decisión acordada y aplicada. Nombre de hasta 150 caracteres
   Unicode y conservación de accesos multimedia con mascota eliminada, manteniendo
   permisos y Premium. Unitarias, HTTP/PostgreSQL, regresión de CI y colección
@@ -54,14 +71,14 @@ sus tickets de entrega; este cierre corresponde al desarrollo del backend.
 - SES-06: servicio transaccional de desactivación, revocación total y auditoría. SES-08/09: reactivación y carreras con PostgreSQL real. Regresión completa de 973 pruebas aprobadas, sin omisiones; 23 casos nuevos.
 - SES-07 y PAG-02/03/04: endpoint propio con cancelación confirmada de MP, recuperación por reintento y pruebas HTTP/PostgreSQL. Contrato: `desactivacion_cuenta_api.md`.
 - SES-10: regresión completa aprobada (1007 pruebas, sin omisiones) y colección Postman ejecutada en QA (27 solicitudes, 47 aserciones). Comprobación SQL de revocaciones y auditoría. Resultados por tipo en `control_sesiones.md`.
-- SES, API y REC integrados mediante la PR #10 en `674ec9d`. ALB-01/03 y su evidencia están en los commits locales `1f50441` y `83adafd`; su publicación continúa en REL-01.
-- Se integró el ajuste remoto `257090b` de CI: se conserva la ejecución en grupos aislados y se incluyen las integraciones locales de cuentas, sesiones, validaciones y recordatorios. REL-01 continúa con la integración de los cambios locales pendientes y la verificación del CI de la versión candidata.
+- SES, API y REC integrados mediante la PR #10 en `674ec9d`. ALB-01/03 y su evidencia (`1f50441` y `83adafd`) se publicaron en `backend` junto con el cierre del backlog (`6da369d`); REL-01 completada con CI aprobado.
+- Se integró el ajuste remoto `257090b` de CI: se conserva la ejecución en grupos aislados y se incluyen las integraciones locales de cuentas, sesiones, validaciones y recordatorios. REL-01 quedó completada con el push y el CI aprobado de `6da369d`; los pasos de distribución continúan en REL-02/03.
 
 ## Tickets pendientes
 
 ### Cuentas, sesiones y pagos
 
-SES-01 a SES-10 y PAG-01 a PAG-04 están completadas. La desactivación cancela las renovaciones confirmadas en MP y corta todas las sesiones; reactivar exige login nuevo. El contrato, las pruebas por tipo y la colección QA están documentados en `desactivacion_cuenta_api.md`, `control_sesiones.md` y `postman/README_cuentas_sesiones.md`. No hay tickets pendientes de estas etapas; están integradas mediante la PR #10. REL-01 conserva la publicación de los cambios locales posteriores. No se reabren los pagos recurrentes.
+SES-01 a SES-10 y PAG-01 a PAG-04 están completadas. La desactivación cancela las renovaciones confirmadas en MP y corta todas las sesiones; reactivar exige login nuevo. El contrato, las pruebas por tipo y la colección QA están documentados en `desactivacion_cuenta_api.md`, `control_sesiones.md` y `postman/README_cuentas_sesiones.md`. No hay tickets pendientes de estas etapas; están integradas mediante la PR #10. REL-01 completó la publicación de los cambios locales posteriores. No se reabren los pagos recurrentes.
 
 ### Respuestas de error y diagnóstico del backend
 
@@ -142,11 +159,10 @@ No implican que los módulos estén sin implementar. No agrupar la reparación d
 
 ### Publicación y distribución QA
 
-REL-01 no requiere publicar cada mejora P2: se entrega el alcance aprobado y probado. REL-02 precede a REL-03; las dos pruebas de entorno usan ese mismo paquete.
+REL-01 está completada y su evidencia figura en Trabajo completado y publicación. REL-02 precede a REL-03; las dos pruebas de entorno usan ese mismo paquete.
 
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
-| REL-01 | P1 | Integrar y publicar el trabajo local probado del backend. | La rama de integración incluye ALB-01/03 y su documentación; el CI de la versión final pasa. SES, API y REC ya se integraron mediante la PR #10. |
 | REL-02 | P1 | Construir las imágenes de la versión candidata. | Backend, DB y web tienen una versión identificable; registrar commits y referencias de imágenes publicadas. No entregar una web histórica como si fuera la nueva. |
 | REL-03 | P1 | Preparar el Compose y ZIP de la versión candidata. | El paquete referencia las imágenes verificadas e incluye instrucciones, configuración de ejemplo y Mailpit. No empaquetar secretos reales. |
 | QA-ENV-01 | P1 | Probar una instalación nueva del paquete. | En un proyecto Docker aislado, arrancan los servicios, se carga el seed una sola vez y se completa login/2FA. Registrar las versiones realmente ejecutadas. |
@@ -163,7 +179,7 @@ REL-01 no requiere publicar cada mejora P2: se entrega el alcance aprobado y pro
 ## Dependencias para la entrega
 
 1. El equipo web y QA verifican los flujos contra una versión identificada que incluya SES y ALB-01/03.
-2. REL-01 integra los cambios locales probados; REL-02 identifica y publica las imágenes finales.
+2. REL-01 está completada. REL-02 identifica la versión candidata completa y publica las imágenes que todavía falten, incluida la web.
 3. REL-03 y las pruebas de entorno usan las imágenes de REL-02. El ensayo DEM-02 usa ese mismo paquete.
 4. LGN-01/02 y el rate limiting están postergados y no condicionan el cierre del backend MVP.
 
