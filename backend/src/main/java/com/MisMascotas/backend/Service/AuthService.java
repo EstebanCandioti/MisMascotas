@@ -91,9 +91,9 @@ public class AuthService {
                 TipoAccionAuditoria.CREATE,
                 construirValorUsuarioCreado(usuarioGuardado));
 
-        generarYEnviarCodigoVerificacion(usuarioGuardado);
+        long espera = generarYEnviarCodigoVerificacion(usuarioGuardado);
         String tokenPreAuth = jwtService.generarTokenPreAuth(usuarioGuardado);
-        return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado");
+        return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado", espera);
     }
 
     private boolean esEmailDuplicado(DataIntegrityViolationException error) {
@@ -118,9 +118,9 @@ public class AuthService {
             throw new BadCredentialsException("Credenciales invalidas");
         }
 
-        generarYEnviarCodigoVerificacion(usuario);
+        long espera = generarYEnviarCodigoVerificacion(usuario);
         String tokenPreAuth = jwtService.generarTokenPreAuth(usuario);
-        return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado");
+        return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado", espera);
     }
 
     public LoginResponseDTO reenviarCodigo(String tokenPreAuth) {
@@ -135,8 +135,8 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Token de verificacion invalido"));
 
         // La emisión vuelve a validar la cuenta y la versión bajo bloqueo.
-        generarYEnviarCodigoVerificacion(usuario);
-        return new LoginResponseDTO(jwtService.generarTokenPreAuth(usuario), "Codigo de verificacion enviado");
+        long espera = generarYEnviarCodigoVerificacion(usuario);
+        return new LoginResponseDTO(jwtService.generarTokenPreAuth(usuario), "Codigo de verificacion enviado", espera);
     }
 
     public AuthResponseDTO validarCodigoYCrearSesion(String tokenPreAuth, VerificarCodigoRequestDTO request) {
@@ -181,8 +181,8 @@ public class AuthService {
                 accessToken.expiraEn());
     }
 
-    private void generarYEnviarCodigoVerificacion(Usuario usuario) {
-        codigoVerificacionService.generarParaUsuario(usuario);
+    private long generarYEnviarCodigoVerificacion(Usuario usuario) {
+        return codigoVerificacionService.generarParaUsuarioYObtenerEspera(usuario);
     }
 
     private void registrarAuditoriaUsuario(Usuario usuario, TipoAccionAuditoria accion, String valorNuevo) {

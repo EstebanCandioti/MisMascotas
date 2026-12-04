@@ -67,8 +67,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(CodigoInvalidoException.class)
-    public ResponseEntity<ErrorResponse> handleCodigoInvalidoException(CodigoInvalidoException ex) {
-        return buildResponse(HttpStatus.BAD_REQUEST, "CODIGO_INVALIDO", ex.getMessage());
+    public ResponseEntity<ErrorCodigoVerificacionResponse> handleCodigoInvalidoException(CodigoInvalidoException ex) {
+        return ResponseEntity.badRequest().body(new ErrorCodigoVerificacionResponse(
+                "CODIGO_INVALIDO", ex.getMessage(), Instant.now(), ex.getIntentosRestantes()));
     }
 
     @ExceptionHandler(AccesoDenegadoException.class)

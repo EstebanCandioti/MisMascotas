@@ -37,6 +37,14 @@ public interface CodigoVerificacionRepository extends JpaRepository<CodigoVerifi
     int reservarIntento(@Param("id") UUID id, @Param("usuarioId") UUID usuarioId,
             @Param("ahora") Instant ahora, @Param("limite") int limite);
 
+    @Query("""
+        select c.intentosVerificacion from CodigoVerificacion c
+        where c.idCodigo = :id and c.usuario.idUsuario = :usuarioId
+          and c.usado = false and c.expiraEn > :ahora
+        """)
+    Optional<Integer> consultarIntentosDeCodigoDisponible(@Param("id") UUID id,
+            @Param("usuarioId") UUID usuarioId, @Param("ahora") Instant ahora);
+
     @Modifying(flushAutomatically = true)
     @Query("update CodigoVerificacion c set c.usado = true where c.usuario.idUsuario = :usuarioId and c.usado = false")
     int invalidarDisponibles(@Param("usuarioId") UUID usuarioId);

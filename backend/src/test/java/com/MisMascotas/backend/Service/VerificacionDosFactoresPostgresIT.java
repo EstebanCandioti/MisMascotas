@@ -126,7 +126,11 @@ class VerificacionDosFactoresPostgresIT {
             if (resultado.getResponse().getStatus() == 200) {
                 assertThat(jwt.extraerIdUsuario(cuerpo.path("accessToken").asText())).isEqualTo(usuario.getIdUsuario());
                 assertThat(cuerpo.path("refreshToken").asText()).isNotBlank();
-            } else assertThat(cuerpo.path("codigo").asText()).isEqualTo("CODIGO_INVALIDO");
+            } else {
+                assertThat(cuerpo.path("codigo").asText()).isEqualTo("CODIGO_INVALIDO");
+                assertThat(cuerpo.path("intentosRestantes").isIntegralNumber()).isTrue();
+                assertThat(cuerpo.path("intentosRestantes").asInt()).isBetween(0, 4);
+            }
         }
         assertThat(usado()).isTrue();
         assertThat(cantidadSesiones()).isEqualTo(1);
@@ -177,7 +181,10 @@ class VerificacionDosFactoresPostgresIT {
         for (int intento = 1; intento <= 5; intento++) {
             var respuesta = verificar("654321").getResponse();
             assertThat(respuesta.getStatus()).isEqualTo(400);
-            assertThat(json.readTree(respuesta.getContentAsString()).path("codigo").asText()).isEqualTo("CODIGO_INVALIDO");
+            var error = json.readTree(respuesta.getContentAsString());
+            assertThat(error.path("codigo").asText()).isEqualTo("CODIGO_INVALIDO");
+            assertThat(error.path("intentosRestantes").isIntegralNumber()).isTrue();
+            assertThat(error.path("intentosRestantes").asInt()).isEqualTo(5 - intento);
             assertThat(intentosFallidos()).isEqualTo(intento);
             assertThat(rollbacks.get()).isEqualTo(intento);
             assertThat(usado()).isFalse();
@@ -401,7 +408,9 @@ class VerificacionDosFactoresPostgresIT {
         var reemplazo = generadorCodigos.generarParaUsuario(usuario);
         sql.update("UPDATE codigo_verificacion SET codigo='123456' WHERE id_codigo=?", reemplazo.getIdCodigo());
         assertThatThrownBy(() -> verificador.verificarYCrearSesion(usuario.getIdUsuario(), usuario.getVersionSesion(), reservado, "123456"))
-                .isInstanceOf(com.MisMascotas.backend.Exception.CodigoInvalidoException.class);
+                .isInstanceOf(com.MisMascotas.backend.Exception.CodigoInvalidoException.class)
+                .satisfies(error -> assertThat(((com.MisMascotas.backend.Exception.CodigoInvalidoException) error)
+                        .getIntentosRestantes()).isZero());
         assertThat(cantidadSesiones()).isZero();
         assertThat(vigente().getIdCodigo()).isEqualTo(reemplazo.getIdCodigo());
         assertThat(vigente().getIntentosVerificacion()).isZero();

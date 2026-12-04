@@ -78,6 +78,15 @@ public class CodigoVerificacionService {
         return guardado;
     }
 
+    @Transactional
+    public long generarParaUsuarioYObtenerEspera(Usuario usuario) {
+        // La transacción conserva el bloqueo de la cuenta hasta calcular la espera de esta emisión.
+        generarParaUsuario(usuario);
+        return politica.segundosRestantes(codigoVerificacionRepository
+                .findTop4ByUsuario_IdUsuarioOrderByCreadoEnDescOrdenEmisionDesc(usuario.getIdUsuario()),
+                reloj.instant());
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void validarCodigo(UUID usuarioId, UUID idCodigoReservado, String codigoIngresado) {
         // No exigir intentos < máximo aquí: la quinta reserva también puede acertar.
@@ -89,7 +98,13 @@ public class CodigoVerificacionService {
             if (codigo.isPresent() && !codigo.get().getUsado() && !codigo.get().getExpiraEn().isAfter(ahora))
                 throw new CodigoExpiradoException("El codigo expiro. Te enviamos uno nuevo");
             alertas.registrar(usuarioId, "VERIFICACION_RECHAZADA");
-            throw new CodigoInvalidoException("El codigo no es valido");
+            // La consulta escalar evita leer un contador anterior al UPDATE desde la caché de JPA.
+            // Un código consumido o reemplazado ya no admite intentos, aunque exista otro nuevo.
+            int restantes = codigoVerificacionRepository
+                    .consultarIntentosDeCodigoDisponible(idCodigoReservado, usuarioId, ahora)
+                    .map(intentos -> Math.max(0, politica.maxIntentos() - intentos))
+                    .orElse(0);
+            throw new CodigoInvalidoException("El codigo no es valido", restantes);
         }
     }
 

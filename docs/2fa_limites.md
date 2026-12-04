@@ -4,7 +4,7 @@
 
 Cada código admite cinco reservas de verificación. La reserva se guarda antes de comparar el valor, en una transacción independiente. La cuenta conserva un único código disponible y debe respetar una espera creciente para emitir otro. No se bloquean cuentas ni se cambian las reglas de JWT, contraseña o refresh.
 
-Esta política reemplaza el conteo posterior de fallos documentado en [2fa_transaccional.md](2fa_transaccional.md). Los DTO exitosos se conservan. Se agrega el reenvío con preautenticación descrito en el contrato HTTP. Los errores de código incorrecto o agotado siguen siendo `400 / CODIGO_INVALIDO`; el vencido conserva `410 / CODIGO_EXPIRADO`, salvo que corresponda rechazar una nueva emisión por espera.
+Esta política reemplaza el conteo posterior de fallos documentado en [2fa_transaccional.md](2fa_transaccional.md). Se conserva la sesión exitosa con access y refresh tokens. Los desafíos de preautenticación agregan la espera de reenvío y los errores de código agregan los intentos restantes, como se describe en el contrato HTTP. Los errores de código incorrecto o agotado siguen siendo `400 / CODIGO_INVALIDO`; el vencido conserva `410 / CODIGO_EXPIRADO`, salvo que corresponda rechazar una nueva emisión por espera.
 
 ## Verificación
 
@@ -76,7 +76,8 @@ Respuesta `200 OK`, con el mismo contrato del login:
 {
   "token": "<token de preautenticación>",
   "tipo": "Bearer",
-  "mensaje": "Codigo de verificacion enviado"
+  "mensaje": "Codigo de verificacion enviado",
+  "reenvioDisponibleEnSegundos": 60
 }
 ```
 
@@ -89,6 +90,33 @@ El front debe reemplazar su token de preautenticación con el recibido. Esto no 
 - Si la preautenticación vence durante la espera, se vuelve al login. Ese login mantiene la espera acumulada.
 
 Para **WEB-AUT-02**, usar esta ruta en el botón de reenvío y descartar la contraseña al finalizar el login. No es necesario conservarla en memoria ni en almacenamiento del navegador.
+
+### Datos para mostrar el estado en la pantalla
+
+Los `200` de registro, login y reenvío incluyen `reenvioDisponibleEnSegundos`: entero no negativo con la espera para **pedir otro código**, calculada con la política actual y las emisiones guardadas. No es el vencimiento del código ni el del JWT. No debe confundirse el permiso para realizar la emisión que acaba de tener éxito con la espera para la siguiente: después de emitir corresponde el próximo nivel de la racha (60, 300, 900 o 3600 segundos con la configuración actual).
+
+La emisión y el cálculo conservan el bloqueo de la cuenta en la misma transacción. La espera es una instantánea tomada antes del commit; el front puede iniciar una cuenta regresiva con ese valor. Si una petición posterior devuelve `429`, debe actualizarla con `Retry-After`. Una verificación exitosa o la pausa de 24 horas conservan su regla de reinicio; no se cambia la política.
+
+Los errores `400 / CODIGO_INVALIDO` agregan `intentosRestantes` a los tres campos comunes:
+
+```json
+{
+  "codigo": "CODIGO_INVALIDO",
+  "mensaje": "El codigo no es valido",
+  "timestamp": "2026-12-04T19:30:00Z",
+  "intentosRestantes": 3
+}
+```
+
+El valor corresponde al código que se intentó verificar, después de las reservas ya confirmadas. Se lee de PostgreSQL mediante una consulta escalar para no usar un contador anterior al UPDATE que pudiera estar en la caché de JPA. El rollback de una comparación fallida no devuelve la reserva ni modifica este resultado.
+
+- Primer fallo: 4; luego 3, 2, 1 y 0, con el límite actual de cinco reservas.
+- Agotado: 0, incluso si se vuelve a enviar el valor correcto; no se incrementa por encima del límite ni se compara otra vez.
+- Consumido, reemplazado o sin código disponible: 0. No se informa el presupuesto de un código nuevo para una reserva vieja.
+- Nunca se devuelven cantidades negativas, tampoco con un contador histórico mayor al límite actual.
+- `401`, `410`, `429`, errores de validación del cuerpo y errores inesperados conservan sus contratos; no se añade un contador de intentos a errores de autenticación.
+
+El front puede mostrar “Código incorrecto. Te quedan N intentos” o, si recibe 0, indicar que ese código ya no admite más verificaciones y ofrecer pedir otro. Las respuestas son instantáneas; conviene evitar envíos duplicados de la pantalla mientras hay una verificación pendiente. El servidor sigue imponiendo el límite aunque se hagan llamadas en paralelo.
 
 ### Espera de emisión
 
@@ -208,3 +236,16 @@ Verificación local realizada:
 La colección de límites 2FA se actualiza a 1.2: los pasos 10, 19 y 21 usan la ruta nueva sin credenciales. El contrato y WEB-AUT-02 quedan alineados con este flujo.
 
 La colección completa se ejecutó con Newman contra `mismascotas-qa` actualizado al commit `60b5842` y Mailpit real. Pasaron el quinto acierto, el rechazo de reutilización, el reenvío sin contraseña después del éxito, el agotamiento del código nuevo, los errores `429` con `Retry-After` y la renovación de refresh que no reinicia la espera. La cuenta sintética de esa corrida se desactivó al finalizar mediante login, 2FA y `DELETE /usuario/me`. Las cuentas compartidas del seed no se modificaron. La actualización automática dejó backend y DB saludables, conservó el volumen y mantuvo Flyway en V15; esta tarea no requiere migración nueva.
+
+## Metadatos para la pantalla — 4 de diciembre de 2026
+
+Se agregan `intentosRestantes` a `400 / CODIGO_INVALIDO` y `reenvioDisponibleEnSegundos` al `200` de registro/login/reenvío, sin cambiar los códigos HTTP ni el contrato de la sesión completa. No se agrega una migración.
+
+Pruebas locales ejecutadas:
+
+- **HTTP y PostgreSQL 17.6 real mediante Testcontainers:** contador persistido que baja de cuatro a cero, rechazos posteriores que se mantienen en cero, código consumido, contador histórico superior al límite y ausencia de este dato en errores de autenticación. Se conserva la reserva aunque la comparación haga rollback.
+- **Esperas:** cada emisión informa la espera para la siguiente; se comprueban los niveles configurados, los segundos transcurridos y la coincidencia con `Retry-After`. Registro, login, éxito confirmado y 24 horas sin emisión informan el nivel inicial cuando corresponde.
+- **Concurrencia y reemplazo:** las respuestas de intentos simultáneos mantienen un contador válido; una reserva anterior a un reenvío no informa los intentos del código nuevo. Se conserva una única emisión ante reenvíos concurrentes.
+- **Regresión:** pruebas unitarias y HTTP de entrada/errores, consumo atómico del 2FA, quinto acierto, reservas agotadas, rollback de refresh, verificación JWT, rotación de sesiones, desactivación y ciclo de cuenta. `verify` finalizó correctamente.
+
+Los nuevos casos quedan en las clases de 2FA que ya ejecuta el CI. La colección 1.3 verifica los campos nuevos y sus valores, además del contrato anterior de sesión y de `429`.

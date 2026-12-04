@@ -107,7 +107,8 @@ class ReenvioCodigoPostgresIT {
         assertThat(respuesta.getStatus()).isEqualTo(200);
         var cuerpo = json.readTree(respuesta.getContentAsString());
         assertThat(cuerpo.properties()).extracting(Map.Entry::getKey)
-                .containsExactlyInAnyOrder("token", "tipo", "mensaje");
+                .containsExactlyInAnyOrder("token", "tipo", "mensaje", "reenvioDisponibleEnSegundos");
+        assertThat(cuerpo.path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(300L);
         assertThat(cuerpo.path("tipo").asText()).isEqualTo("Bearer");
         assertThat(cuerpo.path("mensaje").asText()).isEqualTo("Codigo de verificacion enviado");
         String nuevoToken = cuerpo.path("token").asText();
@@ -235,6 +236,94 @@ class ReenvioCodigoPostgresIT {
         assertThat(estadoCodigos()).hasSize(2);
         assertThat(sql.queryForObject("SELECT count(*) FROM codigo_verificacion WHERE usuario_id=? AND usado=false", Integer.class, usuario.getIdUsuario())).isEqualTo(1);
         verify(correo).enviarCodigoVerificacion(eq(usuario.getEmail()), anyString());
+    }
+
+    @Test
+    void erroresDeVerificacionInformanElPresupuestoPersistidoHastaCero() throws Exception {
+        for (int intento = 1; intento <= 5; intento++) {
+            var respuesta = verificar(token, "99999");
+            assertError(respuesta, 400, "CODIGO_INVALIDO");
+            var cuerpo = json.readTree(respuesta.getContentAsString());
+            assertThat(cuerpo.properties()).extracting(Map.Entry::getKey)
+                    .containsExactlyInAnyOrder("codigo", "mensaje", "timestamp", "intentosRestantes");
+            assertThat(cuerpo.path("intentosRestantes").isIntegralNumber()).isTrue();
+            assertThat(cuerpo.path("intentosRestantes").asInt()).isEqualTo(5 - intento);
+            assertThat(sql.queryForObject("SELECT intentos_verificacion FROM codigo_verificacion WHERE id_codigo=?",
+                    Integer.class, idCodigo)).isEqualTo(intento);
+        }
+        for (int i = 0; i < 3; i++) {
+            var respuesta = verificar(token, "000000");
+            assertError(respuesta, 400, "CODIGO_INVALIDO");
+            assertThat(json.readTree(respuesta.getContentAsString()).path("intentosRestantes").asInt()).isZero();
+        }
+        assertThat(sql.queryForObject("SELECT intentos_verificacion FROM codigo_verificacion WHERE id_codigo=?",
+                Integer.class, idCodigo)).isEqualTo(5);
+        assertThat(sesiones()).isZero();
+    }
+
+    @Test
+    void codigoConsumidoInformaCeroYLosErroresDeAutenticacionNoExponenPresupuesto() throws Exception {
+        assertThat(verificar(token, "000000").getStatus()).isEqualTo(200);
+        var reutilizado = verificar(token, "000000");
+        assertError(reutilizado, 400, "CODIGO_INVALIDO");
+        assertThat(json.readTree(reutilizado.getContentAsString()).path("intentosRestantes").asInt()).isZero();
+        var sinAutorizacion = verificar("token-invalido", "000000");
+        assertError(sinAutorizacion, 401, "NO_AUTENTICADO");
+        assertThat(json.readTree(sinAutorizacion.getContentAsString()).has("intentosRestantes")).isFalse();
+    }
+
+    @Test
+    void contadorHistoricoExcedidoNoDevuelveIntentosNegativos() throws Exception {
+        sql.update("UPDATE codigo_verificacion SET intentos_verificacion=9 WHERE id_codigo=?", idCodigo);
+        var respuesta = verificar(token, "000000");
+        assertError(respuesta, 400, "CODIGO_INVALIDO");
+        assertThat(json.readTree(respuesta.getContentAsString()).path("intentosRestantes").asInt()).isZero();
+    }
+
+    @Test
+    void cadaEmisionInformaLaEsperaDeLaSiguienteYCoincideConEl429() throws Exception {
+        long[] esperas = {300, 900, 3600, 3600};
+        Instant emision = ahora.plusSeconds(60);
+        for (long espera : esperas) {
+            when(reloj.instant()).thenReturn(emision);
+            var emitido = reenviar(token);
+            assertThat(emitido.getStatus()).isEqualTo(200);
+            var cuerpo = json.readTree(emitido.getContentAsString());
+            assertThat(cuerpo.path("reenvioDisponibleEnSegundos").isIntegralNumber()).isTrue();
+            assertThat(cuerpo.path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(espera);
+            token = cuerpo.path("token").asText();
+            when(reloj.instant()).thenReturn(emision.plusSeconds(7));
+            var anticipado = reenviar(token);
+            assertError(anticipado, 429, "ESPERA_CODIGO_VERIFICACION");
+            assertThat(anticipado.getHeader("Retry-After")).isEqualTo(Long.toString(espera - 7));
+            emision = emision.plusSeconds(espera);
+        }
+    }
+
+    @Test
+    void registroLoginYReinicioPorExitoInformanLaEsperaInicial() throws Exception {
+        var registro = mvc.perform(post("/auth/register").servletPath("/auth/register")
+                .contentType("application/json").content("{\"nombre\":\"Metadatos QA\",\"email\":\""
+                        + UUID.randomUUID() + "@example.test\",\"password\":\"Clave-ficticia-2FA!\"}"))
+                .andReturn().getResponse();
+        assertThat(registro.getStatus()).isEqualTo(200);
+        assertThat(json.readTree(registro.getContentAsString()).path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(60L);
+        assertThat(verificar(token, "000000").getStatus()).isEqualTo(200);
+        var login = mvc.perform(post("/auth/login").servletPath("/auth/login")
+                .contentType("application/json").content("{\"email\":\"" + usuario.getEmail()
+                        + "\",\"password\":\"Clave-ficticia-2FA!\"}")).andReturn().getResponse();
+        assertThat(login.getStatus()).isEqualTo(200);
+        assertThat(json.readTree(login.getContentAsString()).path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(60L);
+    }
+
+    @Test
+    void loginTras24HorasSinEmisionInformaLaEsperaInicial() throws Exception {
+        when(reloj.instant()).thenReturn(ahora.plusSeconds(86400));
+        var respuesta = mvc.perform(post("/auth/login").servletPath("/auth/login")
+                .contentType("application/json").content("{\"email\":\"" + usuario.getEmail()
+                        + "\",\"password\":\"Clave-ficticia-2FA!\"}")).andReturn().getResponse();
+        assertThat(respuesta.getStatus()).isEqualTo(200);
+        assertThat(json.readTree(respuesta.getContentAsString()).path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(60L);
     }
 
     private MockHttpServletResponse reenviar(String credencial) throws Exception {

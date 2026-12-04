@@ -108,7 +108,7 @@ Tickets de verificación: el estado actual de estas pantallas debe confirmarse c
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
 | WEB-AUT-01 | P1 | Verificar la renovación automática de la sesión. | Con access token vencido y refresh válido, una operación se recupera sin pedir login. Refresh inválido vuelve al login sin bucle de solicitudes. |
-| WEB-AUT-02 | P1 | Verificar el reenvío, la espera y los rechazos del 2FA en pantalla. | El reenvío usa POST /auth/reenviar-codigo con el token de preautenticación, sin conservar la contraseña. La pantalla representa el 429 y Retry-After, permite reintentar al finalizar la espera y muestra el rechazo de un código agotado sin afirmar un acceso exitoso. Si vence la preautenticación, vuelve al login sin reiniciar la espera. Contrato: docs/2fa_limites.md. |
+| WEB-AUT-02 | P1 | Verificar el reenvío, la espera y los rechazos del 2FA en pantalla. | El reenvío usa POST /auth/reenviar-codigo con el token de preautenticación, sin conservar la contraseña. La pantalla inicia la cuenta regresiva con reenvioDisponibleEnSegundos del 200 de registro/login/reenvío y la actualiza con Retry-After si recibe 429. Muestra intentosRestantes del 400 / CODIGO_INVALIDO; con 0 informa que el código no admite más verificaciones y ofrece otro. Permite reintentar al finalizar la espera y nunca afirma un acceso exitoso ante un rechazo. Si vence la preautenticación, vuelve al login sin reiniciar la espera. Contrato: docs/2fa_limites.md. |
 
 ### Pagos del front web
 

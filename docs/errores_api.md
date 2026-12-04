@@ -6,7 +6,7 @@ API-01 a API-04, implementadas el 1 de diciembre de 2026. El cambio está en `Gl
 
 ## Contrato
 
-Las respuestas conservan `ErrorResponse`, con exactamente `codigo`, `mensaje` y `timestamp` (instante ISO 8601).
+Las respuestas conservan los campos comunes `codigo`, `mensaje` y `timestamp` (instante ISO 8601). La excepción específica es `400 / CODIGO_INVALIDO`: agrega `intentosRestantes`, entero no negativo, mediante `ErrorCodigoVerificacionResponse`. Los demás errores mantienen `ErrorResponse` y sus tres campos. El detalle de 2FA está en [2fa_limites.md](2fa_limites.md).
 
 | Caso | HTTP / código | Mensaje general |
 | --- | --- | --- |
