@@ -77,7 +77,8 @@ Respuesta `200 OK`, con el mismo contrato del login:
   "token": "<token de preautenticación>",
   "tipo": "Bearer",
   "mensaje": "Codigo de verificacion enviado",
-  "reenvioDisponibleEnSegundos": 60
+  "reenvioDisponibleEnSegundos": 60,
+  "intentosRestantes": 5
 }
 ```
 
@@ -91,9 +92,31 @@ El front debe reemplazar su token de preautenticación con el recibido. Esto no 
 
 Para **WEB-AUT-02**, usar esta ruta en el botón de reenvío y descartar la contraseña al finalizar el login. No es necesario conservarla en memoria ni en almacenamiento del navegador.
 
+### Recuperar el estado al recargar la página
+
+```http
+GET /auth/estado-codigo
+Authorization: Bearer <token de preautenticación vigente>
+```
+
+Respuesta `200 OK`, sin código secreto ni credenciales nuevas:
+
+```json
+{
+  "intentosRestantes": 3,
+  "reenvioDisponibleEnSegundos": 42
+}
+```
+
+La cuenta se identifica exclusivamente con el JWT; no se acepta seleccionar otra cuenta mediante email o ID. Se validan firma, tipo, vencimiento, cuenta activa y versión de sesión. El acceso normal no reemplaza la preautenticación: token ausente, vencido, inválido, de acceso o de otra versión reciben `401 / NO_AUTENTICADO` sin exponer el estado.
+
+La lectura se coordina con la reserva, emisión y desactivación usando el bloqueo existente de la cuenta, sin modificar filas. No incrementa intentos, emite códigos o correos, crea sesiones ni renueva la preautenticación. Responde `Cache-Control: no-store` para evitar reutilizar un contador anterior. Siempre debe consultarse el estado actual después de recuperar el token de preautenticación al recargar la página.
+
+Si el código está agotado, vencido, consumido o no hay uno disponible, devuelve `intentosRestantes: 0`. La espera sigue calculándose con las emisiones guardadas. Un código histórico con un contador superior al límite también devuelve cero. La consulta no reemplaza automáticamente un código vencido.
+
 ### Datos para mostrar el estado en la pantalla
 
-Los `200` de registro, login y reenvío incluyen `reenvioDisponibleEnSegundos`: entero no negativo con la espera para **pedir otro código**, calculada con la política actual y las emisiones guardadas. No es el vencimiento del código ni el del JWT. No debe confundirse el permiso para realizar la emisión que acaba de tener éxito con la espera para la siguiente: después de emitir corresponde el próximo nivel de la racha (60, 300, 900 o 3600 segundos con la configuración actual).
+Los `200` de registro, login y reenvío incluyen `intentosRestantes`, calculado con el presupuesto y la configuración reales al emitir el código. Así la pantalla conoce el límite inicial sin fijar cinco en el front. También incluyen `reenvioDisponibleEnSegundos`: entero no negativo con la espera para **pedir otro código**, calculada con la política actual y las emisiones guardadas. No es el vencimiento del código ni el del JWT. No debe confundirse el permiso para realizar la emisión que acaba de tener éxito con la espera para la siguiente: después de emitir corresponde el próximo nivel de la racha (60, 300, 900 o 3600 segundos con la configuración actual).
 
 La emisión y el cálculo conservan el bloqueo de la cuenta en la misma transacción. La espera es una instantánea tomada antes del commit; el front puede iniciar una cuenta regresiva con ese valor. Si una petición posterior devuelve `429`, debe actualizarla con `Retry-After`. Una verificación exitosa o la pausa de 24 horas conservan su regla de reinicio; no se cambia la política.
 
@@ -249,3 +272,17 @@ Pruebas locales ejecutadas:
 - **Regresión:** pruebas unitarias y HTTP de entrada/errores, consumo atómico del 2FA, quinto acierto, reservas agotadas, rollback de refresh, verificación JWT, rotación de sesiones, desactivación y ciclo de cuenta. `verify` finalizó correctamente.
 
 Los nuevos casos quedan en las clases de 2FA que ya ejecuta el CI. La colección 1.3 verifica los campos nuevos y sus valores, además del contrato anterior de sesión y de `429`.
+
+## Estado inicial y recarga — 4 de diciembre de 2026
+
+Registro, login y reenvío incluyen `intentosRestantes` en su respuesta de preautenticación. El valor se obtiene con la misma configuración y datos usados por el servicio, sin fijar cinco en el DTO. `GET /auth/estado-codigo` recupera el estado actual mediante preautenticación vigente y responde sin caché; no requiere una migración.
+
+Pruebas verificadas:
+
+- **HTTP y PostgreSQL 17.6 real con Testcontainers:** consultas repetidas antes y después de cada intento conservan el contador, los códigos y las sesiones; no generan correo. Después del reenvío, el estado consultado coincide con los intentos y la espera de la emisión.
+- **Estados sin código utilizable:** agotado, vencido, consumido, inexistente y contador histórico excedido devuelven cero sin emitir un reemplazo. La consulta actualiza la espera según los segundos transcurridos y responde `Cache-Control: no-store`.
+- **Seguridad HTTP:** token ausente, inválido, de acceso, vencido o sin versión; cuenta inactiva, versión anterior o cuenta inexistente reciben `401`, sin exponer el contador ni modificar datos.
+- **Prueba unitaria del registro:** transporta el presupuesto provisto por el servicio, incluso si difiere del límite por defecto, y conserva la espera y la preautenticación.
+- **Regresión:** entradas y errores HTTP, quinto acierto, agotamiento, reservas y consumo atómicos, rollback, carreras de emisión/verificación, JWT, refresh, desactivación y ciclo de cuenta. `verify` finalizó correctamente.
+
+La colección 1.4 agrega consultas de estado al iniciar, después de fallos, después del reenvío y con el código agotado. Las clases modificadas ya están incluidas en CI.

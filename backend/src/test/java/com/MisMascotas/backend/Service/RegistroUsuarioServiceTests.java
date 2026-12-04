@@ -66,13 +66,15 @@ class RegistroUsuarioServiceTests {
             var cuenta = i.getArgument(0, Usuario.class); cuenta.setIdUsuario(UUID.randomUUID()); return cuenta;
         });
         when(jwt.generarTokenPreAuth(any())).thenReturn("preauth-de-prueba");
-        when(codigos.generarParaUsuarioYObtenerEspera(any())).thenReturn(60L);
+        when(codigos.generarParaUsuarioYObtenerEstado(any())).thenReturn(
+                new com.MisMascotas.backend.DTO.EstadoCodigoVerificacionResponseDTO(7, 60L));
         var respuesta = servicio.registrar(solicitud);
         assertThat(respuesta.token()).isEqualTo("preauth-de-prueba");
         assertThat(respuesta.reenvioDisponibleEnSegundos()).isEqualTo(60L);
+        assertThat(respuesta.intentosRestantes()).isEqualTo(7);
         verify(usuarios).saveAndFlush(argThat(u -> u.getEmail().equals("prueba@example.test")
                 && u.getNombre().equals("Prueba") && u.getPasswordHash().equals("hash-de-prueba")));
-        verify(codigos).generarParaUsuarioYObtenerEspera(any());
+        verify(codigos).generarParaUsuarioYObtenerEstado(any());
         verifyNoInteractions(refresh, verificacion, intentos);
     }
 

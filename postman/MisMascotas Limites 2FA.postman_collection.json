@@ -2,8 +2,8 @@
   "info": {
     "name": "MisMascotas — Límites 2FA",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Ejecutar completa en Runner con MisMascotas Local. Usa baseUrl y mailpitUrl del entorno. Requiere backend actualizado con V14 y SMTP dirigido a Mailpit. Crea una cuenta sintética nueva @example.test en cada corrida; no usa ni modifica email, password o accessToken de tu entorno. Obtiene automáticamente los códigos de esa cuenta desde Mailpit y conserva su estado en variables dosFa de colección. No necesita pegar códigos ni credenciales. Ejecutar en menos de un minuto. Verifica quinto acierto, agotamiento, reutilización, reinicio por éxito, 429, CORS y refresh independiente. Los niveles largos, 24 h, rollback y carreras se prueban con PostgreSQL/Clock en CI. No borra mensajes ajenos ni desactiva las cuentas creadas; para verificar la desactivación usar la colección Cuentas y Sesiones. Usar solo en un entorno local de pruebas. Versión 1.1: las variables dosFa de cada corrida prevalecen sobre valores viejos del entorno. No editar los cuerpos para usar una cuenta distinta. Si el correo no corresponde o falla un paso que debe crear la sesión, Runner se detiene para evitar errores derivados. Versión 1.2: los pasos 10, 19 y 21 usan POST /auth/reenviar-codigo con el token de preautenticación, sin email ni contraseña. Requiere el backend que incorpora esa ruta. Versión 1.3: comprueba intentosRestantes en CODIGO_INVALIDO y reenvioDisponibleEnSegundos en los desafíos emitidos.",
-    "version": "1.3.0"
+    "description": "Ejecutar completa en Runner con MisMascotas Local. Usa baseUrl y mailpitUrl del entorno. Requiere backend actualizado con V14 y SMTP dirigido a Mailpit. Crea una cuenta sintética nueva @example.test en cada corrida; no usa ni modifica email, password o accessToken de tu entorno. Obtiene automáticamente los códigos de esa cuenta desde Mailpit y conserva su estado en variables dosFa de colección. No necesita pegar códigos ni credenciales. Ejecutar en menos de un minuto. Verifica quinto acierto, agotamiento, reutilización, reinicio por éxito, 429, CORS y refresh independiente. Los niveles largos, 24 h, rollback y carreras se prueban con PostgreSQL/Clock en CI. No borra mensajes ajenos ni desactiva las cuentas creadas; para verificar la desactivación usar la colección Cuentas y Sesiones. Usar solo en un entorno local de pruebas. Versión 1.1: las variables dosFa de cada corrida prevalecen sobre valores viejos del entorno. No editar los cuerpos para usar una cuenta distinta. Si el correo no corresponde o falla un paso que debe crear la sesión, Runner se detiene para evitar errores derivados. Versión 1.2: los pasos 10, 19 y 21 usan POST /auth/reenviar-codigo con el token de preautenticación, sin email ni contraseña. Requiere el backend que incorpora esa ruta. Versión 1.3: comprueba intentosRestantes en CODIGO_INVALIDO y reenvioDisponibleEnSegundos en los desafíos emitidos. Versión 1.4: registro/login/reenvío incluyen intentosRestantes y GET /auth/estado-codigo recupera el contador y la espera al recargar sin consumir intentos ni emitir códigos.",
+    "version": "1.4.0"
   },
   "auth": {
     "type": "noauth"
@@ -81,7 +81,37 @@
               "}",
               "else pm.execution.setNextRequest(null);",
               "pm.test(\"Devuelve token de preautenticación\", () => pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty);",
-              "pm.test(\"Espera para el próximo reenvío\", () => pm.expect(pm.response.json().reenvioDisponibleEnSegundos).to.equal(60));"
+              "pm.test(\"Espera para el próximo reenvío\", () => pm.expect(pm.response.json().reenvioDisponibleEnSegundos).to.equal(60));",
+              "pm.test(\"El desafío recién emitido informa sus intentos\", () => pm.expect(pm.response.json().intentosRestantes).to.equal(5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01b — Recuperar el estado inicial sin gastar intentos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/estado-codigo",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "description": "Consulta el estado real de la cuenta identificada por la preautenticación; no emite un código nuevo ni reserva un intento."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Estado sin credenciales ni código secreto\", () => pm.expect(pm.response.json()).to.have.all.keys(\"intentosRestantes\", \"reenvioDisponibleEnSegundos\"));",
+              "pm.test(\"Intentos conservados al recargar\", () => pm.expect(pm.response.json().intentosRestantes).to.equal(5));",
+              "pm.test(\"Espera actual calculada por el backend\", () => pm.expect(pm.response.json().reenvioDisponibleEnSegundos).to.be.within(0, 60));",
+              "pm.test(\"No permite cachear el estado\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.equal(\"no-store\"));"
             ]
           }
         }
@@ -296,6 +326,35 @@
       ]
     },
     {
+      "name": "07b — Recargar después de cuatro fallos conserva un intento",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/estado-codigo",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "description": "Consulta el estado real de la cuenta identificada por la preautenticación; no emite un código nuevo ni reserva un intento."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Estado sin credenciales ni código secreto\", () => pm.expect(pm.response.json()).to.have.all.keys(\"intentosRestantes\", \"reenvioDisponibleEnSegundos\"));",
+              "pm.test(\"Intentos conservados al recargar\", () => pm.expect(pm.response.json().intentosRestantes).to.equal(1));",
+              "pm.test(\"Espera actual calculada por el backend\", () => pm.expect(pm.response.json().reenvioDisponibleEnSegundos).to.be.within(0, 60));",
+              "pm.test(\"No permite cachear el estado\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.equal(\"no-store\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "08 — Acertar en el quinto intento",
       "request": {
         "method": "POST",
@@ -397,7 +456,37 @@
               "}",
               "else pm.execution.setNextRequest(null);",
               "pm.test(\"Devuelve token de preautenticación\", () => pm.expect(pm.response.json().token).to.be.a(\"string\").and.not.empty);",
-              "pm.test(\"Espera para el próximo reenvío\", () => pm.expect(pm.response.json().reenvioDisponibleEnSegundos).to.equal(60));"
+              "pm.test(\"Espera para el próximo reenvío\", () => pm.expect(pm.response.json().reenvioDisponibleEnSegundos).to.equal(60));",
+              "pm.test(\"El desafío recién emitido informa sus intentos\", () => pm.expect(pm.response.json().intentosRestantes).to.equal(5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10b — Recuperar el estado después del reenvío",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/estado-codigo",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "description": "Consulta el estado real de la cuenta identificada por la preautenticación; no emite un código nuevo ni reserva un intento."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Estado sin credenciales ni código secreto\", () => pm.expect(pm.response.json()).to.have.all.keys(\"intentosRestantes\", \"reenvioDisponibleEnSegundos\"));",
+              "pm.test(\"Intentos conservados al recargar\", () => pm.expect(pm.response.json().intentosRestantes).to.equal(5));",
+              "pm.test(\"Espera actual calculada por el backend\", () => pm.expect(pm.response.json().reenvioDisponibleEnSegundos).to.be.within(0, 60));",
+              "pm.test(\"No permite cachear el estado\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.equal(\"no-store\"));"
             ]
           }
         }
@@ -676,6 +765,35 @@
               "pm.test(\"Conserva CODIGO_INVALIDO\", () => pm.expect(pm.response.json().codigo).to.equal(\"CODIGO_INVALIDO\"));",
               "pm.test(\"Error con contrato uniforme\", () => pm.expect(pm.response.json()).to.have.all.keys(\"codigo\", \"mensaje\", \"timestamp\", \"intentosRestantes\"));",
               "pm.test(\"Intentos restantes informados por el backend\", () => pm.expect(pm.response.json().intentosRestantes).to.equal(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18b — Recargar un código agotado conserva cero intentos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/estado-codigo",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{dosFaPreAuth}}"
+          }
+        ],
+        "description": "Consulta el estado real de la cuenta identificada por la preautenticación; no emite un código nuevo ni reserva un intento."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Estado sin credenciales ni código secreto\", () => pm.expect(pm.response.json()).to.have.all.keys(\"intentosRestantes\", \"reenvioDisponibleEnSegundos\"));",
+              "pm.test(\"Intentos conservados al recargar\", () => pm.expect(pm.response.json().intentosRestantes).to.equal(0));",
+              "pm.test(\"Espera actual calculada por el backend\", () => pm.expect(pm.response.json().reenvioDisponibleEnSegundos).to.be.within(0, 60));",
+              "pm.test(\"No permite cachear el estado\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.equal(\"no-store\"));"
             ]
           }
         }

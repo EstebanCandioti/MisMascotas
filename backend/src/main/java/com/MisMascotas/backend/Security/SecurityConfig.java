@@ -71,6 +71,7 @@ public class SecurityConfig {
                                 "No tenes permisos para realizar esta accion")))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/auth/estado-codigo").permitAll()
                         .requestMatchers(HttpMethod.POST, ENDPOINTS_PUBLICOS).permitAll()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider)

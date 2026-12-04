@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import com.MisMascotas.backend.DTO.AuthResponseDTO;
+import com.MisMascotas.backend.DTO.EstadoCodigoVerificacionResponseDTO;
 import com.MisMascotas.backend.DTO.LoginRequestDTO;
 import com.MisMascotas.backend.DTO.LoginResponseDTO;
 import com.MisMascotas.backend.DTO.RefreshTokenRequestDTO;
@@ -91,9 +92,9 @@ public class AuthService {
                 TipoAccionAuditoria.CREATE,
                 construirValorUsuarioCreado(usuarioGuardado));
 
-        long espera = generarYEnviarCodigoVerificacion(usuarioGuardado);
+        var estado = generarYEnviarCodigoVerificacion(usuarioGuardado);
         String tokenPreAuth = jwtService.generarTokenPreAuth(usuarioGuardado);
-        return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado", espera);
+        return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado", estado);
     }
 
     private boolean esEmailDuplicado(DataIntegrityViolationException error) {
@@ -118,9 +119,9 @@ public class AuthService {
             throw new BadCredentialsException("Credenciales invalidas");
         }
 
-        long espera = generarYEnviarCodigoVerificacion(usuario);
+        var estado = generarYEnviarCodigoVerificacion(usuario);
         String tokenPreAuth = jwtService.generarTokenPreAuth(usuario);
-        return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado", espera);
+        return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado", estado);
     }
 
     public LoginResponseDTO reenviarCodigo(String tokenPreAuth) {
@@ -135,8 +136,17 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Token de verificacion invalido"));
 
         // La emisión vuelve a validar la cuenta y la versión bajo bloqueo.
-        long espera = generarYEnviarCodigoVerificacion(usuario);
-        return new LoginResponseDTO(jwtService.generarTokenPreAuth(usuario), "Codigo de verificacion enviado", espera);
+        var estado = generarYEnviarCodigoVerificacion(usuario);
+        return new LoginResponseDTO(jwtService.generarTokenPreAuth(usuario), "Codigo de verificacion enviado", estado);
+    }
+
+    public EstadoCodigoVerificacionResponseDTO consultarEstadoCodigo(String tokenPreAuth) {
+        var preAutenticacion = jwtService.validarTokenPreAuth(tokenPreAuth);
+        if (preAutenticacion == null) {
+            throw new BadCredentialsException("Token de verificacion invalido");
+        }
+        return codigoVerificacionService.consultarEstado(
+                preAutenticacion.usuarioId(), preAutenticacion.versionSesion());
     }
 
     public AuthResponseDTO validarCodigoYCrearSesion(String tokenPreAuth, VerificarCodigoRequestDTO request) {
@@ -181,8 +191,8 @@ public class AuthService {
                 accessToken.expiraEn());
     }
 
-    private long generarYEnviarCodigoVerificacion(Usuario usuario) {
-        return codigoVerificacionService.generarParaUsuarioYObtenerEspera(usuario);
+    private EstadoCodigoVerificacionResponseDTO generarYEnviarCodigoVerificacion(Usuario usuario) {
+        return codigoVerificacionService.generarParaUsuarioYObtenerEstado(usuario);
     }
 
     private void registrarAuditoriaUsuario(Usuario usuario, TipoAccionAuditoria accion, String valorNuevo) {

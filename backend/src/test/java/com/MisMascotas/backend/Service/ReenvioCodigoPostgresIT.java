@@ -107,7 +107,8 @@ class ReenvioCodigoPostgresIT {
         assertThat(respuesta.getStatus()).isEqualTo(200);
         var cuerpo = json.readTree(respuesta.getContentAsString());
         assertThat(cuerpo.properties()).extracting(Map.Entry::getKey)
-                .containsExactlyInAnyOrder("token", "tipo", "mensaje", "reenvioDisponibleEnSegundos");
+                .containsExactlyInAnyOrder("token", "tipo", "mensaje", "reenvioDisponibleEnSegundos", "intentosRestantes");
+        assertThat(cuerpo.path("intentosRestantes").asInt()).isEqualTo(5);
         assertThat(cuerpo.path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(300L);
         assertThat(cuerpo.path("tipo").asText()).isEqualTo("Bearer");
         assertThat(cuerpo.path("mensaje").asText()).isEqualTo("Codigo de verificacion enviado");
@@ -308,12 +309,14 @@ class ReenvioCodigoPostgresIT {
                 .andReturn().getResponse();
         assertThat(registro.getStatus()).isEqualTo(200);
         assertThat(json.readTree(registro.getContentAsString()).path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(60L);
+        assertThat(json.readTree(registro.getContentAsString()).path("intentosRestantes").asInt()).isEqualTo(5);
         assertThat(verificar(token, "000000").getStatus()).isEqualTo(200);
         var login = mvc.perform(post("/auth/login").servletPath("/auth/login")
                 .contentType("application/json").content("{\"email\":\"" + usuario.getEmail()
                         + "\",\"password\":\"Clave-ficticia-2FA!\"}")).andReturn().getResponse();
         assertThat(login.getStatus()).isEqualTo(200);
         assertThat(json.readTree(login.getContentAsString()).path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(60L);
+        assertThat(json.readTree(login.getContentAsString()).path("intentosRestantes").asInt()).isEqualTo(5);
     }
 
     @Test
@@ -324,6 +327,101 @@ class ReenvioCodigoPostgresIT {
                         + "\",\"password\":\"Clave-ficticia-2FA!\"}")).andReturn().getResponse();
         assertThat(respuesta.getStatus()).isEqualTo(200);
         assertThat(json.readTree(respuesta.getContentAsString()).path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(60L);
+        assertThat(json.readTree(respuesta.getContentAsString()).path("intentosRestantes").asInt()).isEqualTo(5);
+    }
+
+    @Test
+    void recargarLaPantallaRecuperaElContadorSinConsumirIntentosNiEmitirCorreos() throws Exception {
+        for (int intentos = 0; intentos <= 5; intentos++) {
+            var antes = estadoCodigos();
+            for (int recarga = 0; recarga < 2; recarga++) {
+                var respuesta = consultarEstado(token);
+                assertThat(respuesta.getStatus()).isEqualTo(200);
+                assertThat(respuesta.getHeader("Cache-Control")).isEqualTo("no-store");
+                var cuerpo = json.readTree(respuesta.getContentAsString());
+                assertThat(cuerpo.properties()).extracting(Map.Entry::getKey)
+                        .containsExactlyInAnyOrder("intentosRestantes", "reenvioDisponibleEnSegundos");
+                assertThat(cuerpo.path("intentosRestantes").asInt()).isEqualTo(5 - intentos);
+                assertThat(cuerpo.path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(60L);
+            }
+            assertThat(estadoCodigos()).isEqualTo(antes);
+            assertThat(sesiones()).isZero();
+            verifyNoInteractions(correo);
+            if (intentos < 5) assertThat(verificar(token, "99999").getStatus()).isEqualTo(400);
+        }
+    }
+
+    @Test
+    void consultaActualizaLaEsperaYElReenvioRestableceElPresupuesto() throws Exception {
+        assertThat(verificar(token, "99999").getStatus()).isEqualTo(400);
+        when(reloj.instant()).thenReturn(ahora.plusSeconds(20));
+        var antes = estadoCodigos();
+        var estado = json.readTree(consultarEstado(token).getContentAsString());
+        assertThat(estado.path("intentosRestantes").asInt()).isEqualTo(4);
+        assertThat(estado.path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(40L);
+        assertThat(estadoCodigos()).isEqualTo(antes);
+        when(reloj.instant()).thenReturn(ahora.plusSeconds(60));
+        var emision = reenviar(token);
+        assertThat(emision.getStatus()).isEqualTo(200);
+        var emitido = json.readTree(emision.getContentAsString());
+        assertThat(emitido.path("intentosRestantes").asInt()).isEqualTo(5);
+        token = emitido.path("token").asText();
+        var nuevoEstado = consultarEstado(token);
+        assertThat(nuevoEstado.getStatus()).isEqualTo(200);
+        var actual = json.readTree(nuevoEstado.getContentAsString());
+        assertThat(actual.path("intentosRestantes").asInt()).isEqualTo(emitido.path("intentosRestantes").asInt());
+        assertThat(actual.path("reenvioDisponibleEnSegundos").asLong()).isEqualTo(emitido.path("reenvioDisponibleEnSegundos").asLong());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"VENCIDO", "CONSUMIDO", "SIN_CODIGO", "HISTORICO_EXCEDIDO"})
+    void estadoSinCodigoUtilizableDevuelveCeroSinGenerarOtro(String caso) throws Exception {
+        switch (caso) {
+            case "VENCIDO" -> when(reloj.instant()).thenReturn(ahora.plusSeconds(600));
+            case "CONSUMIDO" -> { assertThat(verificar(token, "000000").getStatus()).isEqualTo(200); }
+            case "SIN_CODIGO" -> sql.update("DELETE FROM codigo_verificacion WHERE id_codigo=?", idCodigo);
+            case "HISTORICO_EXCEDIDO" -> sql.update("UPDATE codigo_verificacion SET intentos_verificacion=9 WHERE id_codigo=?", idCodigo);
+            default -> throw new IllegalArgumentException(caso);
+        }
+        var antes = estadoCodigos();
+        int sesionesAntes = sesiones();
+        var respuesta = consultarEstado(token);
+        assertThat(respuesta.getStatus()).isEqualTo(200);
+        assertThat(json.readTree(respuesta.getContentAsString()).path("intentosRestantes").asInt()).isZero();
+        assertThat(estadoCodigos()).isEqualTo(antes);
+        assertThat(sesiones()).isEqualTo(sesionesAntes);
+        verifyNoInteractions(correo);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SIN_TOKEN", "OPACO", "ACCESO", "VENCIDO", "SIN_VERSION", "INACTIVA", "VERSION_ANTERIOR", "INEXISTENTE"})
+    void consultaDeEstadoRechazaCredencialesInvalidasSinExponerElContador(String caso) throws Exception {
+        String credencial = switch (caso) {
+            case "SIN_TOKEN" -> null;
+            case "OPACO" -> "no-es-un-token";
+            case "ACCESO" -> jwt.generarToken(usuario);
+            case "VENCIDO" -> firmar(0L, Instant.now().minusSeconds(1), secreto);
+            case "SIN_VERSION" -> firmar(null, Instant.now().plusSeconds(600), secreto);
+            default -> token;
+        };
+        if (caso.equals("INACTIVA")) sql.update("UPDATE usuario SET activo=false WHERE id_usuario=?", usuario.getIdUsuario());
+        if (caso.equals("VERSION_ANTERIOR")) sql.update("UPDATE usuario SET version_sesion=version_sesion+1 WHERE id_usuario=?", usuario.getIdUsuario());
+        if (caso.equals("INEXISTENTE")) {
+            sql.update("DELETE FROM codigo_verificacion WHERE usuario_id=?", usuario.getIdUsuario());
+            usuarios.deleteById(usuario.getIdUsuario());
+        }
+        var antes = estadoCodigos();
+        var respuesta = consultarEstado(credencial);
+        assertError(respuesta, 401, "NO_AUTENTICADO");
+        assertThat(json.readTree(respuesta.getContentAsString()).has("intentosRestantes")).isFalse();
+        assertThat(estadoCodigos()).isEqualTo(antes);
+        verifyNoInteractions(correo);
+    }
+
+    private MockHttpServletResponse consultarEstado(String credencial) throws Exception {
+        var peticion = get("/auth/estado-codigo").servletPath("/auth/estado-codigo");
+        if (credencial != null) peticion.header("Authorization", "Bearer " + credencial);
+        return mvc.perform(peticion).andReturn().getResponse();
     }
 
     private MockHttpServletResponse reenviar(String credencial) throws Exception {

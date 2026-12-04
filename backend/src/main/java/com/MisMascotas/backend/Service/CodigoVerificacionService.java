@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.MisMascotas.backend.Entity.CodigoVerificacion;
+import com.MisMascotas.backend.DTO.EstadoCodigoVerificacionResponseDTO;
 import com.MisMascotas.backend.Entity.Usuario;
 import com.MisMascotas.backend.Exception.CodigoExpiradoException;
 import com.MisMascotas.backend.Exception.CodigoInvalidoException;
@@ -79,12 +80,31 @@ public class CodigoVerificacionService {
     }
 
     @Transactional
-    public long generarParaUsuarioYObtenerEspera(Usuario usuario) {
-        // La transacción conserva el bloqueo de la cuenta hasta calcular la espera de esta emisión.
+    public EstadoCodigoVerificacionResponseDTO generarParaUsuarioYObtenerEstado(Usuario usuario) {
+        // Conservar el bloqueo hasta leer el presupuesto y la espera de esta emisión.
         generarParaUsuario(usuario);
-        return politica.segundosRestantes(codigoVerificacionRepository
-                .findTop4ByUsuario_IdUsuarioOrderByCreadoEnDescOrdenEmisionDesc(usuario.getIdUsuario()),
-                reloj.instant());
+        return obtenerEstado(usuario.getIdUsuario());
+    }
+
+    @Transactional
+    public EstadoCodigoVerificacionResponseDTO consultarEstado(UUID usuarioId, long versionSesion) {
+        // Coordinar la lectura con emisión, reservas y desactivación, sin modificar la cuenta.
+        usuarios.findActivoPorIdYVersionConBloqueo(usuarioId, versionSesion)
+                .orElseThrow(() -> new BadCredentialsException("Token de verificacion invalido"));
+        return obtenerEstado(usuarioId);
+    }
+
+    private EstadoCodigoVerificacionResponseDTO obtenerEstado(UUID usuarioId) {
+        var ahora = reloj.instant();
+        int restantes = codigoVerificacionRepository
+                .findFirstByUsuario_IdUsuarioAndUsadoFalseOrderByCreadoEnDesc(usuarioId)
+                .flatMap(codigo -> codigoVerificacionRepository
+                        .consultarIntentosDeCodigoDisponible(codigo.getIdCodigo(), usuarioId, ahora))
+                .map(intentos -> Math.max(0, politica.maxIntentos() - intentos))
+                .orElse(0);
+        long espera = politica.segundosRestantes(codigoVerificacionRepository
+                .findTop4ByUsuario_IdUsuarioOrderByCreadoEnDescOrdenEmisionDesc(usuarioId), ahora);
+        return new EstadoCodigoVerificacionResponseDTO(restantes, espera);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

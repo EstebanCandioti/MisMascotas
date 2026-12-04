@@ -1,6 +1,8 @@
 package com.MisMascotas.backend.Controller;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.CacheControl;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.MisMascotas.backend.DTO.AuthResponseDTO;
+import com.MisMascotas.backend.DTO.EstadoCodigoVerificacionResponseDTO;
 import com.MisMascotas.backend.DTO.LoginRequestDTO;
 import com.MisMascotas.backend.DTO.LoginResponseDTO;
 import com.MisMascotas.backend.DTO.RefreshTokenRequestDTO;
@@ -43,6 +46,13 @@ public class AuthController {
     public ResponseEntity<LoginResponseDTO> reenviarCodigo(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
         return ResponseEntity.ok(authService.reenviarCodigo(extraerBearerToken(authorizationHeader)));
+    }
+
+    @GetMapping("/estado-codigo")
+    public ResponseEntity<EstadoCodigoVerificacionResponseDTO> consultarEstadoCodigo(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(authService.consultarEstadoCodigo(extraerBearerToken(authorizationHeader)));
     }
 
     @PostMapping("/verificar-codigo")

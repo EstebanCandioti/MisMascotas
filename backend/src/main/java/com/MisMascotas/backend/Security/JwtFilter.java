@@ -85,7 +85,8 @@ public class JwtFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
         String method = request.getMethod();
 
-        return HttpMethod.POST.matches(method)
+        return (HttpMethod.GET.matches(method) && "/auth/estado-codigo".equals(path))
+                || HttpMethod.POST.matches(method)
                 && ("/auth/register".equals(path)
                         || "/auth/login".equals(path)
                         || "/auth/verificar-codigo".equals(path)
