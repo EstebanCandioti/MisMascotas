@@ -206,3 +206,5 @@ Verificación local realizada:
 - **Regresión:** pruebas unitarias y HTTP existentes, límites y consumo atómico del 2FA, validación de JWT, rotación de refresh, desactivación y ciclo de cuenta. La prueba de arranque general se repitió correctamente después de preparar su base temporal de CI, que faltaba en la primera ejecución.
 
 La colección de límites 2FA se actualiza a 1.2: los pasos 10, 19 y 21 usan la ruta nueva sin credenciales. El contrato y WEB-AUT-02 quedan alineados con este flujo.
+
+La colección completa se ejecutó con Newman contra `mismascotas-qa` actualizado al commit `60b5842` y Mailpit real. Pasaron el quinto acierto, el rechazo de reutilización, el reenvío sin contraseña después del éxito, el agotamiento del código nuevo, los errores `429` con `Retry-After` y la renovación de refresh que no reinicia la espera. La cuenta sintética de esa corrida se desactivó al finalizar mediante login, 2FA y `DELETE /usuario/me`. Las cuentas compartidas del seed no se modificaron. La actualización automática dejó backend y DB saludables, conservó el volumen y mantuvo Flyway en V15; esta tarea no requiere migración nueva.
