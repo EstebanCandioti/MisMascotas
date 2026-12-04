@@ -89,6 +89,7 @@ public class JwtFilter extends OncePerRequestFilter {
                 && ("/auth/register".equals(path)
                         || "/auth/login".equals(path)
                         || "/auth/verificar-codigo".equals(path)
+                        || "/auth/reenviar-codigo".equals(path)
                         || "/auth/refresh".equals(path)
                         || "/auth/logout".equals(path)
                         || "/webhooks/mercado-pago".equals(path));

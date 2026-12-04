@@ -39,7 +39,7 @@ jobs:
         include:
           # *Tests incluye automáticamente las nuevas clases con ese sufijo.
           - grupo: A
-            seleccion: '*Tests,LimitesDosFactoresPostgresIT,CuidadoCorreoPostgresIT,SuscripcionCicloPostgresIT,FotoPerfilPremiumPostgresIT,SuscripcionPrimerCobroPostgresIT,SuscripcionConsultaPostgresIT,MigracionesPostgresIT,SesionSeguridadPostgresIT,DesactivacionCuentaPostgresIT,EstadoRecordatorioPostgresIT'
+            seleccion: '*Tests,LimitesDosFactoresPostgresIT,ReenvioCodigoPostgresIT,CuidadoCorreoPostgresIT,SuscripcionCicloPostgresIT,FotoPerfilPremiumPostgresIT,SuscripcionPrimerCobroPostgresIT,SuscripcionConsultaPostgresIT,MigracionesPostgresIT,SesionSeguridadPostgresIT,DesactivacionCuentaPostgresIT,EstadoRecordatorioPostgresIT'
           - grupo: B
             seleccion: 'VerificacionDosFactoresPostgresIT,CuidadoPermisosPostgresIT,AlbumPremiumPostgresIT,CuidadoCompartidoPostgresIT,UsuarioPremiumPostgresIT,BadgePremiumPostgresIT,ExportacionPdfPostgresIT,MascotaPremiumPostgresIT,SuscripcionCancelacionPostgresIT,CuidadoCompartidoBasePostgresIT,CicloCuentaPostgresIT,DesactivacionPropiaPostgresIT,ValidacionesEntradaPostgresIT'
     # Cada elemento de la matriz tiene un runner, PostgreSQL y volúmenes propios.

@@ -123,6 +123,22 @@ public class AuthService {
         return new LoginResponseDTO(tokenPreAuth, "Codigo de verificacion enviado");
     }
 
+    public LoginResponseDTO reenviarCodigo(String tokenPreAuth) {
+        var preAutenticacion = jwtService.validarTokenPreAuth(tokenPreAuth);
+        if (preAutenticacion == null) {
+            throw new BadCredentialsException("Token de verificacion invalido");
+        }
+
+        Usuario usuario = usuarioRepository.findById(preAutenticacion.usuarioId())
+                .filter(cuenta -> cuenta.isActivo()
+                        && cuenta.getVersionSesion() == preAutenticacion.versionSesion())
+                .orElseThrow(() -> new BadCredentialsException("Token de verificacion invalido"));
+
+        // La emisión vuelve a validar la cuenta y la versión bajo bloqueo.
+        generarYEnviarCodigoVerificacion(usuario);
+        return new LoginResponseDTO(jwtService.generarTokenPreAuth(usuario), "Codigo de verificacion enviado");
+    }
+
     public AuthResponseDTO validarCodigoYCrearSesion(String tokenPreAuth, VerificarCodigoRequestDTO request) {
         var preAutenticacion = jwtService.validarTokenPreAuth(tokenPreAuth);
         if (preAutenticacion == null) {

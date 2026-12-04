@@ -36,6 +36,7 @@ public class SecurityConfig {
             "/auth/register",
             "/auth/login",
             "/auth/verificar-codigo",
+            "/auth/reenviar-codigo",
             "/auth/refresh",
             "/auth/logout",
             "/webhooks/mercado-pago"

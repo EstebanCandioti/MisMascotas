@@ -39,6 +39,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.autenticarCredenciales(request));
     }
 
+    @PostMapping("/reenviar-codigo")
+    public ResponseEntity<LoginResponseDTO> reenviarCodigo(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
+        return ResponseEntity.ok(authService.reenviarCodigo(extraerBearerToken(authorizationHeader)));
+    }
+
     @PostMapping("/verificar-codigo")
     public ResponseEntity<AuthResponseDTO> verificarCodigo(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,

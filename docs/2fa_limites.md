@@ -4,7 +4,7 @@
 
 Cada código admite cinco reservas de verificación. La reserva se guarda antes de comparar el valor, en una transacción independiente. La cuenta conserva un único código disponible y debe respetar una espera creciente para emitir otro. No se bloquean cuentas ni se cambian las reglas de JWT, contraseña o refresh.
 
-Esta política reemplaza el conteo posterior de fallos documentado en [2fa_transaccional.md](2fa_transaccional.md). Los endpoints y DTO exitosos no cambian. Los errores de código incorrecto o agotado siguen siendo `400 / CODIGO_INVALIDO`; el vencido conserva `410 / CODIGO_EXPIRADO`, salvo que corresponda rechazar una nueva emisión por espera.
+Esta política reemplaza el conteo posterior de fallos documentado en [2fa_transaccional.md](2fa_transaccional.md). Los DTO exitosos se conservan. Se agrega el reenvío con preautenticación descrito en el contrato HTTP. Los errores de código incorrecto o agotado siguen siendo `400 / CODIGO_INVALIDO`; el vencido conserva `410 / CODIGO_EXPIRADO`, salvo que corresponda rechazar una nueva emisión por espera.
 
 ## Verificación
 
@@ -60,6 +60,37 @@ Se consultan solo las cuatro emisiones más recientes: alcanzan para decidir el 
 ## Contrato HTTP
 
 Se mantienen `POST /auth/register`, `/auth/login`, `/auth/verificar-codigo` y `/auth/refresh`.
+
+### Pedir otro código sin conservar la contraseña
+
+```http
+POST /auth/reenviar-codigo
+Authorization: Bearer <token de preautenticación>
+```
+
+No requiere cuerpo, email ni contraseña. La identidad se toma exclusivamente del JWT de preautenticación. Se validan firma, vencimiento, tipo, cuenta activa y `versionSesion`; un access token no sirve para esta ruta. La emisión existente vuelve a comprobar cuenta y versión bajo el bloqueo de la cuenta, respeta la espera, invalida el código anterior y solicita el correo después del commit.
+
+Respuesta `200 OK`, con el mismo contrato del login:
+
+```json
+{
+  "token": "<token de preautenticación>",
+  "tipo": "Bearer",
+  "mensaje": "Codigo de verificacion enviado"
+}
+```
+
+El front debe reemplazar su token de preautenticación con el recibido. Esto no crea una sesión ni devuelve access o refresh tokens. La espera se comparte con login y con el reemplazo por vencimiento: cambiar de ruta no la reinicia ni la evita. El reenvío no reserva intentos de verificación.
+
+- Sin token, token inválido, vencido o de acceso, cuenta inexistente/inactiva o versión diferente: `401 / NO_AUTENTICADO`, sin generar códigos ni correos.
+- Durante la espera: `429 / ESPERA_CODIGO_VERIFICACION` con `Retry-After`; el código anterior conserva su estado y puede verificarse si sigue vigente y tiene intentos disponibles.
+- Al cumplirse la espera: se emite otro código, queda invalidado el anterior y el nuevo dispone del presupuesto habitual de cinco verificaciones.
+- Si falla la persistencia, la transacción revierte el reemplazo y no solicita el correo.
+- Si la preautenticación vence durante la espera, se vuelve al login. Ese login mantiene la espera acumulada.
+
+Para **WEB-AUT-02**, usar esta ruta en el botón de reenvío y descartar la contraseña al finalizar el login. No es necesario conservarla en memoria ni en almacenamiento del navegador.
+
+### Espera de emisión
 
 Cuando no se permite emitir otro código:
 
@@ -128,7 +159,7 @@ Estas alertas no bloquean cuentas. El control adicional del login y el rate limi
 
 La colección `postman/MisMascotas Limites 2FA.postman_collection.json` se ejecuta completa en Runner con el entorno `MisMascotas Local`. Usa `baseUrl` y `mailpitUrl`. Crea una cuenta sintética de prueba nueva por corrida y obtiene sus códigos automáticamente desde Mailpit. No cambia `email`, `password` ni `accessToken` del entorno. No hace falta cargar credenciales ni pegar códigos.
 
-Las 21 solicitudes prueban cuatro fallos y quinto acierto, rechazo de reutilización, emisión inmediata tras éxito, cinco fallos y sexto acierto rechazado, 429 y refresh que conserva la espera. Deben completarse en menos de un minuto para mantener vigente la primera espera. No borran mensajes ajenos ni cuentas; no existe una ruta para retirar la cuenta creada. Los escenarios con horas, rollback y concurrencia se cubren en CI.
+Los pasos 10, 19 y 21 usan el reenvío con preautenticación, sin credenciales. Las 21 solicitudes prueban cuatro fallos y quinto acierto, rechazo de reutilización, emisión inmediata tras éxito, cinco fallos y sexto acierto rechazado, 429 y refresh que conserva la espera. Deben completarse en menos de un minuto para mantener vigente la primera espera. La colección no borra mensajes ajenos ni cuentas. Al finalizar, se puede desactivar la cuenta sintética mediante `DELETE /usuario/me` usando su access token; no se deben desactivar cuentas compartidas del seed. Los escenarios con horas, rollback y concurrencia se cubren en CI.
 
 La colección 1.1 copia sus variables internas `dosFa*` al ámbito local de cada petición. Así los valores de una corrida no pueden ser reemplazados por variables viejas del entorno o los datos del Runner; `baseUrl` y `mailpitUrl` siguen tomando la configuración del entorno. El paso inicial también actualiza el ámbito local después de generar la nueva cuenta. No se deben cambiar los cuerpos para usar otra cuenta. Si el correo pertenece a otro destinatario, no se guarda su código y Runner se detiene; también se detiene cuando un paso necesario para obtener la sesión falla. Esto evita que fallos de preparación produzcan resultados engañosos en los pasos siguientes.
 
@@ -161,3 +192,17 @@ El 29/11/2026 se comprobó por lectura que `mismascotas-qa-backend-1` todavía u
 Se preparó la imagen local `mismascotas-backend:fix-2fa-atomico-local` para revisar y validar. Después, el usuario autorizó la actualización mediante commits locales. El worktree `backend-2fa` debe tener configurado su hook y `.qa-local/config.json`; cada commit que afecta el backend activa el flujo documentado en [qa_local_automatica.md](qa_local_automatica.md). Ese flujo construye las imágenes desde el commit, respalda la base y conserva su volumen; Flyway aplica V13 y V14 al iniciar el backend nuevo. No se restablece el seed.
 
 La imagen preparada y la colección 1.1 se validaron juntas en otro Compose descartable: 21 pasos y 61 aserciones aprobadas, sin fallos, aun proporcionando variables `dosFa*` viejas desde el entorno. No hicieron falta consultas repetidas a Mailpit en esta corrida; de allí la diferencia respecto de las 67 aserciones de la ejecución anterior. Una comprobación adicional verificó que un correo ajeno produzca el fallo de destinatario, borre el código anterior y detenga Runner. El entorno de validación se retiró; el QA habitual permaneció en su imagen anterior y V12.
+
+## Reenvío con preautenticación — 4 de diciembre de 2026
+
+Se agregó `POST /auth/reenviar-codigo` reutilizando `CodigoVerificacionService`; no cambia el esquema ni la política central de emisión. `ReenvioCodigoPostgresIT` se incorpora explícitamente al grupo A del CI.
+
+Verificación local realizada:
+
+- **HTTP con la cadena de seguridad y PostgreSQL 17.6 real (Testcontainers):** reenvío sin cuerpo ni contraseña, respuesta de preautenticación y verificación del código nuevo; el código reemplazado se rechaza y el reenvío no crea sesiones.
+- **Espera:** rechazo con `Retry-After` al principio y justo antes del límite; CORS permite leer el header. El rechazo conserva todas las columnas de los códigos y permite verificar el vigente. Login y reenvío comparten la misma racha; al cumplirse la espera se permite el reemplazo.
+- **Credenciales:** ausencia, Bearer vacío, valor opaco, firma inválida, vencimiento, access token y preautenticación sin versión; también cuenta inexistente/inactiva, versión anterior y reactivación con una versión nueva. Todos reciben `401 / NO_AUTENTICADO` sin escrituras ni correos.
+- **Persistencia y concurrencia:** código agotado reemplazado con presupuesto nuevo; excepción forzada al guardar que revierte la invalidación y no envía correo; reenvíos simultáneos producen una sola emisión y los restantes reciben espera.
+- **Regresión:** pruebas unitarias y HTTP existentes, límites y consumo atómico del 2FA, validación de JWT, rotación de refresh, desactivación y ciclo de cuenta. La prueba de arranque general se repitió correctamente después de preparar su base temporal de CI, que faltaba en la primera ejecución.
+
+La colección de límites 2FA se actualiza a 1.2: los pasos 10, 19 y 21 usan la ruta nueva sin credenciales. El contrato y WEB-AUT-02 quedan alineados con este flujo.
