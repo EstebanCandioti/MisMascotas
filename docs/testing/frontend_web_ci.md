@@ -95,6 +95,15 @@ Los 10 fallos de Mascotas son los funcionales ya conocidos: alta pendiente tras 
 
 El nuevo fallo de Recordatorios muestra que `sortReminders` usa el inicio histórico de la serie en lugar de `fechaProgramada` de su ocurrencia, pese al contrato documentado en `docs/recordatorios_api.md` del backend. Se conserva sin corregir la lógica.
 
-La CI preparada quedaría roja por los errores indicados. No se han omitido esos fallos ni habilitado `continue-on-error`. La publicación remota y su primera ejecución no están realizadas por esta preparación local.
+La CI preparada quedaría roja por los errores indicados. No se han omitido esos fallos ni habilitado `continue-on-error`. La validación local anterior fue seguida por la publicación y ejecución remota descritas abajo.
 
 Evidencia final: [validaciones.json](evidencias/frontend-web-2026-12-05/validaciones.json), [resumen por módulo y fallos](evidencias/frontend-web-2026-12-05/resumen.md), JSON de Vitest en la misma carpeta. Los logs se conservan localmente y se adjuntan en los artifacts de CI; no se versionan. El informe HTML generado está en `frontend-web/.vitest/web/index.html`, fuera del versionado.
+
+
+## Publicación y primera ejecución en GitHub
+
+Publicado en `frontend` mediante el commit `ee0d9a3fd046171bab3538e0c064a491613a1696`. Se incluyeron las actualizaciones locales de autenticación y tipos aprobadas por el usuario y la recarga única ya acordada; no se publicaron las distribuciones QA ni los ZIP pendientes.
+
+El push disparó automáticamente la [primera ejecución](https://github.com/EstebanCandioti/MisMascotas/actions/runs/47576908098). Instalación, ESLint, 27 pruebas existentes de autenticación, build, resumen y subida del artifact terminaron correctamente. TypeScript informó los mismos cinco errores de autenticación. Vitest repitió exactamente el resultado local: 328 aprobadas, 11 fallidas y 8 omitidas de 347 casos.
+
+El job terminó fallido por esas comprobaciones. El artifact `pruebas-frontend-web-1-1` contiene el resumen, HTML, JSON, JUnit y logs. La [evidencia remota](evidencias/frontend-web-2026-12-05/primera_ejecucion_github.json) registra el resultado. `validaciones.json` conserva el snapshot de las comprobaciones locales anteriores a esta publicación.

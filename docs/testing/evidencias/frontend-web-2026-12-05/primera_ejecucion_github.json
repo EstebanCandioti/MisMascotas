@@ -1,0 +1,123 @@
+{
+  "commit": "ee0d9a3fd046171bab3538e0c064a491613a1696",
+  "workflow": ".github/workflows/frontend-web.yml",
+  "rama": "frontend",
+  "evento": "push",
+  "ejecucion": {
+    "id": 47576908098,
+    "url": "https://github.com/EstebanCandioti/MisMascotas/actions/runs/47576908098",
+    "estado": "completed",
+    "conclusion": "failure",
+    "evento": "push",
+    "rama": "frontend",
+    "jobs": [
+      {
+        "nombre": "Contratos, casos límite y build",
+        "estado": "completed",
+        "conclusion": "failure",
+        "pasos": [
+          {
+            "nombre": "Set up job",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Descargar frontend",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Descargar contrato del backend",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Preparar Node y caché de descargas npm",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Instalar dependencias una vez",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Preparar informes",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "TypeScript",
+            "estado": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "nombre": "ESLint - elementos sin usar",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Contratos y casos límite por módulo",
+            "estado": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "nombre": "Pruebas de autenticación existentes",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Compilar producción una vez",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Publicar resumen por módulo",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Adjuntar informe aunque fallen las pruebas",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Post Preparar Node y caché de descargas npm",
+            "estado": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "nombre": "Post Descargar contrato del backend",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Post Descargar frontend",
+            "estado": "completed",
+            "conclusion": "success"
+          },
+          {
+            "nombre": "Complete job",
+            "estado": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15956646024,
+        "nombre": "pruebas-frontend-web-1-1",
+        "bytes": 399144
+      }
+    ]
+  },
+  "pruebas": {
+    "numTotalTests": 347,
+    "numPassedTests": 328,
+    "numFailedTests": 11,
+    "numPendingTests": 8
+  },
+  "typescript_errores": 5,
+  "autenticacion_existente_aprobadas": 27
+}
