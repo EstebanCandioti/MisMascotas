@@ -1,16 +1,19 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, KeyRound, Mail, PawPrint, ShieldCheck } from "lucide-react";
 
 import { useAuth } from "@/features/auth/auth-context";
-import { getApiErrorMessage } from "@/lib/api/api-error";
+import { ApiError, getApiErrorMessage } from "@/lib/api/api-error";
 
 export function AuthScreen() {
   const {
     status,
     notice,
     preAuthMessage,
+    reenvioDisponibleEn,
+    intentosRestantes,
+    reenviarCodigo,
     login,
     register,
     verifyCode,
@@ -20,15 +23,59 @@ export function AuthScreen() {
   const [showPass, setShowPass] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [reenviando, setReenviando] = useState(false);
+  const [ahora, setAhora] = useState(() => Date.now());
+  const peticionEnCurso = useRef(false);
+  const idAvisoDeEspera = useId();
 
-  const run = async (action: () => Promise<void>) => {
+  useEffect(() => {
+    if (reenvioDisponibleEn === null) return;
+    let activo = true;
+    const actualizarReloj = () => {
+      if (!activo) return;
+      const instanteActual = Date.now();
+      setAhora(instanteActual);
+      if (instanteActual >= reenvioDisponibleEn) window.clearInterval(intervalo);
+    };
+    const intervalo = window.setInterval(actualizarReloj, 1000);
+    // Incluye los plazos recuperados por el provider, que no pasan por un envío del formulario.
+    queueMicrotask(actualizarReloj);
+    return () => {
+      activo = false;
+      window.clearInterval(intervalo);
+    };
+  }, [reenvioDisponibleEn]);
+
+  const segundosRestantes = reenvioDisponibleEn === null
+    ? 0
+    : Math.max(0, Math.ceil((reenvioDisponibleEn - ahora) / 1000));
+  const esperaActiva = segundosRestantes > 0;
+  const tiempoRestante = `${Math.floor(segundosRestantes / 60)}:${String(segundosRestantes % 60).padStart(2, "0")}`;
+  const avisoDeEspera = esperaActiva
+    ? <p id={idAvisoDeEspera} className="auth-wait" role="status">Podés pedir otro código en {tiempoRestante}.</p>
+    : null;
+
+  const run = async (action: () => Promise<void>, esReenvio = false) => {
+    // Evita envíos duplicados incluso antes de que React actualice el botón.
+    if (peticionEnCurso.current) return;
+    peticionEnCurso.current = true;
+    setReenviando(esReenvio);
     setError("");
     setSubmitting(true);
     try {
       await action();
     } catch (caught) {
-      setError(getApiErrorMessage(caught));
+      const muestraCuentaRegresiva = caught instanceof ApiError
+        && caught.status === 429
+        && caught.code === "ESPERA_CODIGO_VERIFICACION"
+        && caught.retryAfterSeconds !== undefined
+        && caught.retryAfterSeconds > 0;
+      setError(muestraCuentaRegresiva ? "" : getApiErrorMessage(caught));
     } finally {
+      // Actualiza de inmediato el reloj al recibir una nueva espera del servidor.
+      setAhora(Date.now());
+      peticionEnCurso.current = false;
+      setReenviando(false);
       setSubmitting(false);
     }
   };
@@ -53,11 +100,13 @@ export function AuthScreen() {
       return;
     }
 
+    if (esperaActiva) return;
     void run(() => login({ email, password }));
   };
 
   const submitCode = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (intentosRestantes === 0) return;
     const values = new FormData(event.currentTarget);
     void run(() => verifyCode(String(values.get("code") ?? "").trim()));
   };
@@ -102,9 +151,21 @@ export function AuthScreen() {
                 <input name="code" required autoFocus autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" minLength={6} maxLength={6} placeholder="000000" />
               </div>
             </label>
-            {error && <p className="auth-error" role="alert">{error}</p>}
-            <button className="primary" type="submit" disabled={submitting}>
-              {submitting ? "Verificando…" : "Verificar código"}<ChevronRight />
+            {intentosRestantes !== null && intentosRestantes !== undefined && (
+              <p className={`auth-attempts${intentosRestantes === 0 ? " auth-attempts--exhausted" : intentosRestantes <= 2 ? " auth-attempts--warning" : ""}`} role="status">
+                <ShieldCheck aria-hidden="true" />
+                <span>{intentosRestantes === 0
+                  ? "Este código agotó sus intentos. Pedí otro cuando termine la espera."
+                  : <>Podés intentar este código <strong>{intentosRestantes}</strong> {intentosRestantes === 1 ? "vez" : "veces"} más antes de que se anule.</>}</span>
+              </p>
+            )}
+            {(error || notice) && <p className="auth-error" role="alert">{error || notice}</p>}
+            <button className="primary" type="submit" disabled={submitting || intentosRestantes === 0}>
+              {submitting && !reenviando ? "Verificando…" : "Verificar código"}<ChevronRight />
+            </button>
+            {avisoDeEspera}
+            <button className="auth-back auth-resend" type="button" onClick={() => void run(reenviarCodigo, true)} disabled={submitting || esperaActiva} aria-describedby={esperaActiva ? idAvisoDeEspera : undefined}>
+              {reenviando ? "Enviando código…" : "Pedir otro código"}
             </button>
             <button className="auth-back" type="button" onClick={() => { setError(""); cancelVerification(); }} disabled={submitting}>
               <ChevronLeft /> Volver al inicio de sesión
@@ -138,7 +199,8 @@ export function AuthScreen() {
           </label>
           {registerMode && <label>Repetir contraseña<input name="passwordConfirmation" required minLength={8} type={showPass ? "text" : "password"} autoComplete="new-password" placeholder="••••••••" /></label>}
           {(error || notice) && <p className="auth-error" role="alert">{error || notice}</p>}
-          <button className="primary" type="submit" disabled={submitting}>{submitting ? "Conectando…" : registerMode ? "Crear cuenta" : "Ingresar"}<ChevronRight /></button>
+          {avisoDeEspera}
+          <button className="primary" type="submit" disabled={submitting || (!registerMode && esperaActiva)}>{submitting ? "Conectando…" : registerMode ? "Crear cuenta" : "Ingresar"}<ChevronRight /></button>
         </form>
         <div className="auth-switch">{registerMode ? "¿Ya tenés cuenta?" : "¿No tenés cuenta?"} <button onClick={() => { setError(""); setRegisterMode(!registerMode); }}>{registerMode ? "Iniciar sesión" : "Registrate gratis"}</button></div>
         <small className="terms">Al continuar, aceptás los Términos y la Política de Privacidad.</small>

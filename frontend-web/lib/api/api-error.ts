@@ -11,19 +11,29 @@ export type BackendErrorBody = {
   timestamp: string;
 };
 
+export type ErrorCodigoVerificacionBody = BackendErrorBody & {
+  codigo: "CODIGO_INVALIDO";
+  intentosRestantes: number;
+};
+
 type ApiErrorOptions = {
   kind: ApiErrorKind;
   status?: number;
   code?: string;
   timestamp?: string;
   cause?: unknown;
+  retryAfterSeconds?: number;
+  intentosRestantes?: number;
 };
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
-  readonly status?: number;
-  readonly code?: string;
-  readonly timestamp?: string;
+  // El constructor siempre crea estos campos locales; su valor puede ser undefined.
+  readonly status: number | undefined;
+  readonly code: string | undefined;
+  readonly timestamp: string | undefined;
+  readonly retryAfterSeconds: number | undefined;
+  readonly intentosRestantes: number | undefined;
 
   constructor(message: string, options: ApiErrorOptions) {
     super(message, { cause: options.cause });
@@ -32,6 +42,8 @@ export class ApiError extends Error {
     this.status = options.status;
     this.code = options.code;
     this.timestamp = options.timestamp;
+    this.retryAfterSeconds = options.retryAfterSeconds;
+    this.intentosRestantes = options.intentosRestantes;
   }
 }
 
@@ -41,6 +53,14 @@ export function isBackendErrorBody(value: unknown): value is BackendErrorBody {
   return typeof candidate.codigo === "string"
     && typeof candidate.mensaje === "string"
     && typeof candidate.timestamp === "string";
+}
+
+export function esErrorDeCodigoVerificacion(value: unknown): value is ErrorCodigoVerificacionBody {
+  if (!isBackendErrorBody(value) || value.codigo !== "CODIGO_INVALIDO") return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.intentosRestantes === "number"
+    && Number.isInteger(candidate.intentosRestantes)
+    && candidate.intentosRestantes >= 0;
 }
 
 export function getApiErrorMessage(error: unknown): string {

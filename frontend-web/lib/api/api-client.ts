@@ -1,180 +1,239 @@
-import { ApiError, isBackendErrorBody } from "@/lib/api/api-error";
+import { ApiError, esErrorDeCodigoVerificacion, isBackendErrorBody } from "@/lib/api/api-error";
 import type { StoredAuthSession } from "@/lib/auth/session-storage";
 import { API_URL } from "@/lib/config/api-config";
 
-type AuthBridge = {
+// AuthProvider aporta estas operaciones. El cliente HTTP no administra el estado de React.
+type OperacionesDeSesion = {
   getSession: () => StoredAuthSession | null;
   refreshSession: (refreshToken: string) => Promise<StoredAuthSession>;
   onSessionExpired: () => void;
 };
 
+// Se conservan las opciones de fetch, salvo body: acá se recibe un dato y se convierte a JSON.
 type ApiRequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
   authenticated?: boolean;
   bearerToken?: string;
 };
 
-const REFRESH_WINDOW_MS = 30_000;
+type PeticionPreparada = {
+  opcionesHttp: RequestInit;
+  tokenDeAccesoUtilizado: string | null;
+};
 
-let authBridge: AuthBridge | null = null;
-let refreshInFlight: Promise<StoredAuthSession> | null = null;
+const MARGEN_DE_RENOVACION_MS = 30_000;
+const MENSAJE_SESION_VENCIDA = "Tu sesión venció. Iniciá sesión nuevamente.";
 
-export function configureApiAuth(bridge: AuthBridge): () => void {
-  authBridge = bridge;
+let operacionesDeSesion: OperacionesDeSesion | null = null;
+let renovacionEnCurso: Promise<StoredAuthSession> | null = null;
+
+/** Conecta la autenticación con el cliente y devuelve la función para desconectarla. */
+export function configureApiAuth(operaciones: OperacionesDeSesion): () => void {
+  operacionesDeSesion = operaciones;
   return () => {
-    if (authBridge === bridge) authBridge = null;
+    // La limpieza de un provider anterior no debe desconectar uno nuevo.
+    if (operacionesDeSesion === operaciones) operacionesDeSesion = null;
   };
 }
 
-function buildUrl(path: string): string {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${API_URL}${normalizedPath}`;
+function construirUrlCompleta(ruta: string): string {
+  const rutaNormalizada = ruta.startsWith("/") ? ruta : `/${ruta}`;
+  return `${API_URL}${rutaNormalizada}`;
 }
 
-function expiresSoon(expiresAt: string): boolean {
-  const expiry = Date.parse(expiresAt);
-  return !Number.isFinite(expiry) || expiry - Date.now() <= REFRESH_WINDOW_MS;
+function requiereRenovacion(fechaDeVencimiento: string): boolean {
+  const vencimiento = Date.parse(fechaDeVencimiento);
+  // Renovamos con anticipación. Una fecha inválida tampoco permite confiar en el token.
+  return !Number.isFinite(vencimiento)
+    || vencimiento - Date.now() <= MARGEN_DE_RENOVACION_MS;
 }
 
-async function refreshSession(): Promise<StoredAuthSession> {
-  if (refreshInFlight) return refreshInFlight;
-  if (!authBridge) {
+async function renovarSesion(): Promise<StoredAuthSession> {
+  // Las peticiones simultáneas esperan la misma renovación para no rotar el token varias veces.
+  if (renovacionEnCurso) return renovacionEnCurso;
+  if (!operacionesDeSesion) {
     throw new ApiError("La sesión no está disponible.", { kind: "session-expired" });
   }
 
-  const session = authBridge.getSession();
-  if (!session?.refreshToken) {
-    authBridge.onSessionExpired();
-    throw new ApiError("Tu sesión venció. Iniciá sesión nuevamente.", {
-      kind: "session-expired",
-    });
+  const sesion = operacionesDeSesion.getSession();
+  if (!sesion?.refreshToken) {
+    operacionesDeSesion.onSessionExpired();
+    throw new ApiError(MENSAJE_SESION_VENCIDA, { kind: "session-expired" });
   }
 
-  refreshInFlight = authBridge.refreshSession(session.refreshToken)
-    .catch((cause: unknown) => {
-      // Un logout puede limpiar la sesión mientras el refresh está en vuelo.
-      // En ese caso no debemos convertir una salida voluntaria en “sesión vencida”.
-      if (authBridge?.getSession()) authBridge.onSessionExpired();
-      throw new ApiError("Tu sesión venció. Iniciá sesión nuevamente.", {
+  renovacionEnCurso = operacionesDeSesion.refreshSession(sesion.refreshToken)
+    .catch((causa: unknown) => {
+      // Si hubo un logout durante la renovación, no lo mostramos como una sesión vencida.
+      if (operacionesDeSesion?.getSession()) operacionesDeSesion.onSessionExpired();
+      throw new ApiError(MENSAJE_SESION_VENCIDA, {
         kind: "session-expired",
-        cause,
+        cause: causa,
       });
     })
     .finally(() => {
-      refreshInFlight = null;
+      renovacionEnCurso = null;
     });
 
-  return refreshInFlight;
+  return renovacionEnCurso;
 }
 
-async function resolveAccessToken(): Promise<string> {
-  if (!authBridge) {
+async function obtenerTokenDeAcceso(): Promise<string> {
+  if (!operacionesDeSesion) {
     throw new ApiError("La sesión no está disponible.", { kind: "session-expired" });
   }
 
-  let session = authBridge.getSession();
-  if (!session) {
-    authBridge.onSessionExpired();
-    throw new ApiError("Tu sesión venció. Iniciá sesión nuevamente.", {
-      kind: "session-expired",
-    });
+  let sesion = operacionesDeSesion.getSession();
+  if (!sesion) {
+    operacionesDeSesion.onSessionExpired();
+    throw new ApiError(MENSAJE_SESION_VENCIDA, { kind: "session-expired" });
   }
 
-  if (expiresSoon(session.accessTokenExpiraEn)) {
-    session = await refreshSession();
+  if (requiereRenovacion(sesion.accessTokenExpiraEn)) {
+    sesion = await renovarSesion();
   }
 
-  return session.accessToken;
+  return sesion.accessToken;
 }
 
-async function parseBody(response: Response): Promise<unknown> {
-  if (response.status === 204 || response.status === 205) return undefined;
-  const text = await response.text();
-  if (!text) return undefined;
+/** Traduce las opciones del módulo a las opciones HTTP que entiende fetch. */
+async function prepararPeticion(opciones: ApiRequestOptions): Promise<PeticionPreparada> {
+  const { body: datos, authenticated, bearerToken, ...opcionesHttp } = opciones;
+  const encabezados = new Headers(opcionesHttp.headers);
+  let tokenDeAccesoUtilizado: string | null = null;
+
+  encabezados.set("Accept", "application/json");
+  if (datos !== undefined) {
+    encabezados.set("Content-Type", "application/json");
+  }
+
+  // Un token explícito, como el de verificación de código, tiene prioridad sobre la sesión.
+  if (bearerToken) {
+    encabezados.set("Authorization", `Bearer ${bearerToken}`);
+  } else if (authenticated) {
+    tokenDeAccesoUtilizado = await obtenerTokenDeAcceso();
+    encabezados.set("Authorization", `Bearer ${tokenDeAccesoUtilizado}`);
+  }
+
+  const cuerpoSerializado = datos === undefined ? undefined : JSON.stringify(datos);
+
+  return {
+    opcionesHttp: {
+      ...opcionesHttp,
+      headers: encabezados,
+      ...(cuerpoSerializado === undefined ? {} : { body: cuerpoSerializado }),
+    },
+    tokenDeAccesoUtilizado,
+  };
+}
+
+async function enviarPeticion(ruta: string, opcionesHttp: RequestInit): Promise<Response> {
+  try {
+    return await fetch(construirUrlCompleta(ruta), opcionesHttp);
+  } catch (causa) {
+    // Los estados HTTP se procesan después; acá se manejan fallos al enviar la petición.
+    throw new ApiError("No se pudo conectar con el backend. Verificá que esté iniciado.", {
+      kind: "network",
+      cause: causa,
+    });
+  }
+}
+
+async function leerCuerpoDeRespuesta(respuesta: Response): Promise<unknown> {
+  if (respuesta.status === 204 || respuesta.status === 205) return undefined;
+  const texto = await respuesta.text();
+  if (!texto) return undefined;
 
   try {
-    return JSON.parse(text) as unknown;
+    return JSON.parse(texto) as unknown;
   } catch {
-    return text;
+    // También pueden llegar respuestas de texto, por ejemplo desde un proxy.
+    return texto;
   }
 }
 
-function responseError(response: Response, body: unknown): ApiError {
-  if (isBackendErrorBody(body)) {
-    return new ApiError(body.mensaje, {
+function leerEsperaEnSegundos(respuesta: Response): number | undefined {
+  const valor = respuesta.headers.get("Retry-After")?.trim();
+  // Este contrato expresa la espera en segundos enteros. No inventamos un plazo si falta el dato.
+  if (!valor || !/^\d+$/.test(valor)) return undefined;
+  const segundos = Number(valor);
+  return Number.isSafeInteger(segundos) ? segundos : undefined;
+}
+
+function crearErrorDeRespuesta(respuesta: Response, cuerpo: unknown): ApiError {
+  const retryAfterSeconds = leerEsperaEnSegundos(respuesta);
+  if (isBackendErrorBody(cuerpo)) {
+    return new ApiError(cuerpo.mensaje, {
       kind: "backend",
-      status: response.status,
-      code: body.codigo,
-      timestamp: body.timestamp,
+      status: respuesta.status,
+      code: cuerpo.codigo,
+      timestamp: cuerpo.timestamp,
+      ...(esErrorDeCodigoVerificacion(cuerpo) ? { intentosRestantes: cuerpo.intentosRestantes } : {}),
+      ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
     });
   }
 
-  return new ApiError(`La API respondió con estado ${response.status}.`, {
+  return new ApiError(`La API respondió con estado ${respuesta.status}.`, {
     kind: "http",
-    status: response.status,
+    status: respuesta.status,
+    ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
   });
 }
 
-async function execute<T>(
-  path: string,
-  options: ApiRequestOptions,
-  alreadyRetried: boolean,
-): Promise<T> {
-  const headers = new Headers(options.headers);
-  let accessTokenUsed: string | null = null;
-  headers.set("Accept", "application/json");
-
-  if (options.body !== undefined) {
-    headers.set("Content-Type", "application/json");
+async function prepararReintentoAutenticado(tokenDeAccesoUtilizado: string | null): Promise<void> {
+  const tokenActual = operacionesDeSesion?.getSession()?.accessToken;
+  // Otra petición puede haber renovado la sesión mientras esperábamos la respuesta.
+  // Si ya existe un token diferente, el reintento lo usará sin volver a renovarlo.
+  if (!tokenDeAccesoUtilizado || !tokenActual || tokenActual === tokenDeAccesoUtilizado) {
+    await renovarSesion();
   }
-
-  if (options.bearerToken) {
-    headers.set("Authorization", `Bearer ${options.bearerToken}`);
-  } else if (options.authenticated) {
-    accessTokenUsed = await resolveAccessToken();
-    headers.set("Authorization", `Bearer ${accessTokenUsed}`);
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(buildUrl(path), {
-      ...options,
-      headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
-  } catch (cause) {
-    throw new ApiError("No se pudo conectar con el backend. Verificá que esté iniciado.", {
-      kind: "network",
-      cause,
-    });
-  }
-
-  if (response.status === 401 && options.authenticated && !alreadyRetried) {
-    const currentAccessToken = authBridge?.getSession()?.accessToken;
-    if (!accessTokenUsed || !currentAccessToken || currentAccessToken === accessTokenUsed) {
-      await refreshSession();
-    }
-    return execute<T>(path, options, true);
-  }
-
-  const body = await parseBody(response);
-  if (!response.ok) {
-    if (response.status === 401 && options.authenticated) {
-      authBridge?.onSessionExpired();
-      throw new ApiError("Tu sesión venció. Iniciá sesión nuevamente.", {
-        kind: "session-expired",
-        status: response.status,
-      });
-    }
-    throw responseError(response, body);
-  }
-
-  return body as T;
 }
 
-export function apiRequest<T = void>(
-  path: string,
-  options: ApiRequestOptions = {},
-): Promise<T> {
-  return execute<T>(path, options, false);
+async function procesarRespuesta<TRespuesta>(
+  respuesta: Response,
+  requiereAutenticacion: boolean,
+): Promise<TRespuesta> {
+  const cuerpo = await leerCuerpoDeRespuesta(respuesta);
+  if (!respuesta.ok) {
+    if (respuesta.status === 401 && requiereAutenticacion) {
+      operacionesDeSesion?.onSessionExpired();
+      throw new ApiError(MENSAJE_SESION_VENCIDA, {
+        kind: "session-expired",
+        status: respuesta.status,
+      });
+    }
+    throw crearErrorDeRespuesta(respuesta, cuerpo);
+  }
+
+  // El genérico describe el contrato esperado; no valida el JSON recibido en ejecución.
+  return cuerpo as TRespuesta;
+}
+
+async function ejecutarPeticion<TRespuesta>(
+  ruta: string,
+  opciones: ApiRequestOptions,
+  esReintento: boolean,
+): Promise<TRespuesta> {
+  const peticion = await prepararPeticion(opciones);
+  const respuesta = await enviarPeticion(ruta, peticion.opcionesHttp);
+  const requiereAutenticacion = opciones.authenticated === true;
+
+  // Un 401 autenticado permite un solo reintento para evitar ciclos de renovación.
+  if (respuesta.status === 401 && requiereAutenticacion && !esReintento) {
+    await prepararReintentoAutenticado(peticion.tokenDeAccesoUtilizado);
+    return ejecutarPeticion<TRespuesta>(ruta, opciones, true);
+  }
+
+  return procesarRespuesta<TRespuesta>(respuesta, requiereAutenticacion);
+}
+
+/**
+ * Punto de entrada para los módulos: reciben datos y definen ruta, método y autenticación.
+ * Este cliente prepara la petición, la envía y devuelve el cuerpo de la respuesta.
+ * Si no se indica method, fetch utiliza GET.
+ */
+export function apiRequest<TRespuesta = void>(
+  ruta: string,
+  opciones: ApiRequestOptions = {},
+): Promise<TRespuesta> {
+  return ejecutarPeticion<TRespuesta>(ruta, opciones, false);
 }

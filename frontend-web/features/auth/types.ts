@@ -1,7 +1,12 @@
 import type { StoredAuthSession, StoredPreAuth } from "@/lib/auth/session-storage";
 
 export type AuthSession = StoredAuthSession;
-export type PreAuthResponse = StoredPreAuth;
+export type EstadoCodigoResponse = {
+  intentosRestantes: number;
+  reenvioDisponibleEnSegundos: number;
+};
+
+export type PreAuthResponse = Pick<StoredPreAuth, "token" | "tipo" | "mensaje"> & EstadoCodigoResponse;
 
 export type LoginRequest = {
   email: string;

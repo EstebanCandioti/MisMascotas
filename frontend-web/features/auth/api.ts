@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api/api-client";
 import type {
   AuthSession,
+  EstadoCodigoResponse,
   LoginRequest,
   PreAuthResponse,
   RefreshTokenRequest,
@@ -24,6 +25,21 @@ export function verifyCode(
   return apiRequest("/auth/verificar-codigo", {
     method: "POST",
     body: request,
+    bearerToken: preAuthToken,
+  });
+}
+
+// El token es de preautenticación: un rechazo no debe intentar renovar una sesión.
+export function reenviarCodigo(preAuthToken: string): Promise<PreAuthResponse> {
+  return apiRequest("/auth/reenviar-codigo", {
+    method: "POST",
+    bearerToken: preAuthToken,
+  });
+}
+
+export function obtenerEstadoCodigo(preAuthToken: string): Promise<EstadoCodigoResponse> {
+  return apiRequest("/auth/estado-codigo", {
+    method: "GET",
     bearerToken: preAuthToken,
   });
 }

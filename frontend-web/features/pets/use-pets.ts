@@ -29,21 +29,40 @@ export function usePets(enabled: boolean): PetsController {
   const [status, setStatus] = useState<PetsStatus>("idle");
   const [error, setError] = useState<ApiError | null>(null);
   const enabledRef = useRef(enabled);
+  const cicloRef = useRef(0);
+  const recargaEnCursoRef = useRef<Promise<void> | null>(null);
 
-  const reload = useCallback(async () => {
-    if (!enabledRef.current) return;
+  const reload = useCallback((): Promise<void> => {
+    if (!enabledRef.current) return Promise.resolve();
+    // Las llamadas concurrentes esperan la misma consulta, sin otro GET.
+    if (recargaEnCursoRef.current) return recargaEnCursoRef.current;
+
+    const ciclo = cicloRef.current;
+    const sigueVigente = () => enabledRef.current && cicloRef.current === ciclo;
     setStatus("loading");
     setError(null);
-    try {
-      const result = await listPets();
-      if (!enabledRef.current) return;
-      setPets(result);
-      setStatus("success");
-    } catch (caught) {
-      if (!enabledRef.current) return;
-      setError(normalizeApiError(caught));
-      setStatus("error");
-    }
+
+    // Se registra el bloqueo antes de invocar la API, incluso si esta lanza
+    // una excepción síncrona. Su finalización siempre libera la operación.
+    const tarea = Promise.resolve().then(async () => {
+      if (!sigueVigente()) return;
+      try {
+        const result = await listPets();
+        if (!sigueVigente()) return;
+        setPets(result);
+        setStatus("success");
+      } catch (caught) {
+        if (!sigueVigente()) return;
+        setError(normalizeApiError(caught));
+        setStatus("error");
+      }
+    });
+    const recarga: Promise<void> = tarea.finally(() => {
+      // Una consulta de un ciclo anterior no desbloquea la consulta actual.
+      if (recargaEnCursoRef.current === recarga) recargaEnCursoRef.current = null;
+    });
+    recargaEnCursoRef.current = recarga;
+    return recarga;
   }, []);
 
   useEffect(() => {
@@ -61,6 +80,9 @@ export function usePets(enabled: boolean): PetsController {
     });
     return () => {
       active = false;
+      enabledRef.current = false;
+      cicloRef.current += 1;
+      recargaEnCursoRef.current = null;
     };
   }, [enabled, reload]);
 

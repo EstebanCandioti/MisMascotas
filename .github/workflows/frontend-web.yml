@@ -1,0 +1,107 @@
+name: Frontend web - contratos y pruebas
+
+on:
+  push:
+    branches: [frontend]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-web-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Actualizar deliberadamente al adoptar un nuevo contrato del backend.
+  BACKEND_REF: 054e191ceaebcf5a7b661e65fd14457be64f6a24
+
+jobs:
+  validar:
+    name: Contratos, casos límite y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend-web
+        shell: bash
+    env:
+      FRONTEND_BACKEND_DIR: ${{ github.workspace }}/referencia-backend/backend
+      TZ: America/Argentina/Buenos_Aires
+    steps:
+      - name: Descargar frontend
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Descargar contrato del backend
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ env.BACKEND_REF }}
+          path: referencia-backend
+          sparse-checkout: backend/src/main/java/com/MisMascotas/backend/DTO
+          persist-credentials: false
+
+      - name: Preparar Node y caché de descargas npm
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.19.0'
+          cache: npm
+          cache-dependency-path: frontend-web/package-lock.json
+
+      - name: Instalar dependencias una vez
+        id: instalar
+        run: npm ci --no-audit --no-fund
+
+      - name: Preparar informes
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: mkdir -p .vitest/web
+
+      - name: TypeScript
+        id: tipos
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: npm run typecheck:web 2>&1 | tee .vitest/web/typescript.log
+
+      - name: ESLint - elementos sin usar
+        id: lint
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: npm run lint:web 2>&1 | tee .vitest/web/eslint.log
+
+      - name: Contratos y casos límite por módulo
+        id: pruebas
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: npm run test:web:reporte 2>&1 | tee .vitest/web/vitest.log
+
+      - name: Pruebas de autenticación existentes
+        id: auth
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: >-
+          node --test --test-reporter=spec --test-reporter=junit
+          --test-reporter-destination=stdout
+          --test-reporter-destination=.vitest/web/auth-junit.xml
+          tests/auth-codigo.test.mjs 2>&1 | tee .vitest/web/autenticacion.log
+
+      - name: Compilar producción una vez
+        id: build
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: bash scripts/sites-env.sh -- bash scripts/build-verified.sh 2>&1 | tee .vitest/web/build.log
+
+      - name: Publicar resumen por módulo
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        env:
+          TYPECHECK_OUTCOME: ${{ steps.tipos.outcome }}
+          LINT_OUTCOME: ${{ steps.lint.outcome }}
+          AUTH_OUTCOME: ${{ steps.auth.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+        run: node scripts/resumen-pruebas-web.mjs
+
+      - name: Adjuntar informe aunque fallen las pruebas
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pruebas-frontend-web-${{ github.run_number }}-${{ github.run_attempt }}
+          path: frontend-web/.vitest/web/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error

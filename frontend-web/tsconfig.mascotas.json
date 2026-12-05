@@ -1,0 +1,31 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noEmit": true,
+    "incremental": false,
+    "types": [
+      "@cloudflare/workers-types",
+      "node"
+    ]
+  },
+  "include": [
+    "next-env.d.ts",
+    "features/pets/**/*.ts",
+    "features/pets/**/*.tsx",
+    "components/screens/pets-view.tsx",
+    "components/screens/pet-detail-view.tsx",
+    "app/(authenticated)/mascotas/**/*.tsx",
+    "tests/mascotas/**/*.ts",
+    "tests/mascotas/**/*.tsx",
+    "vitest.mascotas.config.ts",
+    "vitest.mascotas.reporte.config.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    "dist",
+    "build"
+  ]
+}

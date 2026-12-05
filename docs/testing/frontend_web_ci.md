@@ -1,0 +1,100 @@
+# CI del frontend web: contratos y casos límite
+
+## Decisiones de alcance
+
+- Comparar las declaraciones TypeScript con los DTO JSON públicos del backend. No se agrega Zod ni validación de respuestas en ejecución.
+- Posponer explícitamente ocho pruebas que entregan respuestas incompatibles del backend. Permanecen visibles como omitidas; no se cuentan como aprobadas.
+- Requests: comprobar compatibilidad, permitiendo que el frontend exija más campos o admita menos valores que el servidor. Una unión por tipo/modalidad puede omitir campos que no le corresponden. No puede omitir campos obligatorios ni aceptar null donde el servidor lo rechaza.
+- Responses: comprobar nombres, tipos JSON normalizados y la política revisada de nulabilidad/omisión. UUID y fechas Java se comparan con string; números Java con number. Las uniones de literales se comparan por su tipo JSON, sin afirmar que esto valida todos los valores de enums, fechas o rangos.
+- Excluir `fotoPerfilInformada` mediante `@JsonIgnore`. Comparar los tipos de transporte anteriores al enriquecimiento local (`mascotaNombre`), y la respuesta de preautenticación anterior al plazo local (`reenvioDisponibleEn`).
+- TypeScript estricto y `exactOptionalPropertyTypes`: propiedades, argumentos, retornos, null y ausencia. ESLint exclusivamente para elementos sin usar. No se amplía el lint a reglas de estilo.
+- Conservar las pruebas funcionales aunque fallen. Este trabajo no corrige funcionalidades ni cambia criterios para poner la CI en verde.
+
+## Backend de referencia y límites del lector
+
+La CI descarga el backend del mismo repositorio en una carpeta separada, fijado al commit `054e191ceaebcf5a7b661e65fd14457be64f6a24`. Se evita comparar con la copia antigua del backend que existe en la rama del frontend. Actualizar `BACKEND_REF` deliberadamente al adoptar un nuevo contrato; las modificaciones posteriores del backend no se verifican automáticamente contra este snapshot.
+
+Localmente definir `FRONTEND_BACKEND_DIR` apuntando a la carpeta `backend`. Se conserva `MASCOTAS_BACKEND_DIR` por compatibilidad. El fallback `../backend` solo es apropiado si esa copia corresponde al contrato elegido.
+
+El lector admite los records y escalares usados actualmente. Rechaza estructuras, renombrados o políticas JSON no soportadas en vez de ignorarlos. La nulabilidad de las respuestas se declara por DTO en los archivos de prueba: Java por sí solo no expresa todas esas garantías. Esa política debe revisarse junto con el backend. No se ejecuta Jackson ni un servidor real: no son pruebas de integración entre frontend y backend.
+
+## Cobertura por módulo
+
+En todos se comparan request y response con los DTO (18 DTO en total), y se revisa el código con TypeScript/ESLint.
+
+| Módulo | Pruebas funcionales y límites implementados |
+|---|---|
+| Autenticación | Registro/login/verificación/reenvío/estado/refresh/logout/perfil; ceros iniciales del código, intentos y espera cero, conversión segundos→milisegundos, persistencia del plazo, preautenticación anterior sin metadatos y limpieza de sesión. Además se conserva la suite existente de 27 casos. |
+| Mascotas | Formularios, nulos admitidos, campos vacíos, límites de texto/peso/edad/fechas, CRUD y errores HTTP, identificación por ID, listado/detalle, edición/borrado, permisos visibles y recarga única. Se conservan los fallos detectados anteriormente. |
+| Eventos clínicos | Cuatro tipos de request, campos opcionales omitidos, peso mínimo 0,01 y máximo 300; rechazo de valores fuera de rango y día futuro; medicación sin dosis, consulta sin diagnóstico, cambio de tipo sin arrastrar campos, reintento, asociación por ID y orden cronológico sin mutación. |
+| Recordatorios | Tres modalidades por API, programación completa y null, serie sin ocurrencia y ocurrencia con ID/fecha; estados, confirmación/desmarcado de únicos y borrado. Formulario de únicos: ahora/pasado/futuro, título vacío, mascota ausente u homónima y reintento. Presentación/orden según fecha efectiva de ocurrencia. |
+| Álbumes | CRUD, listado vacío, descripción null, cero fotos, Unicode, nombre obligatorio y límite 150, mascota ausente, asociación conservada al editar, cancelación y reintento. |
+| Fotos | Consulta/alta/borrado, lista vacía, formato y autor null, URL con parámetros, URL vacía/incompleta, límite de formato 20, cancelación y reintento. |
+
+Cada módulo tiene pruebas HTTP con fetch simulado: método, ruta, cuerpo, autenticación, retorno y errores 400/403/404/409/500 y desconexión. No se simulan respuestas con tipos incorrectos en las nuevas pruebas.
+
+## Cobertura que no se afirma
+
+- No se prueban aquí permisos reales, PostgreSQL, correo, pagos, almacenamiento, red ni un backend en ejecución. Los errores HTTP se simulan: se verifica su tratamiento por el cliente, no que el servidor aplique sus reglas.
+- No hay cobertura funcional completa de calendario, cuidado compartido, suscripciones/pagos, badges, auditoría, configuración ni aplicaciones nativas. Algunas pantallas son maquetas; TypeScript/ESLint pueden revisarlas sin que eso equivalga a probar sus casos de uso.
+- Recordatorios: no se cubre la selección de una ocurrencia para confirmar/desmarcar desde la web. Las firmas actuales no reciben `idOcurrencia`. Tampoco se afirma cobertura de un formulario de recurrencias: el formulario actual crea únicos.
+- Los tests de formularios verifican datos entregados a `onSave`; los de API verifican la serialización HTTP por separado. No reemplazan un recorrido completo en navegador.
+- Las reglas de permisos y de eliminación con discrepancias documentales de Mascotas quedan pendientes de confirmar en sus incidencias; una aserción fallida no demuestra por sí sola una vulnerabilidad del servidor.
+
+## Pipeline
+
+Archivo: `.github/workflows/frontend-web.yml`. Se ejecuta en cada push a la rama `frontend`, sin filtro de rutas: incluye pushes que solo cambian documentación u otros archivos. También admite disparo manual cuando el workflow esté disponible en GitHub. No se dispara por PR ni por push a otras ramas. Una ejecución anterior de la misma rama se cancela si llega un push nuevo. No publica imágenes ni despliega.
+
+Una instalación con `npm ci`, caché de descargas npm, dos workers de Vitest, un único build. TypeScript, ESLint, tests y build conservan sus códigos de error. Los pasos posteriores y la subida del informe se ejecutan aunque falle una comprobación anterior; el resultado final del job sigue siendo fallido.
+
+Node fijado a 22.19.0 para reproducir el entorno local. Las acciones oficiales usan su versión mayor v7. El build invoca los wrappers con `bash`, porque los archivos están guardados con modo 100644 y no tienen permiso ejecutable en Git.
+
+El resumen de Actions distingue TypeScript, lint, autenticación existente y build, y muestra conteos Vitest por módulo más los fallos desplegables con su detalle. Artifact `pruebas-frontend-web-<ejecución>-<intento>`: `index.html` autónomo, JSON, JUnit, resumen y logs; retención 14 días. La carpeta oculta se incluye expresamente según la [documentación de upload-artifact](https://github.com/actions/upload-artifact#uploading-hidden-files), limitada a los informes.
+
+## Uso local
+
+Desde `frontend-web`, en PowerShell:
+
+```powershell
+$env:FRONTEND_BACKEND_DIR = 'D:/AAAIES/PP 2/backend'
+npm run typecheck:web
+npm run lint:web
+npm run test:web:reporte
+npm run test:auth
+npm run build:windows
+node scripts/resumen-pruebas-web.mjs
+npm run reporte:web:ver
+```
+
+Abrir http://127.0.0.1:51206/ para el informe HTML, o descargar el artifact y abrir su `index.html`. En la vista de pruebas, filtrar `Fail` y `Only Tests`, y seleccionar un módulo/archivo para ver Expected/Received. `npm run test:web -- tests/recordatorios` ejecuta solo ese módulo; `npm run test:web:ui` abre la interfaz interactiva.
+
+La suite de Mascotas y sus comandos anteriores siguen disponibles. Su contrato ahora utiliza el mismo criterio de compatibilidad acordado para todos los requests.
+
+## Validación local final — 5 de diciembre de 2026
+
+| Comprobación | Resultado |
+|---|---|
+| Contratos declarados | 131 aprobadas, 0 fallidas |
+| Vitest completo | 347 casos: 328 aprobados, 11 fallidos, 8 omitidos; 53,26 s en Windows en la última ejecución |
+| Autenticación existente | 27 aprobados |
+| ESLint | Aprobado |
+| TypeScript | 5 errores en `features/auth/auth-context.tsx`: se asigna undefined a propiedades opcionales que no admiten ese valor explícito |
+| Build de producción | Aprobado en Windows y en Linux (`node:22.19.0-bookworm-slim`), con instalación limpia de 765 paquetes en 41 s. Esto no equivale a haber ejecutado las acciones remotas de GitHub |
+| Sintaxis del workflow | Aprobada con actionlint |
+
+| Módulo Vitest | Aprobadas | Fallidas | Omitidas |
+|---|---:|---:|---:|
+| Autenticación | 49 | 0 | 0 |
+| Mascotas | 103 | 10 | 8 |
+| Eventos clínicos | 54 | 0 | 0 |
+| Recordatorios | 61 | 1 | 0 |
+| Álbumes | 32 | 0 | 0 |
+| Fotos | 29 | 0 | 0 |
+
+Los 10 fallos de Mascotas son los funcionales ya conocidos: alta pendiente tras deshabilitar; bloqueo visible de foto Free; edición directa del peso; omisión de foto sin cambios; acciones de propietario en mascota compartida; respuesta tardía en detalle; advertencia a cuidadores; exportación previa al borrado; presentación de edad con fecha inválida y futura. Algunas expectativas requieren resolución de negocio según el plan anterior.
+
+El nuevo fallo de Recordatorios muestra que `sortReminders` usa el inicio histórico de la serie en lugar de `fechaProgramada` de su ocurrencia, pese al contrato documentado en `docs/recordatorios_api.md` del backend. Se conserva sin corregir la lógica.
+
+La CI preparada quedaría roja por los errores indicados. No se han omitido esos fallos ni habilitado `continue-on-error`. La publicación remota y su primera ejecución no están realizadas por esta preparación local.
+
+Evidencia final: [validaciones.json](evidencias/frontend-web-2026-12-05/validaciones.json), [resumen por módulo y fallos](evidencias/frontend-web-2026-12-05/resumen.md), JSON de Vitest en la misma carpeta. Los logs se conservan localmente y se adjuntan en los artifacts de CI; no se versionan. El informe HTML generado está en `frontend-web/.vitest/web/index.html`, fuera del versionado.

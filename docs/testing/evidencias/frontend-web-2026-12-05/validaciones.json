@@ -1,0 +1,46 @@
+{
+  "fecha": "2026-12-05",
+  "backend_referencia": "054e191ceaebcf5a7b661e65fd14457be64f6a24",
+  "vitest": {
+    "numTotalTests": 347,
+    "numPassedTests": 328,
+    "numFailedTests": 11,
+    "numPendingTests": 8,
+    "success": false
+  },
+  "duracion_vitest_segundos_segun_terminal": 53.26,
+  "contratos_declarados": {
+    "aprobados": 131,
+    "fallidos": 0
+  },
+  "typescript": {
+    "resultado": "fallido",
+    "cantidad_errores": 5,
+    "archivo": "features/auth/auth-context.tsx"
+  },
+  "eslint": {
+    "resultado": "aprobado"
+  },
+  "autenticacion_node_test": {
+    "aprobados": 27,
+    "fallidos": 0
+  },
+  "build_windows": {
+    "resultado": "aprobado",
+    "node": "22.19.0"
+  },
+  "linux": {
+    "imagen": "node:22.19.0-bookworm-slim",
+    "instalacion_limpia": "aprobada",
+    "dependencias_instaladas": 765,
+    "instalacion_segundos": 41,
+    "build": "aprobado",
+    "codigo_original_montado": "solo lectura"
+  },
+  "workflow": {
+    "actionlint": "aprobado",
+    "ejecutado_en_github": false,
+    "publicado_en_github": false
+  },
+  "alcance": "Pruebas del frontend con HTTP simulado; sin backend ni base de datos en ejecución."
+}

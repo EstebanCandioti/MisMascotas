@@ -1,0 +1,16 @@
+import { vi } from "vitest";
+import * as api from "@/features/auth/api";
+import { probarErrores, probarHttp } from "../compartido/http";
+vi.mock("@/lib/config/api-config", () => ({ API_URL: "https://api.prueba" }));
+const pre = { token: "preautenticacion", tipo: "Bearer", mensaje: "Verificá tu código", intentosRestantes: 0, reenvioDisponibleEnSegundos: 0 };
+const sesion = { accessToken: "acceso", refreshToken: "renovacion", tipo: "Bearer", accessTokenExpiraEn: "2099-01-01T00:00:00Z" };
+const registro = { nombre: "Ámbar 🐾", email: "ambar@example.test", password: "Clave123" };
+probarHttp({ nombre: "registro conserva todos los campos y estado con ceros", llamar: () => api.register(registro), ruta: "/auth/register", metodo: "POST", cuerpo: registro, respuesta: pre, token: null });
+probarHttp({ nombre: "login no adjunta una sesión anterior", llamar: () => api.login({ email: registro.email, password: registro.password }), ruta: "/auth/login", metodo: "POST", cuerpo: { email: registro.email, password: registro.password }, respuesta: pre, token: null });
+probarHttp({ nombre: "código conserva ceros iniciales y usa el token de preautenticación", llamar: () => api.verifyCode({ codigo: "000123" }, pre.token), ruta: "/auth/verificar-codigo", metodo: "POST", cuerpo: { codigo: "000123" }, respuesta: sesion, token: pre.token });
+probarHttp({ nombre: "reenvío usa preautenticación", llamar: () => api.reenviarCodigo(pre.token), ruta: "/auth/reenviar-codigo", metodo: "POST", respuesta: pre, token: pre.token });
+probarHttp({ nombre: "consulta de intentos y espera cero", llamar: () => api.obtenerEstadoCodigo(pre.token), ruta: "/auth/estado-codigo", respuesta: { intentosRestantes: 0, reenvioDisponibleEnSegundos: 0 }, token: pre.token });
+probarHttp({ nombre: "renovación usa solo el refresh token del argumento", llamar: () => api.refreshAuthSession("renovacion"), ruta: "/auth/refresh", metodo: "POST", cuerpo: { refreshToken: "renovacion" }, respuesta: sesion, token: null });
+probarHttp({ nombre: "logout acepta 204", llamar: () => api.logoutSession("renovacion"), ruta: "/auth/logout", metodo: "POST", cuerpo: { refreshToken: "renovacion" }, estado: 204, token: null });
+probarHttp({ nombre: "perfil conserva esPremium false", llamar: () => api.getCurrentUser(), ruta: "/usuario/me", respuesta: { idUsuario: "id", nombre: "Ámbar", email: registro.email, esPremium: false } });
+probarErrores(() => api.login({ email: registro.email, password: registro.password }));

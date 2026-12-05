@@ -1,0 +1,770 @@
+{
+  "fecha": "2026-12-05",
+  "frontend": "D:\\AAAIES\\MisMascotas-front",
+  "frontend_commit": "6fbfee419d6048d3125944c441cbdfbd02c35641",
+  "frontend_estado": "copia con cambios locales previos conservados y suite nueva sin commit",
+  "backend": "D:\\AAAIES\\PP 2\\backend",
+  "backend_commit": "054e191ceaebcf5a7b661e65fd14457be64f6a24",
+  "sha256_dto": {
+    "MascotaRequestDTO.java": "ad2e6a3c7fbf3dd7936c47b23562c459dfeaa369c6ce5f49268b221c0d6c5659",
+    "MascotaResponseDTO.java": "bc6210f87ec2ca1f53bf6c4189cc7650c5d09161f4d99661684141f07ae5980e"
+  },
+  "total": 120,
+  "aprobadas": 100,
+  "fallidas": 20,
+  "omitidas": 0,
+  "typescript_eslint": "aprobados",
+  "regresion_auth": "27 aprobadas",
+  "archivos": [
+    {
+      "archivo": "api.test.ts",
+      "casos": [
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas GET listado conserva homónimos por ID, sin combinar sus datos",
+          "estado": "passed",
+          "duracion_ms": 10.15059999999994,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas GET detalle conserva cada valor, decimales, cero, Unicode y fechas",
+          "estado": "passed",
+          "duracion_ms": 1.8020999999998821,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas conserva null donde el contrato lo admite sin inventar valores",
+          "estado": "passed",
+          "duracion_ms": 1.1634999999998854,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas GET lista vacía devuelve []",
+          "estado": "passed",
+          "duracion_ms": 1.1708999999998468,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas alta envía exactamente los datos JSON esperados con POST",
+          "estado": "passed",
+          "duracion_ms": 1.5339999999998781,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas edición envía exactamente los datos JSON esperados con PUT",
+          "estado": "passed",
+          "duracion_ms": 1.0351000000000568,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas PUT distingue foto null explícita, que solicita retirarla",
+          "estado": "passed",
+          "duracion_ms": 1.615500000000111,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas DELETE 204 acepta una respuesta vacía y no manda cuerpo",
+          "estado": "passed",
+          "duracion_ms": 0.6363000000001193,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas codifica el identificador sin convertirlo en segmentos o parámetros",
+          "estado": "passed",
+          "duracion_ms": 1.4500000000000455,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 400, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed",
+          "duracion_ms": 2.9478999999998905,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 403, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed",
+          "duracion_ms": 0.9446000000000367,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 404, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed",
+          "duracion_ms": 0.5407999999999902,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 409, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed",
+          "duracion_ms": 0.5580999999999676,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 500, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed",
+          "duracion_ms": 0.5343999999997777,
+          "fallo": null
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas una desconexión produce un error de red",
+          "estado": "passed",
+          "duracion_ms": 0.8559000000000196,
+          "fallo": null
+        },
+        {
+          "nombre": "Frontera de datos: no confiar solo en Promise<Pet> rechaza nombre numérico antes de entregarlo como Pet",
+          "estado": "failed",
+          "duracion_ms": 8.797199999999975,
+          "fallo": "Error: promise resolved \"{ …(13) }\" instead of rejecting"
+        },
+        {
+          "nombre": "Frontera de datos: no confiar solo en Promise<Pet> rechaza nombre null antes de entregarlo como Pet",
+          "estado": "failed",
+          "duracion_ms": 1.6376999999999953,
+          "fallo": "Error: promise resolved \"{ …(13) }\" instead of rejecting"
+        },
+        {
+          "nombre": "Frontera de datos: no confiar solo en Promise<Pet> rechaza peso como texto antes de entregarlo como Pet",
+          "estado": "failed",
+          "duracion_ms": 1.138700000000199,
+          "fallo": "Error: promise resolved \"{ …(13) }\" instead of rejecting"
+        },
+        {
+          "nombre": "Frontera de datos: no confiar solo en Promise<Pet> rechaza fecha inexistente antes de entregarlo como Pet",
+          "estado": "failed",
+          "duracion_ms": 1.1736000000000786,
+          "fallo": "Error: promise resolved \"{ …(13) }\" instead of rejecting"
+        },
+        {
+          "nombre": "Frontera de datos: no confiar solo en Promise<Pet> rechaza identificador ausente antes de entregarlo como Pet",
+          "estado": "failed",
+          "duracion_ms": 1.5416999999999916,
+          "fallo": "Error: promise resolved \"{ nombre: 'Luna' }\" instead of rejecting"
+        },
+        {
+          "nombre": "Frontera de datos: no confiar solo en Promise<Pet> rechaza respuesta null antes de entregarlo como Pet",
+          "estado": "failed",
+          "duracion_ms": 1.0753000000001975,
+          "fallo": "Error: promise resolved \"null\" instead of rejecting"
+        },
+        {
+          "nombre": "Frontera de datos: no confiar solo en Promise<Pet> listado rechaza un objeto en lugar de un array",
+          "estado": "failed",
+          "duracion_ms": 1.15949999999998,
+          "fallo": "Error: promise resolved \"{ mascotas: [] }\" instead of rejecting"
+        },
+        {
+          "nombre": "Frontera de datos: no confiar solo en Promise<Pet> listado rechaza elementos null",
+          "estado": "failed",
+          "duracion_ms": 0.8294000000000779,
+          "fallo": "Error: promise resolved \"[ null ]\" instead of rejecting"
+        }
+      ]
+    },
+    {
+      "archivo": "contrato.test.ts",
+      "casos": [
+        {
+          "nombre": "las firmas de API mantienen argumentos y retornos acordados (se comprueba también con tsc)",
+          "estado": "passed",
+          "duracion_ms": 4.816299999999956,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet declara exactamente los campos JSON esperados, excluyendo los internos",
+          "estado": "passed",
+          "duracion_ms": 3.8876000000000204,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet idMascota conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 1.2463999999999942,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet propietarioId conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.8634999999999309,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet nombre conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.7235000000000582,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet especie conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.7366000000001804,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet raza conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.7174999999997453,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet fechaNacimiento conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.6942999999996573,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet fechaAproximada conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 1.361699999999928,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet edadValor conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.8161999999997533,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet edadUnidad conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.6458999999999833,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet fotoPerfil conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.5317999999997483,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet pesoActual conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.5239999999998872,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet notas conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.5370000000002619,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet creadoEn conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.5868999999997868,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaResponseDTO / Pet distingue campos omitibles de campos obligatorios",
+          "estado": "passed",
+          "duracion_ms": 0.7843000000002576,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest declara exactamente los campos JSON esperados, excluyendo los internos",
+          "estado": "passed",
+          "duracion_ms": 1.2853000000000065,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest nombre conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.9235000000003311,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest especie conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.7091999999997824,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest raza conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.643800000000283,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest fechaNacimiento conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.6235000000001492,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest fechaAproximada conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.728099999999813,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest edadValor conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.6736999999998261,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest edadUnidad conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.556999999999789,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest fotoPerfil conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.5488000000000284,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest pesoActual conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.5405000000000655,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest notas conserva tipo JSON y nulabilidad",
+          "estado": "passed",
+          "duracion_ms": 0.5178000000000793,
+          "fallo": null
+        },
+        {
+          "nombre": "Contrato MascotaRequestDTO / PetRequest distingue campos omitibles de campos obligatorios",
+          "estado": "failed",
+          "duracion_ms": 9.226100000000315,
+          "fallo": "AssertionError: El DTO de transporte debe representar las omisiones que acepta el backend: expected [] to deeply equal [ 'edadUnidad', 'edadValor', …(6) ]"
+        }
+      ]
+    },
+    {
+      "archivo": "estado.test.tsx",
+      "casos": [
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia deshabilitado no consulta mascotas",
+          "estado": "passed",
+          "duracion_ms": 24.146999999999935,
+          "fallo": null
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia carga una lista vacía como éxito, no como error",
+          "estado": "passed",
+          "duracion_ms": 69.8632,
+          "fallo": null
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia error del servidor permite una recarga posterior sin conservar el error",
+          "estado": "passed",
+          "duracion_ms": 78.84919999999988,
+          "fallo": null
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia actualiza únicamente el ID elegido aunque existan nombres iguales",
+          "estado": "passed",
+          "duracion_ms": 76.55329999999981,
+          "fallo": null
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia elimina solo después de confirmar éxito del servidor",
+          "estado": "passed",
+          "duracion_ms": 76.26319999999987,
+          "fallo": null
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia un DELETE rechazado conserva los datos y propaga el error",
+          "estado": "passed",
+          "duracion_ms": 77.60089999999991,
+          "fallo": null
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia al deshabilitar limpia datos y una lectura pendiente no los restaura",
+          "estado": "passed",
+          "duracion_ms": 76.63299999999981,
+          "fallo": null
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia una recarga vieja no sobreescribe el resultado de la recarga más reciente",
+          "estado": "failed",
+          "duracion_ms": 82.46030000000019,
+          "fallo": "AssertionError: expected 'Antigua' to be 'Actual' // Object.is equality"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia un alta pendiente no repuebla la lista después de cerrar sesión",
+          "estado": "failed",
+          "duracion_ms": 74.77430000000004,
+          "fallo": "AssertionError: expected [ { …(13) } ] to deeply equal []"
+        }
+      ]
+    },
+    {
+      "archivo": "formulario.test.tsx",
+      "casos": [
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados QA vigente: admite edad desconocida y manda null, nunca edad cero inventada",
+          "estado": "passed",
+          "duracion_ms": 748.0466000000001,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados rechaza nombre compuesto solo por espacios",
+          "estado": "passed",
+          "duracion_ms": 519.7037,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados rechaza especie compuesto solo por espacios",
+          "estado": "passed",
+          "duracion_ms": 507.0650999999998,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados recorta espacios exteriores y conserva Unicode y notas con saltos de línea",
+          "estado": "passed",
+          "duracion_ms": 990.5398999999998,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados limita Nombre a 100 caracteres y permite el máximo",
+          "estado": "passed",
+          "duracion_ms": 1983.4697999999999,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados limita Especie a 50 caracteres y permite el máximo",
+          "estado": "passed",
+          "duracion_ms": 1198.157400000001,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados limita Raza a 100 caracteres y permite el máximo",
+          "estado": "passed",
+          "duracion_ms": 1915.204600000001,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados limita Notas a 255 caracteres y permite el máximo",
+          "estado": "passed",
+          "duracion_ms": 4316.393699999999,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados acepta peso límite válido 0.01 sin redondearlo",
+          "estado": "passed",
+          "duracion_ms": 449.7988999999998,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados acepta peso límite válido 0.08 sin redondearlo",
+          "estado": "passed",
+          "duracion_ms": 415.58439999999973,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados acepta peso límite válido 9999.99 sin redondearlo",
+          "estado": "passed",
+          "duracion_ms": 462.7381000000005,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no envía un peso fuera del rango: 0",
+          "estado": "passed",
+          "duracion_ms": 418.73070000000007,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no envía un peso fuera del rango: -1",
+          "estado": "passed",
+          "duracion_ms": 430.913300000002,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no envía un peso fuera del rango: 0.009",
+          "estado": "passed",
+          "duracion_ms": 462.4763000000021,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no envía un peso fuera del rango: 10000",
+          "estado": "passed",
+          "duracion_ms": 464.7055999999975,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados edad cero en dias es un valor informado, no ausencia",
+          "estado": "passed",
+          "duracion_ms": 556.7415000000001,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados edad cero en semanas es un valor informado, no ausencia",
+          "estado": "passed",
+          "duracion_ms": 545.9269999999997,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados edad cero en meses es un valor informado, no ausencia",
+          "estado": "passed",
+          "duracion_ms": 538.5018000000018,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados edad cero en anios es un valor informado, no ausencia",
+          "estado": "passed",
+          "duracion_ms": 538.2382000000034,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados rechaza edad negativa o fraccionaria: -1",
+          "estado": "passed",
+          "duracion_ms": 511.7305000000015,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados rechaza edad negativa o fraccionaria: 1.5",
+          "estado": "passed",
+          "duracion_ms": 512.1245000000017,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados fecha 2026-12-05: respeta hoy y el límite futuro",
+          "estado": "passed",
+          "duracion_ms": 403.66939999999886,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados fecha 2026-12-06: respeta hoy y el límite futuro",
+          "estado": "passed",
+          "duracion_ms": 420.7143000000033,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados al cambiar a No informar descarta la edad manual anterior",
+          "estado": "passed",
+          "duracion_ms": 124.89329999999973,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados CU13: cancelar no guarda ni modifica el objeto recibido",
+          "estado": "passed",
+          "duracion_ms": 371.53779999999824,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados CU03: error del servidor conserva entradas y permite reintentar",
+          "estado": "passed",
+          "duracion_ms": 418.09460000000036,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados un doble clic no duplica el alta mientras el guardado está pendiente",
+          "estado": "passed",
+          "duracion_ms": 343.77560000000085,
+          "fallo": null
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados RN004: un usuario Free ve bloqueada la modificación de foto",
+          "estado": "failed",
+          "duracion_ms": 26.674399999999878,
+          "fallo": "AssertionError: La validación del backend no sustituye el bloqueo visual requerido: expected false to be true // Object.is equality"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados CU13: editar perfil no permite modificar directamente el peso clínico",
+          "estado": "failed",
+          "duracion_ms": 13.542199999999866,
+          "fallo": "AssertionError: expected false to be true // Object.is equality"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados contrato de foto: editar otro campo omite la foto que no se modificó",
+          "estado": "failed",
+          "duracion_ms": 316.02500000000146,
+          "fallo": "AssertionError: expected { nombre: 'Luna nueva', …(9) } to not have property \"fotoPerfil\""
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados política Premium vigente: Free puede retirar explícitamente una foto previa",
+          "estado": "passed",
+          "duracion_ms": 106.80559999999969,
+          "fallo": null
+        }
+      ]
+    },
+    {
+      "archivo": "pantallas.test.tsx",
+      "casos": [
+        {
+          "nombre": "Listado y detalle según datos y estado listado vacío muestra estado vacío y permite abrir el alta",
+          "estado": "passed",
+          "duracion_ms": 387.6525999999999,
+          "fallo": null
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado carga y error se presentan como estados distintos; permite reintentar",
+          "estado": "passed",
+          "duracion_ms": 72.61619999999994,
+          "fallo": null
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado homónimos llevan a sus IDs respectivos, sin usar el nombre como identidad",
+          "estado": "passed",
+          "duracion_ms": 101.01769999999988,
+          "fallo": null
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado alta válida navega al ID que devuelve el servidor",
+          "estado": "passed",
+          "duracion_ms": 472.4204999999997,
+          "fallo": null
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado detalle con peso null no muestra cero ni undefined",
+          "estado": "passed",
+          "duracion_ms": 17.100999999999658,
+          "fallo": null
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado GET detalle rechazado por permisos no fabrica una mascota",
+          "estado": "passed",
+          "duracion_ms": 18.86999999999989,
+          "fallo": null
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado CU13/CU14: una mascota compartida no ofrece editar ni eliminar como propietario",
+          "estado": "failed",
+          "duracion_ms": 34.24379999999974,
+          "fallo": "AssertionError: expected [ <button …(2)>…(1)</button>, …(1) ] to have a length of +0 but got 2"
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado una respuesta tardía del detalle anterior no sustituye la mascota de la ruta actual",
+          "estado": "failed",
+          "duracion_ms": 350.183,
+          "fallo": "TestingLibraryElementError: Unable to find an accessible element with the role \"heading\" and name \"Nala\""
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación CU14: abrir y cancelar no ejecuta DELETE",
+          "estado": "passed",
+          "duracion_ms": 106.85190000000011,
+          "fallo": null
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación CU14: confirmar elimina únicamente el ID mostrado",
+          "estado": "passed",
+          "duracion_ms": 126.20390000000043,
+          "fallo": null
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación DELETE rechazado conserva el diálogo y permite reintentar",
+          "estado": "passed",
+          "duracion_ms": 113.08320000000003,
+          "fallo": null
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación CU14 paso 4: advierte que los cuidadores perderán acceso",
+          "estado": "failed",
+          "duracion_ms": 62.792599999999766,
+          "fallo": "AssertionError: expected 'CONFIRMAR ACCIÓNEliminar a LunaEsta a…' to match /cuidador|acceso compartido/i"
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación CU14 paso 5: ofrece exportar el historial antes de eliminar",
+          "estado": "failed",
+          "duracion_ms": 67.51720000000023,
+          "fallo": "AssertionError: expected null not to be null"
+        }
+      ]
+    },
+    {
+      "archivo": "presentacion.test.tsx",
+      "casos": [
+        {
+          "nombre": "Presentación de datos de mascota edad desconocida permanece desconocida",
+          "estado": "passed",
+          "duracion_ms": 5.307700000000068,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota unidad dias conserva cero y singular/plural",
+          "estado": "passed",
+          "duracion_ms": 0.7206999999998516,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota unidad semanas conserva cero y singular/plural",
+          "estado": "passed",
+          "duracion_ms": 0.5285999999998694,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota unidad meses conserva cero y singular/plural",
+          "estado": "passed",
+          "duracion_ms": 0.6519000000000688,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota unidad anios conserva cero y singular/plural",
+          "estado": "passed",
+          "duracion_ms": 0.43039999999996326,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2025-12-04 muestra 1 año con reloj fijo",
+          "estado": "passed",
+          "duracion_ms": 0.4294999999999618,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2025-12-05 muestra 1 año con reloj fijo",
+          "estado": "passed",
+          "duracion_ms": 0.5068999999998596,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2025-12-06 muestra Menos de 1 año con reloj fijo",
+          "estado": "passed",
+          "duracion_ms": 0.328899999999976,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2026-12-05 muestra Menos de 1 año con reloj fijo",
+          "estado": "passed",
+          "duracion_ms": 0.9837999999999738,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2024-02-29 muestra 2 años con reloj fijo",
+          "estado": "passed",
+          "duracion_ms": 0.502100000000155,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: no-es-fecha",
+          "estado": "passed",
+          "duracion_ms": 0.35940000000005057,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-02-30",
+          "estado": "failed",
+          "duracion_ms": 5.121900000000096,
+          "fallo": "AssertionError: expected 'Menos de 1 año' to be null"
+        },
+        {
+          "nombre": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-12-06",
+          "estado": "failed",
+          "duracion_ms": 1.0755999999998949,
+          "fallo": "AssertionError: expected '-1 años' to be null"
+        },
+        {
+          "nombre": "Presentación de datos de mascota no inventa una unidad para un valor desconocido del servidor",
+          "estado": "passed",
+          "duracion_ms": 0.29940000000010514,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota sin foto usa avatar de respaldo y no una imagen rota",
+          "estado": "passed",
+          "duracion_ms": 49.67560000000003,
+          "fallo": null
+        },
+        {
+          "nombre": "Presentación de datos de mascota con foto conserva la URL y el nombre accesible del avatar",
+          "estado": "passed",
+          "duracion_ms": 15.426699999999983,
+          "fallo": null
+        }
+      ]
+    }
+  ]
+}

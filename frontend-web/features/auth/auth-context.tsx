@@ -12,20 +12,25 @@ import {
 
 import {
   getCurrentUser,
+  obtenerEstadoCodigo,
   login as loginRequest,
   logoutSession,
   refreshAuthSession,
+  reenviarCodigo as reenviarCodigoRequest,
   register as registerRequest,
   verifyCode as verifyCodeRequest,
 } from "@/features/auth/api";
 import type {
   AuthSession,
   AuthStatus,
+  EstadoCodigoResponse,
   LoginRequest,
   PreAuthResponse,
   RegisterRequest,
   UserProfile,
 } from "@/features/auth/types";
+import { actualizarEstadoDeCodigo } from "@/features/auth/code-state";
+import type { StoredPreAuth } from "@/lib/auth/session-storage";
 import { configureApiAuth } from "@/lib/api/api-client";
 import { ApiError } from "@/lib/api/api-error";
 import {
@@ -42,6 +47,9 @@ type AuthContextValue = {
   user: UserProfile | null;
   preAuthMessage: string;
   notice: string;
+  reenvioDisponibleEn: number | null;
+  intentosRestantes: number | null;
+  reenviarCodigo: () => Promise<void>;
   login: (request: LoginRequest) => Promise<void>;
   register: (request: RegisterRequest) => Promise<void>;
   verifyCode: (code: string) => Promise<void>;
@@ -55,14 +63,16 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: PropsWithChildren) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [preAuth, setPreAuth] = useState<PreAuthResponse | null>(null);
+  const [preAuth, setPreAuth] = useState<StoredPreAuth | null>(null);
   const [notice, setNotice] = useState("");
+  const [reenvioDisponibleEn, setReenvioDisponibleEn] = useState<number | null>(null);
 
   const expireSession = useCallback(() => {
     clearSession();
     clearPreAuth();
     setUser(null);
     setPreAuth(null);
+    setReenvioDisponibleEn(null);
     setNotice("Tu sesión venció. Iniciá sesión nuevamente.");
     setStatus("anonymous");
   }, []);
@@ -97,6 +107,30 @@ export function AuthProvider({ children }: PropsWithChildren) {
     onSessionExpired: expireSession,
   }), [applyRefreshedSession, expireSession]);
 
+  const guardarEstadoDeCodigo = useCallback((pendiente: StoredPreAuth, estado: EstadoCodigoResponse) => {
+    const actualizado = actualizarEstadoDeCodigo(pendiente, estado);
+    savePreAuth(actualizado);
+    setPreAuth(actualizado);
+    setReenvioDisponibleEn(actualizado.reenvioDisponibleEn ?? null);
+  }, []);
+
+  const invalidarPreautenticacion = useCallback(() => {
+    clearPreAuth();
+    setPreAuth(null);
+    setReenvioDisponibleEn(null);
+    setNotice("Tu verificación venció o ya no es válida. Iniciá sesión nuevamente.");
+    setStatus("anonymous");
+  }, []);
+
+  const sincronizarEstadoDeCodigo = useCallback(async (token: string) => {
+    const estado = await obtenerEstadoCodigo(token);
+    const pendiente = readPreAuth();
+    // Una respuesta tardía no debe recuperar una verificación cancelada o reemplazada.
+    if (pendiente?.token !== token || readSession()) return;
+    guardarEstadoDeCodigo(pendiente, estado);
+    setNotice("");
+  }, [guardarEstadoDeCodigo]);
+
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -114,7 +148,25 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const pending = readPreAuth();
       if (pending) {
         setPreAuth(pending);
-        setStatus("awaiting-code");
+        setReenvioDisponibleEn(pending.reenvioDisponibleEn ?? null);
+        // Al recargar, el servidor confirma los intentos y la espera real antes de habilitar el formulario.
+        void obtenerEstadoCodigo(pending.token).then((estado) => {
+          if (!active || readPreAuth()?.token !== pending.token || readSession()) return;
+          guardarEstadoDeCodigo(pending, estado);
+          setStatus("awaiting-code");
+        }).catch((error: unknown) => {
+          if (!active || readPreAuth()?.token !== pending.token || readSession()) return;
+          if (error instanceof ApiError && error.status === 401) {
+            invalidarPreautenticacion();
+            return;
+          }
+          // Sin confirmación no mostramos intentos antiguos como si fueran actuales.
+          const pendienteSinIntentos = { ...pending, intentosRestantes: undefined };
+          savePreAuth(pendienteSinIntentos);
+          setPreAuth(pendienteSinIntentos);
+          setNotice("No pudimos actualizar el estado del código. Intentá verificarlo o pedir otro cuando esté permitido.");
+          setStatus("awaiting-code");
+        });
         return;
       }
 
@@ -124,36 +176,121 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       active = false;
     };
-  }, [loadProfile]);
+  }, [guardarEstadoDeCodigo, invalidarPreautenticacion, loadProfile]);
 
   const beginVerification = useCallback((response: PreAuthResponse) => {
     clearSession();
-    savePreAuth(response);
+    guardarEstadoDeCodigo(response, response);
     setNotice("");
-    setPreAuth(response);
     setStatus("awaiting-code");
+  }, [guardarEstadoDeCodigo]);
+
+  const registrarEsperaDeCodigo = useCallback((error: unknown) => {
+    if (!(error instanceof ApiError)
+      || error.status !== 429
+      || error.code !== "ESPERA_CODIGO_VERIFICACION"
+      || error.retryAfterSeconds === undefined) return;
+
+    // Una fecha absoluta evita que el contador se atrase cuando la pestaña queda inactiva.
+    const disponibleEn = Date.now() + error.retryAfterSeconds * 1000;
+    setReenvioDisponibleEn(disponibleEn);
+    const pendiente = readPreAuth();
+    if (pendiente) {
+      const actualizado = { ...pendiente, reenvioDisponibleEn: disponibleEn };
+      savePreAuth(actualizado);
+      setPreAuth(actualizado);
+    }
   }, []);
 
+  const manejarErrorDePreautenticacion = useCallback((error: unknown, registrarEspera = true): never => {
+    if (registrarEspera) registrarEsperaDeCodigo(error);
+    if (error instanceof ApiError && error.status === 401) {
+      invalidarPreautenticacion();
+      throw new ApiError("Tu verificación venció o ya no es válida. Iniciá sesión nuevamente.", {
+        kind: "backend",
+        status: 401,
+        code: error.code,
+        cause: error,
+      });
+    }
+    throw error;
+  }, [invalidarPreautenticacion, registrarEsperaDeCodigo]);
+
   const login = useCallback(async (request: LoginRequest) => {
-    beginVerification(await loginRequest(request));
-  }, [beginVerification]);
+    try {
+      beginVerification(await loginRequest(request));
+    } catch (error) {
+      registrarEsperaDeCodigo(error);
+      throw error;
+    }
+  }, [beginVerification, registrarEsperaDeCodigo]);
 
   const register = useCallback(async (request: RegisterRequest) => {
-    beginVerification(await registerRequest(request));
-  }, [beginVerification]);
+    try {
+      beginVerification(await registerRequest(request));
+    } catch (error) {
+      registrarEsperaDeCodigo(error);
+      throw error;
+    }
+  }, [beginVerification, registrarEsperaDeCodigo]);
+
+  const reenviarCodigo = useCallback(async () => {
+    if (!preAuth) throw new Error("No hay una verificación pendiente.");
+    if (reenvioDisponibleEn !== null && Date.now() < reenvioDisponibleEn) return;
+    try {
+      const respuesta = await reenviarCodigoRequest(preAuth.token);
+      // El 200 reemplaza la preautenticación completa; no crea una sesión autenticada.
+      beginVerification(respuesta);
+    } catch (error) {
+      manejarErrorDePreautenticacion(error);
+    }
+  }, [beginVerification, manejarErrorDePreautenticacion, preAuth, reenvioDisponibleEn]);
 
   const verifyCode = useCallback(async (code: string) => {
     if (!preAuth) throw new Error("No hay una verificación pendiente.");
-    const session: AuthSession = await verifyCodeRequest({ codigo: code }, preAuth.token);
+    let session: AuthSession;
+    try {
+      // La espera para reenviar nunca impide verificar el código vigente.
+      session = await verifyCodeRequest({ codigo: code }, preAuth.token);
+    } catch (error) {
+      let estadoSincronizado = false;
+      if (error instanceof ApiError && (
+        error.code === "CODIGO_INVALIDO"
+        || error.code === "CODIGO_EXPIRADO"
+        || error.code === "ESPERA_CODIGO_VERIFICACION"
+      )) {
+        // El backend conoce cuántos intentos se consumieron; no los descontamos localmente.
+        const pendiente = readPreAuth();
+        if (pendiente?.token === preAuth.token) {
+          const pendienteSinIntentos = { ...pendiente, intentosRestantes: undefined };
+          savePreAuth(pendienteSinIntentos);
+          setPreAuth(pendienteSinIntentos);
+        }
+        try {
+          await sincronizarEstadoDeCodigo(preAuth.token);
+          estadoSincronizado = true;
+        } catch (errorDeEstado) {
+          if (errorDeEstado instanceof ApiError && errorDeEstado.status === 401) {
+            return manejarErrorDePreautenticacion(errorDeEstado);
+          }
+          // Conservamos el error original y dejamos de mostrar un contador de intentos desactualizado.
+          setNotice("No pudimos actualizar los intentos restantes. Volvé a intentar cuando se restablezca la conexión.");
+        }
+      }
+      // El estado consultado es posterior al error y tiene prioridad sobre su Retry-After.
+      return manejarErrorDePreautenticacion(error, !estadoSincronizado);
+    }
     saveSession(session);
     clearPreAuth();
     setPreAuth(null);
     setNotice("");
     setStatus("authenticated");
+    setReenvioDisponibleEn(null);
     await loadProfile();
-  }, [loadProfile, preAuth]);
+  }, [loadProfile, manejarErrorDePreautenticacion, preAuth, sincronizarEstadoDeCodigo]);
 
   const cancelVerification = useCallback(() => {
+    setReenvioDisponibleEn(null);
     clearPreAuth();
     setPreAuth(null);
     setNotice("");
@@ -161,6 +298,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const logout = useCallback(async () => {
+    setReenvioDisponibleEn(null);
     const session = readSession();
     clearSession();
     clearPreAuth();
@@ -183,6 +321,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     status,
     user,
     preAuthMessage: preAuth?.mensaje ?? "",
+    reenvioDisponibleEn,
+    intentosRestantes: preAuth?.intentosRestantes ?? null,
+    reenviarCodigo,
     notice,
     login,
     register,
@@ -197,6 +338,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     logout,
     notice,
     preAuth?.mensaje,
+    preAuth?.intentosRestantes,
+    reenvioDisponibleEn,
+    reenviarCodigo,
     register,
     status,
     user,

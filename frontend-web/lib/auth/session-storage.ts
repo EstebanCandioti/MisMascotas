@@ -9,6 +9,10 @@ export type StoredPreAuth = {
   token: string;
   tipo: string;
   mensaje: string;
+  // Metadato local: conserva el plazo recibido del servidor al recargar la pantalla.
+  reenvioDisponibleEn?: number;
+  // Opcional para recuperar sesiones guardadas antes de incorporar el estado del código.
+  intentosRestantes?: number;
 };
 
 const SESSION_KEY = "mis-mascotas.auth.session";
@@ -51,7 +55,13 @@ function isPreAuth(value: unknown): value is StoredPreAuth {
   return isRecord(value)
     && typeof value.token === "string"
     && typeof value.tipo === "string"
-    && typeof value.mensaje === "string";
+    && typeof value.mensaje === "string"
+    && (value.reenvioDisponibleEn === undefined
+      || (typeof value.reenvioDisponibleEn === "number" && Number.isFinite(value.reenvioDisponibleEn)))
+    && (value.intentosRestantes === undefined
+      || (typeof value.intentosRestantes === "number"
+        && Number.isInteger(value.intentosRestantes)
+        && value.intentosRestantes >= 0));
 }
 
 export function readSession(): StoredAuthSession | null {

@@ -1,0 +1,12 @@
+import { vi } from "vitest";
+import * as api from "@/features/photos/api";
+import { foto, ID } from "../compartido/datos";
+import { probarErrores, probarHttp } from "../compartido/http";
+vi.mock("@/lib/config/api-config", () => ({ API_URL: "https://api.prueba" }));
+const solicitud = { urlArchivo: foto.urlArchivo, formato: null };
+probarHttp({ nombre: "álbum sin fotos devuelve []", llamar: () => api.listPhotosByAlbum(ID), ruta: `/albumes/${ID}/fotos`, respuesta: [] });
+probarHttp({ nombre: "detalle conserva formato y autor null", llamar: () => api.getPhoto(ID), ruta: `/fotos/${ID}`, respuesta: foto });
+probarHttp({ nombre: "alta conserva URL con parámetros y formato null", llamar: () => api.createPhoto(ID, solicitud), ruta: `/albumes/${ID}/fotos`, metodo: "POST", cuerpo: solicitud, respuesta: foto, estado: 201 });
+probarHttp({ nombre: "borrado acepta 204 sin cuerpo", llamar: () => api.deletePhoto(ID), ruta: `/fotos/${ID}`, metodo: "DELETE", estado: 204 });
+probarHttp({ nombre: "codifica el ID del álbum", llamar: () => api.listPhotosByAlbum("a/b ?#"), ruta: "/albumes/a%2Fb%20%3F%23/fotos", respuesta: [] });
+probarErrores(() => api.createPhoto(ID, solicitud));
