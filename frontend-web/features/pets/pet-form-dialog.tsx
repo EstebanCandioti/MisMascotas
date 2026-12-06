@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 
+import { useAuth } from "@/features/auth/auth-context";
 import type { Pet, PetRequest } from "@/features/pets/types";
 import { getApiErrorMessage } from "@/lib/api/api-error";
 
@@ -26,6 +27,11 @@ function optionalText(value: FormDataEntryValue | null): string | null {
 }
 
 export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
+  const { user } = useAuth();
+  const esPropietario = !pet || pet.propietarioId === user?.idUsuario;
+  const puedeCambiarFoto = esPropietario && user?.esPremium === true;
+  const fotoOriginal = pet?.fotoPerfil ?? null;
+  const [fotoPerfil, setFotoPerfil] = useState(fotoOriginal ?? "");
   const today = localDateToday();
   const [ageMode, setAgeMode] = useState<AgeMode>(
     pet?.fechaNacimiento
@@ -70,6 +76,14 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
       return;
     }
 
+    const fotoNueva = optionalText(fotoPerfil);
+    const fotoModificada = fotoNueva !== fotoOriginal;
+    // Verificar también al guardar: un campo deshabilitado no es una autorización.
+    if (fotoModificada && fotoNueva !== null && !puedeCambiarFoto) {
+      setError("Agregar o cambiar la foto requiere que seas el propietario y tengas Premium.");
+      return;
+    }
+
     const request: PetRequest = {
       nombre,
       especie,
@@ -81,7 +95,8 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
       edadUnidad: ageMode === "approximate-age"
         ? String(values.get("edadUnidad")) as PetRequest["edadUnidad"]
         : null,
-      fotoPerfil: optionalText(values.get("fotoPerfil")),
+      // Omitir conserva la foto; null explícito la retira, también para Free.
+      ...(fotoModificada ? { fotoPerfil: fotoNueva } : {}),
       pesoActual,
       notas: optionalText(values.get("notas")),
     };
@@ -155,8 +170,19 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
             <input name="pesoActual" type="number" min="0.01" max="9999.99" step="0.01" defaultValue={pet?.pesoActual ?? ""} placeholder="Opcional" />
           </label>
           <label>Foto de perfil (URL)
-            <input name="fotoPerfil" type="url" maxLength={255} defaultValue={pet?.fotoPerfil ?? ""} placeholder="https://…" />
+            <input name="fotoPerfil" type="url" maxLength={255} value={fotoPerfil}
+              onChange={(event) => setFotoPerfil(event.target.value)}
+              disabled={!puedeCambiarFoto || submitting}
+              aria-describedby="pet-photo-hint" placeholder="https://…" />
           </label>
+          <p id="pet-photo-hint" className="form-hint">
+            {puedeCambiarFoto
+              ? "Tu plan Premium permite agregar o cambiar la foto."
+              : "Agregar o cambiar la foto requiere Premium del propietario. Podés conservar o quitar una foto previa."}
+          </p>
+          {esPropietario && fotoPerfil && (
+            <button type="button" onClick={() => setFotoPerfil("")} disabled={submitting}>Quitar foto</button>
+          )}
           <label>Notas
             <textarea name="notas" maxLength={255} defaultValue={pet?.notas ?? ""} placeholder="Información útil sobre tu mascota" />
           </label>

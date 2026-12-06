@@ -1,12 +1,20 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PetFormDialog } from "@/features/pets/pet-form-dialog";
 import { ApiError } from "@/lib/api/api-error";
 import type { PetRequest } from "@/features/pets/types";
 import { diferida, ID_PROPIETARIO, mascota, solicitud } from "./datos";
 
-vi.mock("@/features/auth/auth-context", () => ({ useAuth: () => ({ status: "authenticated", user: { idUsuario: ID_PROPIETARIO, esPremium: false } }) }));
+const sesion = vi.hoisted(() => ({ user: null as { idUsuario: string; esPremium: boolean } | null }));
+vi.mock("@/features/auth/auth-context", () => ({ useAuth: () => ({ status: "authenticated", user: sesion.user }) }));
+beforeEach(() => { sesion.user = { idUsuario: ID_PROPIETARIO, esPremium: false }; });
+
+function solicitudSinCambioDeFoto(cambios: Partial<PetRequest> = {}) {
+  const request = solicitud(cambios);
+  delete request.fotoPerfil;
+  return request;
+}
 
 function formulario(pet?: ReturnType<typeof mascota>) {
   const onSave = vi.fn<(request: PetRequest) => Promise<void>>(async () => {});
@@ -25,7 +33,7 @@ describe("Alta y edición: entradas y resultados declarados", () => {
     const { usuario, onSave } = formulario();
     await minimos(usuario);
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
-    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(solicitud()));
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(solicitudSinCambioDeFoto()));
   });
 
   it.each(["nombre", "especie"])("rechaza %s compuesto solo por espacios", async (campo) => {
@@ -45,7 +53,7 @@ describe("Alta y edición: entradas y resultados declarados", () => {
     await usuario.type(screen.getByRole("textbox", { name: /^Especie/ }), "  Hámster  ");
     await usuario.type(screen.getByRole("textbox", { name: /^Notas/ }), "  Línea uno\nLínea dos  ");
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(onSave).toHaveBeenCalledExactlyOnceWith(solicitud({ nombre: "Ámbar 🐾", especie: "Hámster", notas: "Línea uno\nLínea dos" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(solicitudSinCambioDeFoto({ nombre: "Ámbar 🐾", especie: "Hámster", notas: "Línea uno\nLínea dos" }));
   });
 
   it.each([["Nombre", 100], ["Especie", 50], ["Raza", 100], ["Notas", 255]] as const)("limita %s a %s caracteres y permite el máximo", async (etiqueta, maximo) => {
@@ -64,7 +72,7 @@ describe("Alta y edición: entradas y resultados declarados", () => {
     await minimos(usuario);
     await usuario.type(screen.getByRole("spinbutton", { name: /Peso actual/ }), String(peso));
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(onSave).toHaveBeenCalledExactlyOnceWith(solicitud({ pesoActual: peso }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(solicitudSinCambioDeFoto({ pesoActual: peso }));
   });
 
   it.each(["0", "-1", "0.009", "10000"])("no envía un peso fuera del rango: %s", async (peso) => {
@@ -169,10 +177,47 @@ describe("Alta y edición: entradas y resultados declarados", () => {
 
   it("política Premium vigente: Free puede retirar explícitamente una foto previa", async () => {
     const { usuario, onSave } = formulario(mascota({ fotoPerfil: "https://imagenes.test/foto-anterior.png" }));
-    const retirar = screen.queryByRole("button", { name: /quitar foto|eliminar foto|retirar foto/i });
-    if (retirar) await usuario.click(retirar);
-    else await usuario.clear(screen.getByRole("textbox", { name: /Foto de perfil/ }));
+    await usuario.click(screen.getByRole("button", { name: "Quitar foto" }));
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
     expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ fotoPerfil: null }));
   });
+  it.each([false, true])("sin cambios de foto se omite también para Premium=%s", async (esPremium) => {
+    sesion.user!.esPremium = esPremium;
+    const { usuario, onSave } = formulario(mascota({ fotoPerfil: "https://imagenes.test/original.png" }));
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave.mock.calls[0]![0]).not.toHaveProperty("fotoPerfil");
+  });
+
+  it.each([undefined, "https://imagenes.test/original.png"])("Premium puede agregar o cambiar la foto previa: %s", async (fotoAnterior) => {
+    sesion.user!.esPremium = true;
+    const { usuario, onSave } = formulario(fotoAnterior ? mascota({ fotoPerfil: fotoAnterior }) : undefined);
+    if (!fotoAnterior) await minimos(usuario);
+    const campo = screen.getByRole("textbox", { name: /Foto de perfil/ });
+    await usuario.clear(campo);
+    await usuario.type(campo, "https://imagenes.test/nueva.png");
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ fotoPerfil: "https://imagenes.test/nueva.png" }));
+  });
+
+  it("Free no envía una URL nueva aunque se altere el campo deshabilitado", async () => {
+    const { usuario, onSave } = formulario();
+    await minimos(usuario);
+    fireEvent.change(screen.getByRole("textbox", { name: /Foto de perfil/ }), { target: { value: "https://imagenes.test/nueva.png" } });
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("Premium");
+  });
+
+  it("no habilita la foto mientras el perfil no está disponible", () => {
+    sesion.user = null;
+    formulario();
+    expect((screen.getByRole("textbox", { name: /Foto de perfil/ }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("el Premium del cuidador no habilita cambiar la foto de otra persona", () => {
+    sesion.user!.esPremium = true;
+    formulario(mascota({ propietarioId: "otro-propietario" }));
+    expect((screen.getByRole("textbox", { name: /Foto de perfil/ }) as HTMLInputElement).disabled).toBe(true);
+  });
+
 });

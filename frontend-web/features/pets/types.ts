@@ -22,7 +22,8 @@ export type PetRequest = {
   fechaAproximada: boolean;
   edadValor: number | null;
   edadUnidad: "dias" | "semanas" | "meses" | "anios" | null;
-  fotoPerfil: string | null;
+  /** Omitida conserva la foto; null explícito la elimina. */
+  fotoPerfil?: string | null;
   pesoActual: number | null;
   notas: string | null;
 };
