@@ -1,0 +1,34 @@
+[
+  {
+    "id": "perro-miel",
+    "nombre": "Perro miel"
+  },
+  {
+    "id": "perro-manchas",
+    "nombre": "Perro con manchas"
+  },
+  {
+    "id": "gato-gris",
+    "nombre": "Gato gris"
+  },
+  {
+    "id": "gato-rayado",
+    "nombre": "Gato rayado"
+  },
+  {
+    "id": "ave-celeste",
+    "nombre": "Ave celeste"
+  },
+  {
+    "id": "ave-cresta",
+    "nombre": "Ave con cresta"
+  },
+  {
+    "id": "conejo-crema",
+    "nombre": "Conejo crema"
+  },
+  {
+    "id": "conejo-oreja-doblada",
+    "nombre": "Conejo con oreja doblada"
+  }
+]

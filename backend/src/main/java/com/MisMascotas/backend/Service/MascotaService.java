@@ -2,7 +2,6 @@ package com.MisMascotas.backend.Service;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -34,6 +33,7 @@ public class MascotaService {
     private final EventoClinicoRepository eventoClinicoRepository;
     private final EventoAuditoriaPendienteService eventoAuditoriaPendienteService;
     private final PremiumService premiumService;
+    private final ImagenMascotaService imagenMascotaService;
 
     @Auditable(entidad = "mascota", accion = TipoAccionAuditoria.CREATE)
     @Transactional
@@ -43,9 +43,9 @@ public class MascotaService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado con ID: " + propietarioId));
 
         validarLimiteMascotasPlan(propietarioId);
-        validarCambioFotoPerfil(request, null, propietario.getIdUsuario());
 
         Mascota mascota = new Mascota();
+        var imagen = imagenMascotaService.preparar(request, mascota, propietarioId);
         mascota.setPropietario(propietario);
         mascota.setNombre(request.nombre());
         mascota.setEspecie(request.especie());
@@ -54,7 +54,7 @@ public class MascotaService {
         mascota.setFechaAproximada(request.fechaAproximada());
         mascota.setEdadValor(request.edadValor());
         mascota.setEdadUnidad(request.edadUnidad());
-        mascota.setFotoPerfil(request.fotoPerfil());
+        imagen.aplicar(mascota);
         mascota.setPesoActual(request.pesoActual());
         mascota.setNotas(request.notas());
 
@@ -90,8 +90,8 @@ public class MascotaService {
 
     @Transactional
     public MascotaResponseDTO editar(UUID id, MascotaRequestDTO request, UUID usuarioAutenticadoId) {
-        Mascota mascota = accesoMascotaService.verificarAcceso(id, usuarioAutenticadoId);
-        validarCambioFotoPerfil(request, mascota.getFotoPerfil(), mascota.getPropietario().getIdUsuario());
+        Mascota mascota = accesoMascotaService.verificarAccesoParaEdicion(id, usuarioAutenticadoId);
+        var imagen = imagenMascotaService.preparar(request, mascota, mascota.getPropietario().getIdUsuario());
         MascotaResponseDTO valorAnterior = mapToResponse(mascota);
         var ultimaMedicionPeso = eventoClinicoRepository
                 .findFirstByMascota_IdMascotaAndTipoAndFechaEliminacionIsNullOrderByFechaDesc(id, "PESO");
@@ -103,9 +103,7 @@ public class MascotaService {
         mascota.setFechaAproximada(request.fechaAproximada());
         mascota.setEdadValor(request.edadValor());
         mascota.setEdadUnidad(request.edadUnidad());
-        if (request.fotoPerfilInformada()) {
-            mascota.setFotoPerfil(request.fotoPerfil());
-        }
+        imagen.aplicar(mascota);
         mascota.setPesoActual(ultimaMedicionPeso.isPresent()
                 ? ultimaMedicionPeso.get().getValorPeso()
                 : request.pesoActual());
@@ -126,7 +124,7 @@ public class MascotaService {
     @Auditable(entidad = "mascota", accion = TipoAccionAuditoria.DELETE)
     @Transactional
     public void eliminar(UUID id, UUID usuarioAutenticadoId) {
-        Mascota mascota = accesoMascotaService.verificarAcceso(id, usuarioAutenticadoId);
+        Mascota mascota = accesoMascotaService.verificarAccesoParaEdicion(id, usuarioAutenticadoId);
 
         mascota.setFechaEliminacion(Instant.now());
         mascotaRepository.save(mascota);
@@ -144,14 +142,6 @@ public class MascotaService {
         }
     }
 
-    private void validarCambioFotoPerfil(MascotaRequestDTO request, String almacenada, UUID propietarioId) {
-        // Ausencia conserva; null explícito retira; una URL sin cambios no exige renovar Premium.
-        if (request.fotoPerfilInformada() && request.fotoPerfil() != null
-                && !Objects.equals(request.fotoPerfil(), almacenada)) {
-            premiumService.exigirPremium(propietarioId);
-        }
-    }
-
     private MascotaResponseDTO mapToResponse(Mascota mascota) {
         return new MascotaResponseDTO(
                 mascota.getIdMascota(),
@@ -166,7 +156,8 @@ public class MascotaService {
                 mascota.getFotoPerfil(),
                 mascota.getPesoActual(),
                 mascota.getNotas(),
-                mascota.getCreadoEn()
+                mascota.getCreadoEn(),
+                mascota.getAvatarId()
         );
     }
 }

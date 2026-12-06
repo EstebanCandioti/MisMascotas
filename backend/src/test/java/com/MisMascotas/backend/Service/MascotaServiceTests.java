@@ -59,7 +59,8 @@ class MascotaServiceTests {
                 accesoMascotaService,
                 eventoClinicoRepository,
                 eventoAuditoriaPendienteService,
-                premiumService);
+                premiumService,
+                new ImagenMascotaService(org.mockito.Mockito.mock(CatalogoAvatares.class), premiumService));
         mascotaId = UUID.randomUUID();
         usuarioId = UUID.randomUUID();
 
@@ -79,7 +80,7 @@ class MascotaServiceTests {
         medicion.setMascota(mascota);
         medicion.setTipo("PESO");
         medicion.setValorPeso(new BigDecimal("10.00"));
-        when(accesoMascotaService.verificarAcceso(mascotaId, usuarioId)).thenReturn(mascota);
+        when(accesoMascotaService.verificarAccesoParaEdicion(mascotaId, usuarioId)).thenReturn(mascota);
         when(eventoClinicoRepository
                 .findFirstByMascota_IdMascotaAndTipoAndFechaEliminacionIsNullOrderByFechaDesc(
                         mascotaId,
@@ -125,7 +126,7 @@ class MascotaServiceTests {
 
     @Test
     void editarSinMedicionesClinicasConservaElPesoEnviadoEnLaFicha() {
-        when(accesoMascotaService.verificarAcceso(mascotaId, usuarioId)).thenReturn(mascota);
+        when(accesoMascotaService.verificarAccesoParaEdicion(mascotaId, usuarioId)).thenReturn(mascota);
         when(eventoClinicoRepository
                 .findFirstByMascota_IdMascotaAndTipoAndFechaEliminacionIsNullOrderByFechaDesc(
                         mascotaId,
@@ -143,7 +144,7 @@ class MascotaServiceTests {
 
     @Test
     void editarRechazadaPorPermisosNoEncolaAuditoria() {
-        when(accesoMascotaService.verificarAcceso(mascotaId, usuarioId))
+        when(accesoMascotaService.verificarAccesoParaEdicion(mascotaId, usuarioId))
                 .thenThrow(new AccesoDenegadoException("Sin permisos"));
 
         assertThrows(AccesoDenegadoException.class, () -> mascotaService.editar(
@@ -156,7 +157,7 @@ class MascotaServiceTests {
 
     @Test
     void unFalloAlEncolarSePropagaParaRevertirLaEdicion() {
-        when(accesoMascotaService.verificarAcceso(mascotaId, usuarioId)).thenReturn(mascota);
+        when(accesoMascotaService.verificarAccesoParaEdicion(mascotaId, usuarioId)).thenReturn(mascota);
         when(eventoClinicoRepository
                 .findFirstByMascota_IdMascotaAndTipoAndFechaEliminacionIsNullOrderByFechaDesc(
                         mascotaId,

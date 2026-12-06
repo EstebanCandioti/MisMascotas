@@ -54,14 +54,14 @@ class MigracionesPostgresIT {
     @Test
     void baseVaciaSeInicializaYReiniciarNoDuplicaCatalogoNiBorraDatos() throws Exception {
         migrar(false);
-        assertThat(versionesExitosas()).isEqualTo(7);
+        assertThat(versionesExitosas()).isEqualTo(8);
         assertThat(sql.queryForObject("SELECT script FROM flyway_schema_history WHERE version='9'", String.class))
                 .isEqualTo("B9__esquema_actual.sql");
         assertThat(sql.queryForObject("SELECT count(*) FROM estados", Integer.class)).isEqualTo(16);
         UUID usuario = usuario();
         String huella = huella();
         migrar(false);
-        assertThat(versionesExitosas()).isEqualTo(7);
+        assertThat(versionesExitosas()).isEqualTo(8);
         assertThat(sql.queryForObject("SELECT count(*) FROM estados", Integer.class)).isEqualTo(16);
         assertThat(sql.queryForObject("SELECT nombre FROM usuario WHERE id_usuario = ?", String.class, usuario))
                 .isEqualTo("Usuario conservado");
@@ -449,6 +449,44 @@ class MigracionesPostgresIT {
         assertThat(sql.queryForMap("SELECT * FROM usuario WHERE id_usuario=?", actor)).isEqualTo(antes);
     }
 
+    @Test
+    void v16DesdeV15ConservaLaFotoYNoReasignaElAvatarAlReiniciar() throws Exception {
+        Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
+                .locations("classpath:db/migration").target("15").load().migrate();
+        UUID actor = usuario(); UUID mascota = UUID.randomUUID();
+        sql.update("INSERT INTO mascota(id_mascota,propietario_id,nombre,especie,foto_perfil) VALUES (?,?,'Luna','Gato','https://example.test/previa.png')", mascota, actor);
+        var antes = sql.queryForObject("SELECT to_jsonb(m)::text FROM mascota m WHERE id_mascota=?", String.class, mascota);
+        migrar(false);
+        assertThat(sql.queryForObject("SELECT (to_jsonb(m)-'avatar_id')::text FROM mascota m WHERE id_mascota=?", String.class, mascota)).isEqualTo(antes);
+        assertThat(sql.queryForObject("SELECT avatar_id FROM mascota WHERE id_mascota=?", String.class, mascota)).isNull();
+        assertThat(sql.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version='16' AND success", Integer.class)).isEqualTo(1);
+        sql.update("UPDATE mascota SET avatar_id='gato-gris', foto_perfil=null WHERE id_mascota=?", mascota);
+        var elegida = sql.queryForMap("SELECT * FROM mascota WHERE id_mascota=?", mascota);
+        migrar(false);
+        assertThat(sql.queryForMap("SELECT * FROM mascota WHERE id_mascota=?", mascota)).isEqualTo(elegida);
+        assertThat(sql.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version='16' AND success", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void v16RestringeLongitudYExclusionSinImpedirQuitarImagenes() throws Exception {
+        migrar(false);
+        UUID actor = usuario(); UUID mascota = UUID.randomUUID();
+        sql.update("INSERT INTO mascota(id_mascota,propietario_id,nombre,especie) VALUES (?,?,'Luna','Gato')", mascota, actor);
+        var sinImagen = sql.queryForMap("SELECT * FROM mascota WHERE id_mascota=?", mascota);
+        assertThatThrownBy(() -> sql.update("UPDATE mascota SET avatar_id=? WHERE id_mascota=?", "a".repeat(65), mascota))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(sql.queryForMap("SELECT * FROM mascota WHERE id_mascota=?", mascota)).isEqualTo(sinImagen);
+        sql.update("UPDATE mascota SET avatar_id='gato-gris' WHERE id_mascota=?", mascota);
+        var avatar = sql.queryForMap("SELECT * FROM mascota WHERE id_mascota=?", mascota);
+        assertThatThrownBy(() -> sql.update("UPDATE mascota SET foto_perfil='https://example.test/foto.png' WHERE id_mascota=?", mascota))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_mascota_imagen_exclusiva");
+        assertThat(sql.queryForMap("SELECT * FROM mascota WHERE id_mascota=?", mascota)).isEqualTo(avatar);
+        sql.update("UPDATE mascota SET avatar_id=null, foto_perfil='https://example.test/foto.png' WHERE id_mascota=?", mascota);
+        sql.update("UPDATE mascota SET avatar_id=null, foto_perfil=null WHERE id_mascota=?", mascota);
+        assertThat(sql.queryForMap("SELECT * FROM mascota WHERE id_mascota=?", mascota)).isEqualTo(sinImagen);
+    }
+
     private void migrar(boolean adoptar) throws IOException {
         Flyway flyway = Flyway.configure().dataSource(fuente(url)).defaultSchema("public")
                 .cleanDisabled(true).locations("classpath:db/migration").load();
@@ -488,6 +526,7 @@ class MigracionesPostgresIT {
             String fila = switch (tabla.getKey()) {
                 case "recordatorio" -> "to_jsonb(t) - 'ultima_fecha_generada'";
                 case "usuario" -> "to_jsonb(t) - 'version_sesion'";
+                case "mascota" -> "to_jsonb(t) - 'avatar_id'";
                 default -> "to_jsonb(t)";
             };
             datos.put(tabla.getKey(), sql.queryForObject("SELECT jsonb_agg(" + fila + " ORDER BY "

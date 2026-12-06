@@ -3,6 +3,7 @@ package com.MisMascotas.backend.DTO;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import tools.jackson.databind.JsonNode;
@@ -50,12 +51,17 @@ public record MascotaRequestDTO(
     @Size(max = 255, message = "No puede superar los 255 caracteres")
     String notas,
 
+    CambioImagenDTO cambioImagen,
+
     @JsonIgnore
     boolean fotoPerfilInformada
 ) {
     public MascotaRequestDTO {
         // Un valor de texto implica presencia, también en llamadas Java internas.
         if (fotoPerfil != null) fotoPerfilInformada = true;
+        if (cambioImagen != null && fotoPerfilInformada) {
+            throw new IllegalArgumentException("No combines cambioImagen y fotoPerfil");
+        }
     }
 
     /** Compatibilidad con llamadas Java: el argumento fotoPerfil está informado, incluso si es null. */
@@ -63,7 +69,24 @@ public record MascotaRequestDTO(
             boolean fechaAproximada, Integer edadValor, String edadUnidad, String fotoPerfil,
             BigDecimal pesoActual, String notas) {
         this(nombre, especie, raza, fechaNacimiento, fechaAproximada, edadValor, edadUnidad,
-                fotoPerfil, pesoActual, notas, true);
+                fotoPerfil, pesoActual, notas, null, true);
+    }
+
+    /** Conserva las llamadas internas anteriores que distinguen la presencia del campo. */
+    public MascotaRequestDTO(String nombre, String especie, String raza, LocalDate fechaNacimiento,
+            boolean fechaAproximada, Integer edadValor, String edadUnidad, String fotoPerfil,
+            BigDecimal pesoActual, String notas, boolean fotoPerfilInformada) {
+        this(nombre, especie, raza, fechaNacimiento, fechaAproximada, edadValor, edadUnidad,
+                fotoPerfil, pesoActual, notas, null, fotoPerfilInformada);
+    }
+
+    /** avatarId no es una segunda vía de escritura en la raíz del pedido. */
+    @JsonAnySetter
+    public void campoAdicional(String nombre, JsonNode valor) {
+        if ("avatarId".equals(nombre)) {
+            throw new IllegalArgumentException("Para elegir un avatar usá cambioImagen");
+        }
+        // Se conserva la tolerancia histórica a otros metadatos desconocidos.
     }
 
     /** Conserva el JSON público; el indicador de presencia es interno y no puede enviarlo el cliente. */
@@ -78,12 +101,16 @@ public record MascotaRequestDTO(
             @JsonProperty("edadUnidad") String edadUnidad,
             @JsonProperty("fotoPerfil") JsonNode fotoPerfil,
             @JsonProperty("pesoActual") BigDecimal pesoActual,
-            @JsonProperty("notas") String notas) {
+            @JsonProperty("notas") String notas,
+            @JsonProperty("cambioImagen") JsonNode cambioImagen) {
         if (fotoPerfil != null && !fotoPerfil.isNull() && !fotoPerfil.isTextual()) {
             throw new IllegalArgumentException("La foto de perfil debe ser una URL de texto o null");
         }
+        if (cambioImagen != null && (cambioImagen.isNull() || fotoPerfil != null)) {
+            throw new IllegalArgumentException("cambioImagen no admite null ni puede combinarse con fotoPerfil");
+        }
         return new MascotaRequestDTO(nombre, especie, raza, fechaNacimiento, fechaAproximada,
                 edadValor, edadUnidad, fotoPerfil == null || fotoPerfil.isNull() ? null : fotoPerfil.asText(),
-                pesoActual, notas, fotoPerfil != null);
+                pesoActual, notas, cambioImagen == null ? null : CambioImagenDTO.desdeJson(cambioImagen), fotoPerfil != null);
     }
 }

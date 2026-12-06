@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -26,6 +28,10 @@ public interface MascotaRepository extends JpaRepository<Mascota, UUID> {
     List<Mascota> findByPropietario_IdUsuarioAndFechaEliminacionIsNull(UUID propietarioId);
 
     Optional<Mascota> findByIdMascotaAndFechaEliminacionIsNull(UUID idMascota);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Mascota m where m.idMascota = :id and m.fechaEliminacion is null")
+    Optional<Mascota> buscarParaEdicion(@Param("id") UUID id);
 
     long countByPropietario_IdUsuarioAndFechaEliminacionIsNull(UUID propietarioId);
 }

@@ -31,6 +31,15 @@ public class AccesoMascotaService {
         return mascota;
     }
 
+    /** El bloqueo se conserva hasta que termina la transacción de edición que hizo la llamada. */
+    @Transactional
+    public Mascota verificarAccesoParaEdicion(UUID mascotaId, UUID usuarioAutenticadoId) {
+        Mascota mascota = mascotaRepository.buscarParaEdicion(mascotaId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Mascota no encontrada con ID: " + mascotaId));
+        verificarAcceso(mascota, usuarioAutenticadoId);
+        return mascota;
+    }
+
     public void verificarAcceso(Mascota mascota, UUID usuarioAutenticadoId) {
         verificarPropietario(mascota, usuarioAutenticadoId, false);
     }

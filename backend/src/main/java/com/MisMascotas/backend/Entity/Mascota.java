@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -24,6 +26,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor
@@ -59,6 +62,9 @@ public class Mascota {
 
     @Column(name = "edad_unidad", length = 20)
     private String edadUnidad;
+
+    @Column(name = "avatar_id", length = 64)
+    private String avatarId;
 
     @Column(name = "foto_perfil")
     private String fotoPerfil;
