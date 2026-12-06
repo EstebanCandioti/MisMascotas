@@ -160,10 +160,27 @@ describe("Alta y edición: entradas y resultados declarados", () => {
     expect(campo.disabled || campo.readOnly, "La validación del backend no sustituye el bloqueo visual requerido").toBe(true);
   });
 
-  it("CU13: editar perfil no permite modificar directamente el peso clínico", () => {
-    formulario(mascota({ pesoActual: 12.4 }));
-    const campo = screen.queryByRole("spinbutton", { name: /Peso actual/ }) as HTMLInputElement | null;
-    expect(campo === null || campo.disabled || campo.readOnly).toBe(true);
+  it("CU13: el peso registrado queda en solo lectura y se conserva al editar", async () => {
+    const { usuario, onSave } = formulario(mascota({ pesoActual: 12.4 }));
+    const campo = screen.getByRole("spinbutton", { name: /Peso actual/ }) as HTMLInputElement;
+    expect(campo.readOnly).toBe(true);
+    expect(campo.classList.contains("campo-solo-lectura")).toBe(true);
+    expect(screen.getByText(/Para actualizar el peso/).textContent).toContain("eventos clínicos");
+    await usuario.type(campo, "99");
+    expect(campo.value).toBe("12.4");
+    // Aunque se altere el DOM, el envío conserva el valor registrado.
+    fireEvent.change(campo, { target: { value: "99" } });
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ pesoActual: 12.4 }));
+  });
+
+  it("permite completar el peso inicial al editar una mascota que no tiene peso", async () => {
+    const { usuario, onSave } = formulario(mascota({ pesoActual: null }));
+    const campo = screen.getByRole("spinbutton", { name: /Peso actual/ }) as HTMLInputElement;
+    expect(campo.readOnly).toBe(false);
+    await usuario.type(campo, "4.2");
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ pesoActual: 4.2 }));
   });
 
   it("contrato de foto: editar otro campo omite la foto que no se modificó", async () => {

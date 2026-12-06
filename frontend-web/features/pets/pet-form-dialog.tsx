@@ -43,6 +43,7 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const editing = Boolean(pet);
+  const pesoBloqueado = pet?.pesoActual != null;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -57,7 +58,8 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
       : "";
     const edadValor = rawAge ? Number(rawAge) : null;
     const rawWeight = String(values.get("pesoActual") ?? "").trim();
-    const pesoActual = rawWeight ? Number(rawWeight) : null;
+    // Un peso registrado se conserva: las nuevas mediciones van por eventos clínicos.
+    const pesoActual = pesoBloqueado ? pet.pesoActual : rawWeight ? Number(rawWeight) : null;
 
     if (!nombre || !especie) {
       setError("Nombre y especie son obligatorios.");
@@ -167,8 +169,17 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
           </fieldset>
 
           <label>Peso actual (kg)
-            <input name="pesoActual" type="number" min="0.01" max="9999.99" step="0.01" defaultValue={pet?.pesoActual ?? ""} placeholder="Opcional" />
+            <input name="pesoActual" type="number" min="0.01" max="9999.99" step="0.01"
+              defaultValue={pet?.pesoActual ?? ""} placeholder="Opcional"
+              readOnly={pesoBloqueado}
+              className={pesoBloqueado ? "campo-solo-lectura" : undefined}
+              aria-describedby={pesoBloqueado ? "pet-weight-hint" : undefined} />
           </label>
+          {pesoBloqueado && (
+            <p id="pet-weight-hint" className="form-hint">
+              Para actualizar el peso, registrá una medición en los eventos clínicos.
+            </p>
+          )}
           <label>Foto de perfil (URL)
             <input name="fotoPerfil" type="url" maxLength={255} value={fotoPerfil}
               onChange={(event) => setFotoPerfil(event.target.value)}

@@ -391,6 +391,11 @@ p {
   outline: none;
   color: var(--ink);
 }
+.modal-form input.campo-solo-lectura {
+  background: #eeeeef;
+  color: #62626b;
+  border-color: #d5d5da;
+}
 .modal-form textarea {
   min-height: 92px;
   resize: vertical;
