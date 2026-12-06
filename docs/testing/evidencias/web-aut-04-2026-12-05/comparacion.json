@@ -1,0 +1,138 @@
+{
+  "ticket": "WEB-AUT-04",
+  "fecha": "2026-12-05",
+  "backendRef": "054e191ceaebcf5a7b661e65fd14457be64f6a24",
+  "inicial": {
+    "aprobadas": 342,
+    "fallidas": 11,
+    "omitidas": 8
+  },
+  "final": {
+    "aprobadas": 356,
+    "fallidas": 11,
+    "omitidas": 8
+  },
+  "cuentaInicial": {
+    "aprobadas": 14,
+    "fallidas": 0,
+    "omitidas": 0
+  },
+  "cuentaFinal": {
+    "aprobadas": 28,
+    "fallidas": 0,
+    "omitidas": 0
+  },
+  "casosAdicionales": 14,
+  "modulos": {
+    "cuenta": {
+      "aprobadas": 28,
+      "fallidas": 0,
+      "omitidas": 0
+    },
+    "autenticacion": {
+      "aprobadas": 49,
+      "fallidas": 0,
+      "omitidas": 0
+    },
+    "mascotas": {
+      "aprobadas": 103,
+      "fallidas": 10,
+      "omitidas": 8
+    },
+    "recordatorios": {
+      "aprobadas": 61,
+      "fallidas": 1,
+      "omitidas": 0
+    },
+    "eventos-clinicos": {
+      "aprobadas": 54,
+      "fallidas": 0,
+      "omitidas": 0
+    },
+    "albumes": {
+      "aprobadas": 32,
+      "fallidas": 0,
+      "omitidas": 0
+    },
+    "fotos": {
+      "aprobadas": 29,
+      "fallidas": 0,
+      "omitidas": 0
+    }
+  },
+  "fallosAnteriores": [
+    {
+      "archivo": "tests/mascotas/estado.test.tsx",
+      "nombre": "Estado del módulo: datos, errores y concurrencia un alta pendiente no repuebla la lista después de deshabilitar el módulo",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/formulario.test.tsx",
+      "nombre": "Alta y edición: entradas y resultados declarados RN004: un usuario Free ve bloqueada la modificación de foto",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/formulario.test.tsx",
+      "nombre": "Alta y edición: entradas y resultados declarados CU13: editar perfil no permite modificar directamente el peso clínico",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/formulario.test.tsx",
+      "nombre": "Alta y edición: entradas y resultados declarados contrato de foto: editar otro campo omite la foto que no se modificó",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "nombre": "Listado y detalle según datos y estado CU13/CU14: una mascota compartida no ofrece editar ni eliminar como propietario",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "nombre": "Listado y detalle según datos y estado una respuesta tardía del detalle anterior no sustituye la mascota de la ruta actual",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "nombre": "Eliminación: confirmación y recuperación CU14 paso 4: advierte que los cuidadores perderán acceso",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "nombre": "Eliminación: confirmación y recuperación CU14 paso 5: ofrece exportar el historial antes de eliminar",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/presentacion.test.tsx",
+      "nombre": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-02-30",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/mascotas/presentacion.test.tsx",
+      "nombre": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-12-06",
+      "estado": "failed"
+    },
+    {
+      "archivo": "tests/recordatorios/presentacion.test.ts",
+      "nombre": "una ocurrencia se ordena por fechaProgramada y no por el inicio histórico de su serie",
+      "estado": "failed"
+    }
+  ],
+  "fallosNuevos": [],
+  "fallosResueltos": [],
+  "comprobaciones": {
+    "typescript": "aprobado",
+    "eslint": "aprobado",
+    "autenticacionNode": {
+      "aprobadas": 27,
+      "fallidas": 0
+    },
+    "workflow": "YAML analizado con js-yaml; disparadores y backend fijado conservados",
+    "build": "No repetido en este trabajo: no se modificó código funcional"
+  },
+  "limites": [
+    "HTTP simulado: no acredita revocación o cancelación de pagos reales",
+    "JSDOM adapta el modal: foco e inercia nativos requieren navegador",
+    "409 real pendiente de preparación; 500 real postergado por Esteban",
+    "No se publicó un commit ni se ejecutó una nueva corrida de GitHub Actions"
+  ]
+}

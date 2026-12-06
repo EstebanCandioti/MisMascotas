@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -47,6 +48,8 @@ type AuthContextValue = {
   user: UserProfile | null;
   preAuthMessage: string;
   notice: string;
+  tipoAviso: "error" | "exito";
+  finalizarSesionPorDesactivacion: () => void;
   reenvioDisponibleEn: number | null;
   intentosRestantes: number | null;
   reenviarCodigo: () => Promise<void>;
@@ -65,17 +68,37 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [preAuth, setPreAuth] = useState<StoredPreAuth | null>(null);
   const [notice, setNotice] = useState("");
+  const [tipoAviso, setTipoAviso] = useState<"error" | "exito">("error");
+  const versionSesionLocal = useRef(0);
+  const desactivacionConfirmada = useRef(false);
   const [reenvioDisponibleEn, setReenvioDisponibleEn] = useState<number | null>(null);
 
-  const expireSession = useCallback(() => {
+  const limpiarSesionLocal = useCallback(() => {
+    // Invalida también respuestas de perfil que todavía estén en curso.
+    versionSesionLocal.current += 1;
     clearSession();
     clearPreAuth();
     setUser(null);
     setPreAuth(null);
     setReenvioDisponibleEn(null);
-    setNotice("Tu sesión venció. Iniciá sesión nuevamente.");
+    setNotice("");
+    setTipoAviso("error");
     setStatus("anonymous");
   }, []);
+
+  const finalizarSesionPorDesactivacion = useCallback(() => {
+    limpiarSesionLocal();
+    desactivacionConfirmada.current = true;
+    setNotice("Tu cuenta fue desactivada.");
+    setTipoAviso("exito");
+  }, [limpiarSesionLocal]);
+
+  const expireSession = useCallback(() => {
+    // Una petición anterior puede recibir 401 después del 204 de desactivación.
+    if (desactivacionConfirmada.current) return;
+    limpiarSesionLocal();
+    setNotice("Tu sesión venció. Iniciá sesión nuevamente.");
+  }, [limpiarSesionLocal]);
 
   const applyRefreshedSession = useCallback(async (refreshToken: string) => {
     const session = await refreshAuthSession(refreshToken);
@@ -97,8 +120,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const loadProfile = useCallback(async () => {
+    const versionAlConsultar = versionSesionLocal.current;
     const profile = await getCurrentUser();
-    setUser(profile);
+    if (versionAlConsultar === versionSesionLocal.current) setUser(profile);
   }, []);
 
   useEffect(() => configureApiAuth({
@@ -161,7 +185,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
             return;
           }
           // Sin confirmación no mostramos intentos antiguos como si fueran actuales.
-          const pendienteSinIntentos = { ...pending, intentosRestantes: undefined };
+          const pendienteSinIntentos = { ...pending };
+          delete pendienteSinIntentos.intentosRestantes;
           savePreAuth(pendienteSinIntentos);
           setPreAuth(pendienteSinIntentos);
           setNotice("No pudimos actualizar el estado del código. Intentá verificarlo o pedir otro cuando esté permitido.");
@@ -179,6 +204,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [guardarEstadoDeCodigo, invalidarPreautenticacion, loadProfile]);
 
   const beginVerification = useCallback((response: PreAuthResponse) => {
+    desactivacionConfirmada.current = false;
+    setTipoAviso("error");
     clearSession();
     guardarEstadoDeCodigo(response, response);
     setNotice("");
@@ -209,7 +236,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       throw new ApiError("Tu verificación venció o ya no es válida. Iniciá sesión nuevamente.", {
         kind: "backend",
         status: 401,
-        code: error.code,
+        ...(error.code === undefined ? {} : { code: error.code }),
         cause: error,
       });
     }
@@ -262,7 +289,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         // El backend conoce cuántos intentos se consumieron; no los descontamos localmente.
         const pendiente = readPreAuth();
         if (pendiente?.token === preAuth.token) {
-          const pendienteSinIntentos = { ...pendiente, intentosRestantes: undefined };
+          const pendienteSinIntentos = { ...pendiente };
+          delete pendienteSinIntentos.intentosRestantes;
           savePreAuth(pendienteSinIntentos);
           setPreAuth(pendienteSinIntentos);
         }
@@ -298,14 +326,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const logout = useCallback(async () => {
-    setReenvioDisponibleEn(null);
     const session = readSession();
-    clearSession();
-    clearPreAuth();
-    setUser(null);
-    setPreAuth(null);
-    setNotice("");
-    setStatus("anonymous");
+    desactivacionConfirmada.current = false;
+    limpiarSesionLocal();
 
     if (session?.refreshToken) {
       try {
@@ -315,7 +338,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         // user trapped in an authenticated UI.
       }
     }
-  }, []);
+  }, [limpiarSesionLocal]);
 
   const value = useMemo<AuthContextValue>(() => ({
     status,
@@ -325,6 +348,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     intentosRestantes: preAuth?.intentosRestantes ?? null,
     reenviarCodigo,
     notice,
+    tipoAviso,
+    finalizarSesionPorDesactivacion,
     login,
     register,
     verifyCode,
@@ -337,6 +362,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     login,
     logout,
     notice,
+    tipoAviso,
+    finalizarSesionPorDesactivacion,
     preAuth?.mensaje,
     preAuth?.intentosRestantes,
     reenvioDisponibleEn,

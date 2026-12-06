@@ -10,6 +10,7 @@ export function AuthScreen() {
   const {
     status,
     notice,
+    tipoAviso,
     preAuthMessage,
     reenvioDisponibleEn,
     intentosRestantes,
@@ -54,6 +55,10 @@ export function AuthScreen() {
   const avisoDeEspera = esperaActiva
     ? <p id={idAvisoDeEspera} className="auth-wait" role="status">Podés pedir otro código en {tiempoRestante}.</p>
     : null;
+
+  const aviso = error
+    ? <p className="auth-error" role="alert">{error}</p>
+    : notice && <p className={tipoAviso === "exito" ? "auth-success" : "auth-error"} role={tipoAviso === "exito" ? "status" : "alert"}>{notice}</p>;
 
   const run = async (action: () => Promise<void>, esReenvio = false) => {
     // Evita envíos duplicados incluso antes de que React actualice el botón.
@@ -159,7 +164,7 @@ export function AuthScreen() {
                   : <>Podés intentar este código <strong>{intentosRestantes}</strong> {intentosRestantes === 1 ? "vez" : "veces"} más antes de que se anule.</>}</span>
               </p>
             )}
-            {(error || notice) && <p className="auth-error" role="alert">{error || notice}</p>}
+            {aviso}
             <button className="primary" type="submit" disabled={submitting || intentosRestantes === 0}>
               {submitting && !reenviando ? "Verificando…" : "Verificar código"}<ChevronRight />
             </button>
@@ -198,7 +203,7 @@ export function AuthScreen() {
             <div className="input-icon"><ShieldCheck /><input name="password" required minLength={registerMode ? 8 : undefined} type={showPass ? "text" : "password"} autoComplete={registerMode ? "new-password" : "current-password"} /><button type="button" onClick={() => setShowPass(!showPass)}>{showPass ? "Ocultar" : "Ver"}</button></div>
           </label>
           {registerMode && <label>Repetir contraseña<input name="passwordConfirmation" required minLength={8} type={showPass ? "text" : "password"} autoComplete="new-password" placeholder="••••••••" /></label>}
-          {(error || notice) && <p className="auth-error" role="alert">{error || notice}</p>}
+          {aviso}
           {avisoDeEspera}
           <button className="primary" type="submit" disabled={submitting || (!registerMode && esperaActiva)}>{submitting ? "Conectando…" : registerMode ? "Crear cuenta" : "Ingresar"}<ChevronRight /></button>
         </form>

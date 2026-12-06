@@ -20,11 +20,12 @@ El lector admite los records y escalares usados actualmente. Rechaza estructuras
 
 ## Cobertura por módulo
 
-En todos se comparan request y response con los DTO (18 DTO en total), y se revisa el código con TypeScript/ESLint.
+Se comparan los 18 DTO de los módulos existentes y el formato público ErrorResponse de Cuenta. DELETE /usuario/me no tiene DTO de entrada ni cuerpo de éxito. El código afectado se revisa con TypeScript/ESLint.
 
 | Módulo | Pruebas funcionales y límites implementados |
 |---|---|
 | Autenticación | Registro/login/verificación/reenvío/estado/refresh/logout/perfil; ceros iniciales del código, intentos y espera cero, conversión segundos→milisegundos, persistencia del plazo, preautenticación anterior sin metadatos y limpieza de sesión. Además se conserva la suite existente de 27 casos. |
+| Cuenta — WEB-AUT-04 | Confirmación exacta, cancelación, bloqueo y duplicados; integración Configuración → diálogo → hook → cliente HTTP → sesión; 204 Free/Premium, 409/500 con acceso conservado y reintento, conexión perdida, contrato de errores, descarte de datos privados y respuesta tardía, rechazo de otras sesiones y un solo refresh fallido. HTTP simulado; no acredita revocación real ni cancelaciones de MP. |
 | Mascotas | Formularios, nulos admitidos, campos vacíos, límites de texto/peso/edad/fechas, CRUD y errores HTTP, identificación por ID, listado/detalle, edición/borrado, permisos visibles y recarga única. Se conservan los fallos detectados anteriormente. |
 | Eventos clínicos | Cuatro tipos de request, campos opcionales omitidos, peso mínimo 0,01 y máximo 300; rechazo de valores fuera de rango y día futuro; medicación sin dosis, consulta sin diagnóstico, cambio de tipo sin arrastrar campos, reintento, asociación por ID y orden cronológico sin mutación. |
 | Recordatorios | Tres modalidades por API, programación completa y null, serie sin ocurrencia y ocurrencia con ID/fecha; estados, confirmación/desmarcado de únicos y borrado. Formulario de únicos: ahora/pasado/futuro, título vacío, mascota ausente u homónima y reintento. Presentación/orden según fecha efectiva de ocurrencia. |
@@ -36,7 +37,7 @@ Cada módulo tiene pruebas HTTP con fetch simulado: método, ruta, cuerpo, auten
 ## Cobertura que no se afirma
 
 - No se prueban aquí permisos reales, PostgreSQL, correo, pagos, almacenamiento, red ni un backend en ejecución. Los errores HTTP se simulan: se verifica su tratamiento por el cliente, no que el servidor aplique sus reglas.
-- No hay cobertura funcional completa de calendario, cuidado compartido, suscripciones/pagos, badges, auditoría, configuración ni aplicaciones nativas. Algunas pantallas son maquetas; TypeScript/ESLint pueden revisarlas sin que eso equivalga a probar sus casos de uso.
+- No hay cobertura funcional completa de calendario, cuidado compartido, suscripciones/pagos, badges, auditoría, configuración fuera de la desactivación de cuenta ni aplicaciones nativas. Algunas pantallas son maquetas; TypeScript/ESLint pueden revisarlas sin que eso equivalga a probar sus casos de uso.
 - Recordatorios: no se cubre la selección de una ocurrencia para confirmar/desmarcar desde la web. Las firmas actuales no reciben `idOcurrencia`. Tampoco se afirma cobertura de un formulario de recurrencias: el formulario actual crea únicos.
 - Los tests de formularios verifican datos entregados a `onSave`; los de API verifican la serialización HTTP por separado. No reemplazan un recorrido completo en navegador.
 - Las reglas de permisos y de eliminación con discrepancias documentales de Mascotas quedan pendientes de confirmar en sus incidencias; una aserción fallida no demuestra por sí sola una vulnerabilidad del servidor.
@@ -107,3 +108,34 @@ Publicado en `frontend` mediante el commit `ee0d9a3fd046171bab3538e0c064a491613a
 El push disparó automáticamente la [primera ejecución](https://github.com/EstebanCandioti/MisMascotas/actions/runs/47576908098). Instalación, ESLint, 27 pruebas existentes de autenticación, build, resumen y subida del artifact terminaron correctamente. TypeScript informó los mismos cinco errores de autenticación. Vitest repitió exactamente el resultado local: 328 aprobadas, 11 fallidas y 8 omitidas de 347 casos.
 
 El job terminó fallido por esas comprobaciones. El artifact `pruebas-frontend-web-1-1` contiene el resumen, HTML, JSON, JUnit y logs. La [evidencia remota](evidencias/frontend-web-2026-12-05/primera_ejecucion_github.json) registra el resultado. `validaciones.json` conserva el snapshot de las comprobaciones locales anteriores a esta publicación.
+
+
+## Incorporación de WEB-AUT-04
+
+La cobertura de Cuenta se ejecuta mediante los comandos y disparadores existentes. El resumen incluye
+la fila **Cuenta — WEB-AUT-04** y mantiene visibles todos los fallos de otros módulos.
+La descarga parcial del backend incluye ahora `Exception`, además de `DTO`, para comparar `ErrorResponse`.
+No se cambió `BACKEND_REF`, que sigue fijado a `054e191ceaebcf5a7b661e65fd14457be64f6a24`, ni los disparadores del workflow.
+
+Para ejecutar solamente el ticket:
+
+```powershell
+$env:FRONTEND_BACKEND_DIR = 'D:/AAAIES/PP 2/backend'
+npm run typecheck:web
+npm run lint:web
+npm run test:web -- tests/cuenta
+```
+
+Para generar el informe completo que usa la pipeline:
+
+```powershell
+npm run test:web:reporte
+npm run resumen:web
+```
+
+El detalle de criterios, límites, resultados iniciales/finales y fallos conservados se registra en
+[WEB-AUT-04: cobertura y resultados](web_aut_04.md). Esta incorporación no cambia funcionalidades
+para hacer pasar las pruebas. La validación local no equivale a publicar ni ejecutar una nueva corrida en GitHub.
+
+
+Resultado de la incorporación WEB-AUT-04: **28 casos de Cuenta aprobados**; suite completa con **356 aprobados, 11 fallidos y 8 omitidos**. TypeScript y ESLint aprobados, 27 casos existentes de autenticación aprobados. No se agregaron fallos frente a la línea base. Evidencia y comandos en [web_aut_04.md](web_aut_04.md).

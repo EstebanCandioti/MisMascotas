@@ -4,11 +4,11 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 type Campo = { nombre: string; tipos: string[]; nullable: boolean; opcional: boolean; admiteUndefined?: boolean };
-type Politica = { nulos?: string[]; locales?: string[]; solicitud?: boolean };
+type Politica = { nulos?: string[]; locales?: string[]; solicitud?: boolean; directorio?: "DTO" | "Exception" };
 const backend = path.resolve(process.env.FRONTEND_BACKEND_DIR ?? process.env.MASCOTAS_BACKEND_DIR ?? "../backend");
 const programa = ts.createProgram([
   "auth", "pets", "clinical-events", "reminders", "albums", "photos",
-].map((modulo) => path.resolve(`features/${modulo}/types.ts`)), {
+].map((modulo) => path.resolve(`features/${modulo}/types.ts`)).concat(path.resolve("lib/api/api-error.ts")), {
   strict: true, exactOptionalPropertyTypes: true, skipLibCheck: true,
   target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -42,7 +42,7 @@ function sinAnotaciones(texto: string): string {
 }
 
 function leerJava(dto: string, politica: Politica): Campo[] {
-  const fuente = readFileSync(path.join(backend, "src/main/java/com/MisMascotas/backend/DTO", `${dto}.java`), "utf8")
+  const fuente = readFileSync(path.join(backend, "src/main/java/com/MisMascotas/backend", politica.directorio ?? "DTO", `${dto}.java`), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   const record = new RegExp(`record\\s+${dto}\\s*\\(`).exec(fuente);
   if (!record) throw new Error(`DTO no soportado (se esperaba record): ${dto}`);

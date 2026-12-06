@@ -40,7 +40,9 @@ jobs:
           repository: ${{ github.repository }}
           ref: ${{ env.BACKEND_REF }}
           path: referencia-backend
-          sparse-checkout: backend/src/main/java/com/MisMascotas/backend/DTO
+          sparse-checkout: |
+            backend/src/main/java/com/MisMascotas/backend/DTO
+            backend/src/main/java/com/MisMascotas/backend/Exception
           persist-credentials: false
 
       - name: Preparar Node y caché de descargas npm

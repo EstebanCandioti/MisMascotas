@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   test: {
     name: "Frontend web", environment: "jsdom",
-    include: ["tests/{mascotas,autenticacion,eventos-clinicos,recordatorios,albumes,fotos}/**/*.test.{ts,tsx}"],
+    include: ["tests/{mascotas,autenticacion,cuenta,eventos-clinicos,recordatorios,albumes,fotos}/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/mascotas/preparacion.ts"], maxWorkers: 2,
     restoreMocks: true, clearMocks: true, unstubGlobals: true, testTimeout: 5000,
   },

@@ -4,7 +4,7 @@ import path from "node:path";
 const carpeta = ".vitest/web";
 mkdirSync(carpeta, { recursive: true });
 const archivo = path.join(carpeta, "resultados.json");
-const nombres = { autenticacion: "Autenticación", mascotas: "Mascotas", "eventos-clinicos": "Eventos clínicos", recordatorios: "Recordatorios", albumes: "Álbumes", fotos: "Fotos" };
+const nombres = { autenticacion: "Autenticación", cuenta: "Cuenta — WEB-AUT-04", mascotas: "Mascotas", "eventos-clinicos": "Eventos clínicos", recordatorios: "Recordatorios", albumes: "Álbumes", fotos: "Fotos" };
 const escapar = (valor) => String(valor).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const lineas = ["# Resultados del frontend web", "", `Backend de referencia: \`${process.env.BACKEND_REF ?? "consultar FRONTEND_BACKEND_DIR"}\`.`, "",
   "## Comprobaciones de código", "", "| Comprobación | Resultado |", "|---|---|"];

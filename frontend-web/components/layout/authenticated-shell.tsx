@@ -18,21 +18,28 @@ import { RemindersProvider } from "@/features/reminders/reminders-context";
 import { useReminders } from "@/features/reminders/use-reminders";
 
 export function AuthenticatedShell({ children }: PropsWithChildren) {
-  const { status, user } = useAuth();
-  const pathname = usePathname();
+  const { status } = useAuth();
   const router = useRouter();
-  const petsController = usePets(status === "authenticated");
-  const albumsController = useAlbums(status === "authenticated", petsController);
-  const remindersController = useReminders(status === "authenticated", petsController);
-  const clinicalEventsController = useClinicalEvents(status === "authenticated", petsController);
-  const userName = user?.nombre ?? "Usuario";
-  const userInitials = userName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "US";
 
   useEffect(() => {
     if (status !== "loading" && status !== "authenticated") router.replace("/login");
   }, [router, status]);
 
   if (status !== "authenticated") return <AuthScreen />;
+  return <ContenidoAutenticado>{children}</ContenidoAutenticado>;
+}
+
+function ContenidoAutenticado({ children }: PropsWithChildren) {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  // Los controladores y sus datos pertenecen al árbol privado. Al cerrar la sesión
+  // se desmontan por completo, incluidas sus referencias y actualizaciones pendientes.
+  const petsController = usePets(true);
+  const albumsController = useAlbums(true, petsController);
+  const remindersController = useReminders(true, petsController);
+  const clinicalEventsController = useClinicalEvents(true, petsController);
+  const userName = user?.nombre ?? "Usuario";
+  const userInitials = userName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "US";
 
   return (
     <PetsProvider value={petsController}>
