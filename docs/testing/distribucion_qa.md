@@ -1,81 +1,100 @@
 # Distribución local de MisMascotas para testers
 
-## Entrega publicada
+## Entrega actual preparada
 
-Versión: **qa-2026.10.25-01**, publicada el **25 de octubre de 2026**.
-Cuenta Docker Hub: **estebancandioti**. Las tres imágenes son públicas.
+Versión: **qa-2026.11.23-01**. Esquema inicial: **V9**. Seed para volúmenes nuevos:
+**qa-base-v2**.
 
-- [Backend](https://hub.docker.com/r/estebancandioti/mismascotas-backend).
-- [Web](https://hub.docker.com/r/estebancandioti/mismascotas-web).
-- [PostgreSQL QA con seed](https://hub.docker.com/r/estebancandioti/mismascotas-db-qa).
+Archivo para entregar:
 
-El archivo para entregar es
-`distribucion/qa-web/MisMascotas-QA-qa-2026.10.25-01.zip`.
-Incluye Compose, configuración QA lista para usar, guía, cuentas ficticias,
-identificación de versiones y sumas SHA-256. Los testers no necesitan el
-repositorio ni iniciar sesión en Docker Hub para descargar las imágenes.
+`distribucion/qa-web/MisMascotas-QA-qa-2026.11.23-01.zip`
 
-## Decisiones
+Incluye Compose, la configuración ficticia ya utilizada, guía, cuentas, versiones
+y sumas SHA-256. QA mantiene los dos comandos del README, sin instalar Java, Node,
+Git, PostgreSQL o Postman para las pruebas Web.
 
-- El Compose distribuido usa `image`, sin `build` ni montajes de código/SQL del
-  repositorio. El ZIP basta para arrancar.
-- Backend y Web se reetiquetaron desde las imágenes realmente usadas en las
-  tandas: no se reconstruyó silenciosamente otra versión del código. El commit
-  de origen de esos builds sigue sin verificarse. `version.json` conserva sus IDs.
-- La imagen `mismascotas-db-qa` incorpora la estructura, catálogo y seed ficticio
-  `qa-base-v1`. No contiene un respaldo del volumen usado para ejecutar pruebas.
-- El inicializador habilita el contexto QA exigido por el SQL existente. Escribe
-  una marca solo tras completar el seed; el control de salud exige esa marca y
-  disponibilidad TCP. Así no se inicia el backend sobre una carga parcial.
-- El seed se ejecuta únicamente sobre el volumen vacío de esta imagen. Recrear
-  contenedores conserva datos y no restaura el seed.
-- El proyecto de distribución es `mismascotas-qa`, con red y volumen propios.
-  No comparte `mismascotas_web_testing_db` ni sustituye el Compose de desarrollo.
-- Web/API/Mailpit se publican solo en localhost. Los puertos son 3000/8080/8025;
-  la API está incorporada en la imagen Web con destino `http://localhost:8080`.
-- Las claves entregadas son ficticias, públicas y exclusivas de QA local. El
-  correo termina en Mailpit; no se entregan credenciales SMTP ni de Docker Hub.
-- Los digests del Compose fijan las tres imágenes aunque una etiqueta cambie.
-  Para una nueva entrega, usar otra versión: no sobrescribir esta etiqueta.
+## Imágenes y procedencia
 
-## Verificación de esta entrega
+Backend y DB se publicaron por la pipeline del commit
+`21c28c70628a4fbbd618e3915bcddde5db94391d` de `backend`:
 
-Se levantó un proyecto temporal independiente con volumen inicialmente vacío:
+- `estebancandioti/mismascotas-backend:sha-21c28c70628a4fbbd618e3915bcddde5db94391d`.
+- `estebancandioti/mismascotas-db-qa:sha-21c28c70628a4fbbd618e3915bcddde5db94391d`.
 
-- Los cuatro servicios alcanzaron estado saludable.
-- Se cargaron seis usuarios, 15 mascotas, 20 eventos clínicos y 15 recordatorios.
-- Las seis cuentas completaron login y 2FA mediante el Mailpit temporal.
-- Se contrastaron identidad, plan y cantidad de mascotas de cada cuenta.
-- La página de login Web devolvió HTTP 200 y el perfil sin token devolvió 401.
-- Una cuenta temporal creada durante la comprobación permaneció después de
-  retirar y recrear los contenedores: el seed no se reaplicó.
-- Se verificó sin autenticación la visibilidad pública y la etiqueta de las tres
-  imágenes en Docker Hub.
+[Ejecución de la pipeline](https://github.com/EstebanCandioti/MisMascotas/actions/runs/45293941138):
+481 pruebas aprobadas y verificación del seed, arranque y persistencia de las imágenes.
 
-Para no interferir con el entorno de tandas, la comprobación usó puertos
-alternativos 13001/18081/18026. No se repitió la suite Selenium completa sobre
-esa instancia ni se certificó otra PC. Antes de distribuir al resto del equipo,
-un tester debe ensayar el ZIP en su propia PC siguiendo solamente la guía.
+La Web conserva `estebancandioti/mismascotas-web:qa-2026.10.25-01`; no se reconstruye
+ni se atribuye un commit de origen que no está verificado. Mailpit conserva v1.31.5.
+Las imágenes de aplicación son públicas y sus digests están fijados en Compose.
 
-Estas son comprobaciones de distribución, no nuevas aprobaciones de casos de
-la matriz. El historial de pruebas y el volumen QA original no se modificaron.
+Las fuentes de la imagen DB y el backend de esta entrega están en el commit anterior
+de la rama `backend`, no en las recetas históricas del checkout de testing:
 
-## Fuentes y mantenimiento
+- [Dockerfile DB](https://github.com/EstebanCandioti/MisMascotas/blob/21c28c70628a4fbbd618e3915bcddde5db94391d/docker/qa-db/Dockerfile).
+- [Base consolidada B9](https://github.com/EstebanCandioti/MisMascotas/blob/21c28c70628a4fbbd618e3915bcddde5db94391d/backend/src/main/resources/db/migration/B9__esquema_actual.sql).
+- [Contrato Flyway](https://github.com/EstebanCandioti/MisMascotas/blob/21c28c70628a4fbbd618e3915bcddde5db94391d/docs/flyway_qa.md).
 
-La receta de PostgreSQL está en `docker/qa-db/`, con un contexto de construcción
-restringido por `Dockerfile.dockerignore`. Reutiliza exclusivamente
-`DB/01-init.sql`, `DB/02-seed.sql` y `DB/qa/restablecer-seed.sql`.
+## Arranque, datos y actualización
 
-El procedimiento del seed del entorno habitual permanece en `seed_qa.md`.
-Sus scripts validan nombres de proyecto y servicios de ese entorno: no deben
-aplicarse sin adaptación al paquete `mismascotas-qa`. La restauración del paquete
-se definirá como operación explícita; iniciar o descargar imágenes no borra datos.
+- El paquete utiliza `image`, sin `build` ni montajes SQL del repositorio.
+- Se conserva el proyecto Compose `mismascotas-qa` y el volumen lógico `datos_qa`.
+- Un volumen vacío recibe directamente el esquema actual, 15 estados y seis usuarios,
+  15 mascotas, 20 eventos clínicos y 15 recordatorios ficticios.
+- El backend tiene habilitados Flyway y la adopción verificada de QA. Registra V9
+  para la base actual; sobre la estructura histórica reconocida registra V1 y aplica
+  las actualizaciones. Una estructura desconocida detiene el arranque para revisión.
+- La actualización no borra el volumen ni recarga el seed. Se comprueba disponibilidad
+  TCP e inicialización antes de arrancar el backend, y luego su estado saludable.
+- Los scripts de restauración de la pila de desarrollo `mismascotas-web-testing`
+  no deben ejecutarse sin adaptar su alcance al paquete de distribución.
+- Una vez migrada la base, no volver a imágenes anteriores sobre ese volumen sin
+  revisar compatibilidad y respaldos.
 
-El paquete actual está preparado para Linux amd64, usado desde Docker Desktop
-en una PC Intel/AMD de 64 bits. No se verificó Mac/ARM.
+Web, API y Mailpit siguen publicándose solo en localhost: 3000, 8080 y 8025.
+La URL de API está incorporada en la Web como `http://localhost:8080`; cambiarla
+requiere otra imagen Web. Se mantiene el soporte verificado `linux/amd64`.
 
-Documentación de referencia:
+La configuración distribuida contiene solo valores ficticios y una clave pública
+de QA. SMTP apunta exclusivamente a Mailpit. No se distribuyen credenciales de
+Supabase, Mercado Pago, correo real ni Docker Hub.
 
-- [Inicio ordenado y controles de salud de Compose](https://docs.docker.com/compose/how-tos/startup-order/).
-- [Inicialización de la imagen oficial de PostgreSQL](https://hub.docker.com/_/postgres).
-- [Repositorios y visibilidad en Docker Hub](https://docs.docker.com/docker-hub/repos/create/).
+## Alcance funcional
+
+La Web histórica conserva sus pantallas y defectos conocidos; esta entrega no
+agrega interfaz Premium. El backend incluye el nuevo ciclo de suscripciones y
+webhook. Las pruebas reales de MP requieren coordinación y configuración específica,
+incluida la recepción pública del webhook; el paquete por sí solo no publica esa URL.
+
+## Validación de la distribución
+
+La comprobación usa un proyecto Docker temporal con volumen propio, sin modificar
+la base existente de QA ni Supabase. Prueba el Compose entregado en los puertos
+reales cuando están libres:
+
+1. Instalación nueva: cuatro servicios saludables, cantidades del seed y baseline V9.
+2. Web accesible por HTTP, API protegida sin token y seis cuentas con login/2FA
+   mediante API y Mailpit, comprobando perfil, Premium y mascotas.
+3. Arranque de la entrega histórica en otro volumen temporal, agregado de una cuenta
+   y modificación de una nota.
+4. Actualización de ese mismo volumen con las imágenes nuevas; comparación de todos
+   los valores de usuarios, mascotas, eventos y recordatorios antes/después.
+5. Recreación de contenedores conservando el volumen; los datos y el historial permanecen.
+
+`version.json` conserva los resultados concretos de la ejecución y los digests.
+No se presenta esta comprobación como una nueva suite Selenium completa: las pruebas
+de login/2FA se realizan por API. Los contenedores y volúmenes temporales se retiran
+al terminar; el volumen habitual de los testers no se usa en la validación.
+
+## Mantenimiento del ZIP
+
+Actualizar imágenes/versiones, ejecutar la validación, regenerar `version.json`,
+`SHA256SUMS.txt` y el ZIP. Comprobar que sus seis entradas coincidan con los archivos
+distribuidos. Una nueva imagen en Docker Hub no modifica un paquete fijado por digest;
+la siguiente entrega debe actualizar sus referencias y su versión.
+
+## Entrega anterior
+
+El ZIP `MisMascotas-QA-qa-2026.10.25-01.zip` se conserva como registro histórico.
+Usaba seed qa-base-v1 y builds de backend/Web cuyo commit no estaba verificado.
+Para una instalación o actualización actual se entrega el ZIP del 23 de noviembre.

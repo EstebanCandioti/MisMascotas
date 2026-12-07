@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PetAvatar, petAgeLabel, petSummary } from "@/features/pets/pet-presentation";
 import { mascota } from "./datos";
@@ -37,5 +37,33 @@ describe("Presentación de datos de mascota", () => {
     const { container } = render(<PetAvatar pet={mascota({ fotoPerfil: "https://imagenes.test/luna.png" })} />);
     expect(container.querySelector("img")?.getAttribute("src")).toBe("https://imagenes.test/luna.png");
     expect(screen.getByLabelText("Luna, Gato")).toBeDefined();
+  });
+});
+
+
+describe("Imagen elegida y recuperación ante fallos", () => {
+  it("resuelve un avatar conocido desde la lista permitida", () => {
+    const { container } = render(<PetAvatar pet={mascota({ avatarId: "gato-gris" })} />);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("/avatares/gato-gris.svg");
+    expect(screen.getByLabelText("Luna, Gato")).toBeDefined();
+  });
+  it.each(["desconocido", "../../ajeno.svg"])("un ID desconocido usa respaldo: %s", (avatarId) => {
+    const { container } = render(<PetAvatar pet={mascota({ avatarId })} />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByLabelText("Luna, Gato").textContent).toContain("🐱");
+  });
+  it.each([mascota({ fotoPerfil: "https://imagenes.test/rota.png" }), mascota({ avatarId: "gato-gris" })])("un fallo de imagen usa respaldo y no reintenta", (pet) => {
+    const { container, rerender } = render(<PetAvatar pet={pet} />);
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelector("img")).toBeNull();
+    rerender(<PetAvatar pet={{ ...pet }} />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByLabelText("Luna, Gato").textContent).toContain("🐱");
+  });
+  it.each([mascota({ fotoPerfil: "https://imagenes.test/nueva.png" }), mascota({ avatarId: "perro-miel" })])("una imagen nueva no hereda el fallo anterior", (pet) => {
+    const { container, rerender } = render(<PetAvatar pet={mascota({ avatarId: "gato-gris" })} />);
+    fireEvent.error(container.querySelector("img")!);
+    rerender(<PetAvatar pet={pet} />);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(pet.fotoPerfil ?? "/avatares/perro-miel.svg");
   });
 });

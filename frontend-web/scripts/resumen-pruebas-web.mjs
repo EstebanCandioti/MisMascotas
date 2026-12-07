@@ -24,7 +24,8 @@ if (existsSync(archivo)) {
     for (const caso of casos.filter((c) => c.status === "failed")) fallos.push({ nombre, caso });
   }
   lineas.push("", `**Total Vitest:** ${informe.numPassedTests} aprobadas, ${informe.numFailedTests} fallidas, ${informe.numPendingTests} omitidas.`, "",
-    "Las ocho pruebas de respuestas incompatibles están pospuestas por decisión de alcance; no cuentan como aprobadas.", "", "## Detalle de fallos", "");
+    "Las ocho pruebas de respuestas incompatibles están pospuestas por decisión de alcance; no cuentan como aprobadas.",
+    "También se posterga hasta después del MVP el alta pendiente tras deshabilitar usePets: el flujo actual desmonta el hook al salir y no utiliza esa transición. Las pruebas de aislamiento entre sesiones siguen activas.", "", "## Detalle de fallos", "");
   for (const { nombre, caso } of fallos) {
     const detalle = (caso.failureMessages ?? []).join("\n").replace(/\u001b\[[0-9;]*m/g, "");
     lineas.push(`<details><summary>${escapar(nombre + " — " + caso.fullName)}</summary>`, "", `<pre>${escapar(detalle.slice(0, 6000))}</pre>`, "", "</details>", "");

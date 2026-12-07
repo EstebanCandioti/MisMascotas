@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configureApiAuth } from "@/lib/api/api-client";
 import { ApiError } from "@/lib/api/api-error";
 import { createPet, deletePet, getPet, listPets, updatePet } from "@/features/pets/api";
+import type { CambioImagen } from "@/features/pets/types";
 import { ID_MASCOTA, ID_OTRA, mascota, solicitud } from "./datos";
 
 vi.mock("@/lib/config/api-config", () => ({ API_URL: "https://api.mascotas.test" }));
@@ -113,5 +114,44 @@ describe.skip("Pendiente: validación de respuestas incompatibles del backend", 
   it("listado rechaza elementos null", async () => {
     responder([null]);
     await expect(listPets()).rejects.toBeInstanceOf(Error);
+  });
+});
+
+
+describe("Transporte del contrato de imagen nuevo y compatibilidad", () => {
+  const intenciones: CambioImagen[] = [{ tipo: "avatar", avatarId: "gato-gris" }, { tipo: "foto", url: "https://imagenes.test/a.png" }, { tipo: "quitar" }];
+  it.each(intenciones)("POST y PUT envían exactamente la intención $tipo", async (cambioImagen) => {
+    const respuesta = mascota({ avatarId: "gato-gris" });
+    const fetchSimulado = responder(respuesta);
+    const datos = solicitud({ cambioImagen });
+    expect(await createPet(datos)).toEqual(respuesta);
+    expect(await updatePet(ID_MASCOTA, datos)).toEqual(respuesta);
+    expect(fetchSimulado).toHaveBeenCalledTimes(2);
+    for (const [indice, metodo] of ["POST", "PUT"].entries()) {
+      const [ruta, opciones] = fetchSimulado.mock.calls[indice]!;
+      expect(opciones?.method).toBe(metodo);
+      expect(ruta).toBe("https://api.mascotas.test/mascotas" + (metodo === "PUT" ? "/" + ID_MASCOTA : ""));
+      expect(new Headers(opciones?.headers).get("Authorization")).toBe("Bearer acceso-ficticio");
+      expect(JSON.parse(String(opciones?.body))).toEqual(datos);
+      expect(JSON.parse(String(opciones?.body))).not.toHaveProperty("fotoPerfil");
+      expect(JSON.parse(String(opciones?.body))).not.toHaveProperty("fotoPerfilInformada");
+    }
+  });
+  it("omitir intención no se convierte en quitar ni en foto null", async () => {
+    const fetchSimulado = responder(mascota({ avatarId: "gato-gris" }));
+    const pedido = solicitud(); delete pedido.fotoPerfil;
+    await updatePet(ID_MASCOTA, pedido);
+    expect(JSON.parse(String(fetchSimulado.mock.calls[0]![1]?.body))).toEqual(pedido);
+    expect(JSON.parse(String(fetchSimulado.mock.calls[0]![1]?.body))).not.toHaveProperty("cambioImagen");
+    expect(JSON.parse(String(fetchSimulado.mock.calls[0]![1]?.body))).not.toHaveProperty("fotoPerfil");
+  });
+  it.each([400, 403, 500])("error %s conserva el mensaje y no intenta refresh ni repite el guardado", async (status) => {
+    desconectar();
+    const renovar = vi.fn(async () => sesion);
+    desconectar = configureApiAuth({ getSession: () => sesion, refreshSession: renovar, onSessionExpired: vi.fn() });
+    const fetchSimulado = responder({ codigo: status === 403 ? "PREMIUM_REQUERIDO" : "ERROR_VALIDACION", mensaje: "Imagen rechazada", timestamp: "2026-12-06T18:00:00Z" }, status);
+    await expect(updatePet(ID_MASCOTA, solicitud({ cambioImagen: { tipo: "foto", url: "https://imagenes.test/a.png" } })))
+      .rejects.toMatchObject({ status, message: "Imagen rechazada" });
+    expect(renovar).not.toHaveBeenCalled(); expect(fetchSimulado).toHaveBeenCalledOnce();
   });
 });

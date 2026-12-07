@@ -1,0 +1,2204 @@
+{
+  "fecha": "2026-12-06",
+  "backend_ref": "f0503a4e41bf105a884c4205d014cad6e6132c2f",
+  "frontend_base": "0d3f5dd8b38c86980aa503e066a5730156eb318a",
+  "frontend_estado": "cambios locales sin commit",
+  "comandos": {
+    "check_web": "aprobado",
+    "auth_node": {
+      "aprobadas": 27,
+      "fallidas": 0
+    },
+    "build_windows": "aprobado"
+  },
+  "vitest": {
+    "aprobadas": 444,
+    "fallidas": 7,
+    "omitidas": 9,
+    "total": 460,
+    "archivos": 33
+  },
+  "comparacion_historica": {
+    "referencia": "docs/testing/evidencias/frontend-web-2026-12-05/resultados.json",
+    "sha256": "64a994001a35fdabd9c61f9907e405850d696c64341e21240d31fd3659cf4a5a",
+    "sin_fallos_nuevos": true
+  },
+  "fallos_previos": [
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "caso": "Listado y detalle según datos y estado CU13/CU14: una mascota compartida no ofrece editar ni eliminar como propietario"
+    },
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "caso": "Listado y detalle según datos y estado una respuesta tardía del detalle anterior no sustituye la mascota de la ruta actual"
+    },
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "caso": "Eliminación: confirmación y recuperación CU14 paso 4: advierte que los cuidadores perderán acceso"
+    },
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "caso": "Eliminación: confirmación y recuperación CU14 paso 5: ofrece exportar el historial antes de eliminar"
+    },
+    {
+      "archivo": "tests/mascotas/presentacion.test.tsx",
+      "caso": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-02-30"
+    },
+    {
+      "archivo": "tests/mascotas/presentacion.test.tsx",
+      "caso": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-12-06"
+    },
+    {
+      "archivo": "tests/recordatorios/presentacion.test.ts",
+      "caso": "una ocurrencia se ordena por fechaProgramada y no por el inicio histórico de su serie"
+    }
+  ],
+  "suites": [
+    {
+      "archivo": "tests/albumes/api.test.ts",
+      "aprobadas": 12,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "listado vacío conserva []",
+          "estado": "passed"
+        },
+        {
+          "nombre": "detalle conserva descripción null y cantidad de fotos cero",
+          "estado": "passed"
+        },
+        {
+          "nombre": "alta conserva Unicode, mascota y descripción null",
+          "estado": "passed"
+        },
+        {
+          "nombre": "edición conserva cada campo del request",
+          "estado": "passed"
+        },
+        {
+          "nombre": "borrado 204 sin intentar interpretar un JSON",
+          "estado": "passed"
+        },
+        {
+          "nombre": "el identificador no altera la ruta",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 400 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 403 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 404 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 409 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 500 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una desconexión informa un error de red",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/albumes/contrato.test.ts",
+      "aprobadas": 12,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Contrato declarado AlbumResponseDTO / Album conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumResponseDTO / Album idAlbum: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumResponseDTO / Album nombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumResponseDTO / Album descripcion: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumResponseDTO / Album mascotaId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumResponseDTO / Album creadoPorId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumResponseDTO / Album creadoEn: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumResponseDTO / Album cantidadFotos: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumRequestDTO / AlbumRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumRequestDTO / AlbumRequest nombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumRequestDTO / AlbumRequest descripcion: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AlbumRequestDTO / AlbumRequest mascotaId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/albumes/formulario.test.tsx",
+      "aprobadas": 8,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "convierte descripción vacía a null y conserva mascota y Unicode",
+          "estado": "passed"
+        },
+        {
+          "nombre": "nombre vacío o espacios (\"\") no guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "nombre vacío o espacios (\"   \") no guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "sin mascotas no inventa un identificador",
+          "estado": "passed"
+        },
+        {
+          "nombre": "admite nombre de 150 caracteres y limita el siguiente",
+          "estado": "passed"
+        },
+        {
+          "nombre": "edición conserva la asociación aunque el select esté deshabilitado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "un rechazo conserva los datos y permite reintentar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "cancelar no guarda",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/autenticacion/api.test.ts",
+      "aprobadas": 14,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "registro conserva todos los campos y estado con ceros",
+          "estado": "passed"
+        },
+        {
+          "nombre": "login no adjunta una sesión anterior",
+          "estado": "passed"
+        },
+        {
+          "nombre": "código conserva ceros iniciales y usa el token de preautenticación",
+          "estado": "passed"
+        },
+        {
+          "nombre": "reenvío usa preautenticación",
+          "estado": "passed"
+        },
+        {
+          "nombre": "consulta de intentos y espera cero",
+          "estado": "passed"
+        },
+        {
+          "nombre": "renovación usa solo el refresh token del argumento",
+          "estado": "passed"
+        },
+        {
+          "nombre": "logout acepta 204",
+          "estado": "passed"
+        },
+        {
+          "nombre": "perfil conserva esPremium false",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 400 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 403 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 404 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 409 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 500 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una desconexión informa un error de red",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/autenticacion/contrato.test.ts",
+      "aprobadas": 30,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Contrato declarado AuthResponseDTO / AuthSession conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AuthResponseDTO / AuthSession accessToken: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AuthResponseDTO / AuthSession refreshToken: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AuthResponseDTO / AuthSession tipo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado AuthResponseDTO / AuthSession accessTokenExpiraEn: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginResponseDTO / PreAuthResponse conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginResponseDTO / PreAuthResponse token: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginResponseDTO / PreAuthResponse tipo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginResponseDTO / PreAuthResponse mensaje: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginResponseDTO / PreAuthResponse reenvioDisponibleEnSegundos: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginResponseDTO / PreAuthResponse intentosRestantes: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EstadoCodigoVerificacionResponseDTO / EstadoCodigoResponse conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EstadoCodigoVerificacionResponseDTO / EstadoCodigoResponse intentosRestantes: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EstadoCodigoVerificacionResponseDTO / EstadoCodigoResponse reenvioDisponibleEnSegundos: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado UsuarioResponseDTO / UserProfile conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado UsuarioResponseDTO / UserProfile idUsuario: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado UsuarioResponseDTO / UserProfile nombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado UsuarioResponseDTO / UserProfile email: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado UsuarioResponseDTO / UserProfile esPremium: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginRequestDTO / LoginRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginRequestDTO / LoginRequest email: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado LoginRequestDTO / LoginRequest password: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RegistroRequestDTO / RegisterRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RegistroRequestDTO / RegisterRequest nombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RegistroRequestDTO / RegisterRequest email: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RegistroRequestDTO / RegisterRequest password: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado VerificarCodigoRequestDTO / VerifyCodeRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado VerificarCodigoRequestDTO / VerifyCodeRequest codigo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RefreshTokenRequestDTO / RefreshTokenRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RefreshTokenRequestDTO / RefreshTokenRequest refreshToken: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/autenticacion/estado.test.ts",
+      "aprobadas": 5,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "espera cero habilita el reenvío ahora y conserva cero intentos",
+          "estado": "passed"
+        },
+        {
+          "nombre": "convierte segundos a milisegundos sin modificar las credenciales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "recargar el almacenamiento no reinicia el plazo del código",
+          "estado": "passed"
+        },
+        {
+          "nombre": "recupera una preautenticación anterior sin metadatos opcionales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "eliminar preautenticación no elimina una sesión autenticada",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/api.test.ts",
+      "aprobadas": 15,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "alta PESO: conserva valores y omite opcionales ausentes",
+          "estado": "passed"
+        },
+        {
+          "nombre": "alta VACUNA: conserva valores y omite opcionales ausentes",
+          "estado": "passed"
+        },
+        {
+          "nombre": "alta MEDICACION: conserva valores y omite opcionales ausentes",
+          "estado": "passed"
+        },
+        {
+          "nombre": "alta CONSULTA_VETERINARIA: conserva valores y omite opcionales ausentes",
+          "estado": "passed"
+        },
+        {
+          "nombre": "listado vacío sin filtro",
+          "estado": "passed"
+        },
+        {
+          "nombre": "codifica filtro e identificador",
+          "estado": "passed"
+        },
+        {
+          "nombre": "detalle conserva campos null y decimal",
+          "estado": "passed"
+        },
+        {
+          "nombre": "edición conserva el peso máximo acordado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "borrado 204",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 400 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 403 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 404 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 409 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 500 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una desconexión informa un error de red",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/contrato.test.ts",
+      "aprobadas": 24,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse idEvento: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse mascotaId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse registradoPorId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse registradoPorNombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse tipo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse fecha: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse nombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse dosis: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse valorPeso: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse motivo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse diagnostico: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse observaciones: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoResponseDTO / ClinicalEventResponse creadoEn: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest mascotaId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest tipo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest fecha: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest nombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest dosis: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest valorPeso: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest motivo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest diagnostico: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado EventoClinicoRequestDTO / ClinicalEventRequest observaciones: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/formulario.test.tsx",
+      "aprobadas": 10,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "peso límite 0.01 kg conserva valor y fecha argentina convertida a UTC",
+          "estado": "passed"
+        },
+        {
+          "nombre": "peso límite 300 kg conserva valor y fecha argentina convertida a UTC",
+          "estado": "passed"
+        },
+        {
+          "nombre": "peso fuera de rango 0 no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "peso fuera de rango -1 no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "peso fuera de rango 300.01 no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "día futuro no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "medicación sin dosis no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "consulta con diagnóstico vacío omite opcionales en vez de inventar texto",
+          "estado": "passed"
+        },
+        {
+          "nombre": "cambiar vacuna por peso no envía campos del tipo anterior",
+          "estado": "passed"
+        },
+        {
+          "nombre": "error de guardado conserva el peso para reintentar",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/presentacion.test.ts",
+      "aprobadas": 5,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "asocia por ID aunque haya mascotas homónimas",
+          "estado": "passed"
+        },
+        {
+          "nombre": "sin mascota disponible conserva el evento y usa una etiqueta local",
+          "estado": "passed"
+        },
+        {
+          "nombre": "ordena por instante aunque las fechas tengan offsets distintos, sin mutar la entrada",
+          "estado": "passed"
+        },
+        {
+          "nombre": "peso decimal se muestra sin convertirlo a entero",
+          "estado": "passed"
+        },
+        {
+          "nombre": "consulta sin motivo informado tiene descripción legible",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/cuenta/api.test.ts",
+      "aprobadas": 2,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "DELETE propio envía Bearer sin ID ni body y admite el 204 vacío",
+          "estado": "passed"
+        },
+        {
+          "nombre": "un 409 conserva el código y no repite el DELETE",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/cuenta/contrato.test.ts",
+      "aprobadas": 4,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Contrato declarado ErrorResponse / BackendErrorBody conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado ErrorResponse / BackendErrorBody codigo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado ErrorResponse / BackendErrorBody mensaje: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado ErrorResponse / BackendErrorBody timestamp: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/cuenta/datos-privados.test.tsx",
+      "aprobadas": 1,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "el 204 descarta los contextos privados y una respuesta antigua no se filtra a otra cuenta",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/cuenta/dialogo.test.tsx",
+      "aprobadas": 9,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Confirmación de desactivación exige exactamente desactivar y se deshabilita al borrar una letra",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Confirmación de desactivación cancelar no envía la operación y restaura el desplazamiento al desmontar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Confirmación de desactivación durante el envío bloquea controles, Escape y nuevos envíos; un 409 habilita reintentar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "el hook comparte el envío y limpia la sesión únicamente después del éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "un error no limpia la sesión ni anuncia éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "un error no limpia la sesión ni anuncia éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "un error no limpia la sesión ni anuncia éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "la confirmación explica sesiones, datos y renovaciones sin prometer un reembolso",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Escape permite cancelar antes del envío y el clic fuera no confirma ni cierra",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/cuenta/integracion.test.tsx",
+      "aprobadas": 5,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "WEB-AUT-04: un 204 limpia la sesión Free y vuelve al login sin leer JSON",
+          "estado": "passed"
+        },
+        {
+          "nombre": "WEB-AUT-04: un 204 limpia la sesión Premium y vuelve al login sin leer JSON",
+          "estado": "passed"
+        },
+        {
+          "nombre": "WEB-AUT-04: HTTP 409 conserva el acceso y permite reintentar hasta recibir 204",
+          "estado": "passed"
+        },
+        {
+          "nombre": "WEB-AUT-04: HTTP 500 conserva el acceso y permite reintentar hasta recibir 204",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una desconexión mantiene el diálogo y la sesión sin afirmar el resultado de la operación",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/cuenta/sesion.test.tsx",
+      "aprobadas": 4,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "la finalización borra solo autenticación y deja un aviso de éxito, sin POST logout",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una respuesta tardía de perfil no recupera el usuario después de desactivar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "un 401 tardío no reemplaza el éxito por un aviso de sesión vencida",
+          "estado": "passed"
+        },
+        {
+          "nombre": "el login muestra el resultado como éxito y no como error",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/cuenta/sesiones-remotas.test.ts",
+      "aprobadas": 3,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "una sesión revocada recibe 401, falla su refresh y deja de enviar peticiones protegidas",
+          "estado": "passed"
+        },
+        {
+          "nombre": "peticiones simultáneas de una sesión revocada comparten un solo refresh fallido sin entrar en bucle",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una cuenta ajena con sesión vigente puede renovar y consultar después de probar el rechazo de A",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/fotos/api.test.ts",
+      "aprobadas": 11,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "álbum sin fotos devuelve []",
+          "estado": "passed"
+        },
+        {
+          "nombre": "detalle conserva formato y autor null",
+          "estado": "passed"
+        },
+        {
+          "nombre": "alta conserva URL con parámetros y formato null",
+          "estado": "passed"
+        },
+        {
+          "nombre": "borrado acepta 204 sin cuerpo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "codifica el ID del álbum",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 400 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 403 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 404 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 409 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 500 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una desconexión informa un error de red",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/fotos/contrato.test.ts",
+      "aprobadas": 10,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Contrato declarado FotoResponseDTO / Photo conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoResponseDTO / Photo idFoto: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoResponseDTO / Photo albumId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoResponseDTO / Photo urlArchivo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoResponseDTO / Photo formato: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoResponseDTO / Photo subidaPorId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoResponseDTO / Photo creadoEn: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoRequestDTO / PhotoRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoRequestDTO / PhotoRequest urlArchivo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado FotoRequestDTO / PhotoRequest formato: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/fotos/formulario.test.tsx",
+      "aprobadas": 8,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "conserva parámetros de URL y formato vacío como null",
+          "estado": "passed"
+        },
+        {
+          "nombre": "URL incompleta o vacía (\"\") no se envía",
+          "estado": "passed"
+        },
+        {
+          "nombre": "URL incompleta o vacía (\"   \") no se envía",
+          "estado": "passed"
+        },
+        {
+          "nombre": "URL incompleta o vacía (\"sin-url\") no se envía",
+          "estado": "passed"
+        },
+        {
+          "nombre": "URL incompleta o vacía (\"/imagen.jpg\") no se envía",
+          "estado": "passed"
+        },
+        {
+          "nombre": "formato de 20 caracteres se conserva y no permite el siguiente",
+          "estado": "passed"
+        },
+        {
+          "nombre": "fallo de guardado conserva la URL y permite reintentar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "cancelar no crea una foto",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/api.test.ts",
+      "aprobadas": 22,
+      "fallidas": 0,
+      "omitidas": 8,
+      "casos": [
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas GET listado conserva homónimos por ID, sin combinar sus datos",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas GET detalle conserva cada valor, decimales, cero, Unicode y fechas",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas conserva null donde el contrato lo admite sin inventar valores",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas GET lista vacía devuelve []",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas alta envía exactamente los datos JSON esperados con POST",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas edición envía exactamente los datos JSON esperados con PUT",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas PUT distingue foto null explícita, que solicita retirarla",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas DELETE 204 acepta una respuesta vacía y no manda cuerpo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas codifica el identificador sin convertirlo en segmentos o parámetros",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 400, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 403, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 404, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 409, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas propaga HTTP 500, código y mensaje del backend sin fabricar una mascota",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP real del módulo con respuestas controladas una desconexión produce un error de red",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Pendiente: validación de respuestas incompatibles del backend rechaza nombre numérico antes de entregarlo como Pet",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Pendiente: validación de respuestas incompatibles del backend rechaza nombre null antes de entregarlo como Pet",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Pendiente: validación de respuestas incompatibles del backend rechaza peso como texto antes de entregarlo como Pet",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Pendiente: validación de respuestas incompatibles del backend rechaza fecha inexistente antes de entregarlo como Pet",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Pendiente: validación de respuestas incompatibles del backend rechaza identificador ausente antes de entregarlo como Pet",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Pendiente: validación de respuestas incompatibles del backend rechaza respuesta null antes de entregarlo como Pet",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Pendiente: validación de respuestas incompatibles del backend listado rechaza un objeto en lugar de un array",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Pendiente: validación de respuestas incompatibles del backend listado rechaza elementos null",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Transporte del contrato de imagen nuevo y compatibilidad POST y PUT envían exactamente la intención avatar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Transporte del contrato de imagen nuevo y compatibilidad POST y PUT envían exactamente la intención foto",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Transporte del contrato de imagen nuevo y compatibilidad POST y PUT envían exactamente la intención quitar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Transporte del contrato de imagen nuevo y compatibilidad omitir intención no se convierte en quitar ni en foto null",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Transporte del contrato de imagen nuevo y compatibilidad error 400 conserva el mensaje y no intenta refresh ni repite el guardado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Transporte del contrato de imagen nuevo y compatibilidad error 403 conserva el mensaje y no intenta refresh ni repite el guardado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Transporte del contrato de imagen nuevo y compatibilidad error 500 conserva el mensaje y no intenta refresh ni repite el guardado",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/catalogo.test.ts",
+      "aprobadas": 16,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado coincide en IDs y etiquetas, sin depender del orden ni fijar la cantidad para siempre",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado no tiene IDs o nombres vacíos, repetidos ni IDs fuera de longitud",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado perro-miel tiene un SVG local válido y etiqueta accesible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado perro-manchas tiene un SVG local válido y etiqueta accesible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado gato-gris tiene un SVG local válido y etiqueta accesible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado gato-rayado tiene un SVG local válido y etiqueta accesible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado ave-celeste tiene un SVG local válido y etiqueta accesible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado ave-cresta tiene un SVG local válido y etiqueta accesible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado conejo-crema tiene un SVG local válido y etiqueta accesible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado conejo-oreja-doblada tiene un SVG local válido y etiqueta accesible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado un ID no permitido no construye rutas: null",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado un ID no permitido no construye rutas: undefined",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado un ID no permitido no construye rutas: desconocido",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado un ID no permitido no construye rutas: ../foto.svg",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado un ID no permitido no construye rutas: https://ajeno.test/a.svg",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Catálogo de avatares contra el backend publicado un ID no permitido no construye rutas: __proto__",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/contrato.test.ts",
+      "aprobadas": 27,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet idMascota: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet propietarioId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet nombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet especie: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet raza: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet fechaNacimiento: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet fechaAproximada: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet edadValor: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet edadUnidad: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet fotoPerfil: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet pesoActual: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet notas: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet creadoEn: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaResponseDTO / Pet avatarId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest nombre: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest especie: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest raza: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest fechaNacimiento: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest fechaAproximada: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest edadValor: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest edadUnidad: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest fotoPerfil: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest pesoActual: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest notas: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado MascotaRequestDTO / PetRequest cambioImagen: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/estado.test.tsx",
+      "aprobadas": 15,
+      "fallidas": 0,
+      "omitidas": 1,
+      "casos": [
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia deshabilitado no consulta mascotas",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia carga una lista vacía como éxito, no como error",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia error del servidor permite una recarga posterior sin conservar el error",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia actualiza únicamente el ID elegido aunque existan nombres iguales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia elimina solo después de confirmar éxito del servidor",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia un DELETE rechazado conserva los datos y propaga el error",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia al deshabilitar limpia datos y una lectura pendiente no los restaura",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia Recarga única recargas simultáneas comparten promesa y una sola consulta",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia Recarga única permite una nueva recarga después de completar la anterior",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia Recarga única libera el bloqueo tras un error asíncrono y permite reintentar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia Recarga única libera el bloqueo tras un error síncrono y permite reintentar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia Recarga única un ciclo nuevo no recibe datos ni bloqueos del ciclo anterior",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado del módulo: datos, errores y concurrencia un alta pendiente no repuebla la lista después de deshabilitar el módulo",
+          "estado": "skipped"
+        },
+        {
+          "nombre": "Estado confirmado de imagen de mascotas la imagen cambia por ID usando la respuesta, aunque haya nombres iguales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado confirmado de imagen de mascotas un guardado pendiente o rechazado conserva la imagen confirmada anterior",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Estado confirmado de imagen de mascotas alta y recarga conservan la elección enviada por el servidor",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/formulario.test.tsx",
+      "aprobadas": 65,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados QA vigente: admite edad desconocida y manda null, nunca edad cero inventada",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados rechaza nombre compuesto solo por espacios",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados rechaza especie compuesto solo por espacios",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados recorta espacios exteriores y conserva Unicode y notas con saltos de línea",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados limita Nombre a 100 caracteres y permite el máximo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados limita Especie a 50 caracteres y permite el máximo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados limita Raza a 100 caracteres y permite el máximo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados limita Notas a 255 caracteres y permite el máximo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados acepta peso límite válido 0.01 sin redondearlo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados acepta peso límite válido 0.08 sin redondearlo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados acepta peso límite válido 9999.99 sin redondearlo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no envía un peso fuera del rango: 0",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no envía un peso fuera del rango: -1",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no envía un peso fuera del rango: 0.009",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no envía un peso fuera del rango: 10000",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados edad cero en dias es un valor informado, no ausencia",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados edad cero en semanas es un valor informado, no ausencia",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados edad cero en meses es un valor informado, no ausencia",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados edad cero en anios es un valor informado, no ausencia",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados rechaza edad negativa o fraccionaria: -1",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados rechaza edad negativa o fraccionaria: 1.5",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados fecha 2026-12-05: respeta hoy y el límite futuro",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados fecha 2026-12-06: respeta hoy y el límite futuro",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados al cambiar a No informar descarta la edad manual anterior",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados CU13: cancelar no guarda ni modifica el objeto recibido",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados CU03: error del servidor conserva entradas y permite reintentar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados un doble clic no duplica el alta mientras el guardado está pendiente",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados RN004: un usuario Free ve bloqueada la modificación de foto",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados CU13: el peso registrado queda en solo lectura y se conserva al editar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados permite completar el peso inicial al editar una mascota que no tiene peso",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados contrato de foto: editar otro campo omite la foto que no se modificó",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados política Premium vigente: Free puede retirar explícitamente una foto previa",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados sin cambios de foto se omite también para Premium=false",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados sin cambios de foto se omite también para Premium=true",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados Premium puede agregar o cambiar la foto previa: undefined",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados Premium puede agregar o cambiar la foto previa: https://imagenes.test/original.png",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados Free no envía una URL nueva aunque se altere el campo deshabilitado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados no habilita la foto mientras el perfil no está disponible",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Alta y edición: entradas y resultados declarados el Premium del cuidador no habilita cambiar la foto de otra persona",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Free crea usando Perro miel",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Free crea usando Perro con manchas",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Free crea usando Gato gris",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Free crea usando Gato rayado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Free crea usando Ave celeste",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Free crea usando Ave con cresta",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Free crea usando Conejo crema",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Free crea usando Conejo con oreja doblada",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario reemplaza foto por avatar, Premium=false",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario reemplaza foto por avatar, Premium=true",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario Premium reemplaza avatar por foto",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario editar sin modificar avatar null omite la intención",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario editar sin modificar avatar gato-gris omite la intención",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario volver a la imagen original avatar omite la intención",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario volver a la imagen original foto omite la intención",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario quitar avatar envía la intención quitar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario cancelar la selección conserva el objeto original y no guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario HTTP 403 conserva la selección y permite reintentar con avatar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario HTTP 500 conserva la selección y permite reintentar con avatar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario bloquea el selector y el doble envío mientras guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario el cuidador Premium no puede cambiar la imagen alterando el DOM",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario el grupo de avatares permite navegar con teclado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario rechaza URL nueva inválida ftp://imagenes.test/a.png",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario rechaza URL nueva inválida https://imagenes.test:65536/a.png",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario rechaza URL nueva inválida https://imagenes.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Integración del selector de imagen con el formulario acepta longitud 255 y puerto 65535",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/integracion-imagen.test.tsx",
+      "aprobadas": 6,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Formulario, HTTP y estado compartido de imágenes guarda el avatar, usa la respuesta confirmada y lo recupera en un montaje nuevo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Formulario, HTTP y estado compartido de imágenes un fallo 403 conserva el estado y permite recuperar el guardado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Formulario, HTTP y estado compartido de imágenes un fallo 500 conserva el estado y permite recuperar el guardado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Formulario, HTTP y estado compartido de imágenes un fallo red conserva el estado y permite recuperar el guardado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Formulario, HTTP y estado compartido de imágenes un guardado pendiente no modifica el contexto ni duplica el envío",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Formulario, HTTP y estado compartido de imágenes el alta con avatar llega al POST y se representa desde la respuesta",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/lector-contratos.test.ts",
+      "aprobadas": 10,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles lee el campo requerido y excluye metadatos internos",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles requiere una política explícita y el resolver para objetos Java",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles no tolera una clase o estructura Java desconocida",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles no omite un creador delegado ni una inclusión de null sin revisión",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles detecta falta, tipo, null o ausencia incompatible: undefined",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles detecta falta, tipo, null o ausencia incompatible: {\"nombre\":\"nombre\",\"tipos\":[\"number\"],\"nullable\":false,\"opcional\":false}",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles detecta falta, tipo, null o ausencia incompatible: {\"nombre\":\"nombre\",\"tipos\":[\"string\"],\"nullable\":true,\"opcional\":false}",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles detecta falta, tipo, null o ausencia incompatible: {\"nombre\":\"nombre\",\"tipos\":[\"string\"],\"nullable\":false,\"opcional\":true}",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles detecta campos borrados y agregados, incluidos los objetos",
+          "estado": "passed"
+        },
+        {
+          "nombre": "El lector de contratos falla ante cambios incompatibles compara las variantes reales del campo, no un alias desconectado",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/pantallas.test.tsx",
+      "aprobadas": 9,
+      "fallidas": 4,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Listado y detalle según datos y estado listado vacío muestra estado vacío y permite abrir el alta",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado carga y error se presentan como estados distintos; permite reintentar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado homónimos llevan a sus IDs respectivos, sin usar el nombre como identidad",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado alta válida navega al ID que devuelve el servidor",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado detalle con peso null no muestra cero ni undefined",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado GET detalle rechazado por permisos no fabrica una mascota",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado CU13/CU14: una mascota compartida no ofrece editar ni eliminar como propietario",
+          "estado": "failed"
+        },
+        {
+          "nombre": "Listado y detalle según datos y estado una respuesta tardía del detalle anterior no sustituye la mascota de la ruta actual",
+          "estado": "failed"
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación CU14: abrir y cancelar no ejecuta DELETE",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación CU14: confirmar elimina únicamente el ID mostrado",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación DELETE rechazado conserva el diálogo y permite reintentar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación CU14 paso 4: advierte que los cuidadores perderán acceso",
+          "estado": "failed"
+        },
+        {
+          "nombre": "Eliminación: confirmación y recuperación CU14 paso 5: ofrece exportar el historial antes de eliminar",
+          "estado": "failed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/presentacion.test.tsx",
+      "aprobadas": 21,
+      "fallidas": 2,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Presentación de datos de mascota edad desconocida permanece desconocida",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota unidad dias conserva cero y singular/plural",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota unidad semanas conserva cero y singular/plural",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota unidad meses conserva cero y singular/plural",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota unidad anios conserva cero y singular/plural",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2025-12-04 muestra 1 año con reloj fijo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2025-12-05 muestra 1 año con reloj fijo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2025-12-06 muestra Menos de 1 año con reloj fijo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2026-12-05 muestra Menos de 1 año con reloj fijo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota fecha 2024-02-29 muestra 2 años con reloj fijo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: no-es-fecha",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-02-30",
+          "estado": "failed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-12-06",
+          "estado": "failed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota no inventa una unidad para un valor desconocido del servidor",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota sin foto usa avatar de respaldo y no una imagen rota",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Presentación de datos de mascota con foto conserva la URL y el nombre accesible del avatar",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Imagen elegida y recuperación ante fallos resuelve un avatar conocido desde la lista permitida",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Imagen elegida y recuperación ante fallos un ID desconocido usa respaldo: desconocido",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Imagen elegida y recuperación ante fallos un ID desconocido usa respaldo: ../../ajeno.svg",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Imagen elegida y recuperación ante fallos un fallo de imagen usa respaldo y no reintenta",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Imagen elegida y recuperación ante fallos un fallo de imagen usa respaldo y no reintenta",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Imagen elegida y recuperación ante fallos una imagen nueva no hereda el fallo anterior",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Imagen elegida y recuperación ante fallos una imagen nueva no hereda el fallo anterior",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/recordatorios/api.test.ts",
+      "aprobadas": 19,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "alta unica: conserva programación y null explícitos",
+          "estado": "passed"
+        },
+        {
+          "nombre": "alta recurrente: conserva programación y null explícitos",
+          "estado": "passed"
+        },
+        {
+          "nombre": "alta dias_semana: conserva programación y null explícitos",
+          "estado": "passed"
+        },
+        {
+          "nombre": "lista vacía",
+          "estado": "passed"
+        },
+        {
+          "nombre": "serie sin ocurrencia conserva campos omitidos",
+          "estado": "passed"
+        },
+        {
+          "nombre": "ocurrencia conserva ID y fecha programada propios",
+          "estado": "passed"
+        },
+        {
+          "nombre": "edición envía programación completa",
+          "estado": "passed"
+        },
+        {
+          "nombre": "cambio de estado ACTIVO",
+          "estado": "passed"
+        },
+        {
+          "nombre": "cambio de estado INACTIVO",
+          "estado": "passed"
+        },
+        {
+          "nombre": "cambio de estado COMPLETADO",
+          "estado": "passed"
+        },
+        {
+          "nombre": "confirmación de único sin cuerpo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "desmarcar único sin cuerpo",
+          "estado": "passed"
+        },
+        {
+          "nombre": "borrado 204",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 400 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 403 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 404 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 409 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "HTTP 500 conserva código y mensaje, sin devolver éxito",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una desconexión informa un error de red",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/recordatorios/contrato.test.ts",
+      "aprobadas": 30,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse idRecordatorio: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse mascotaId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse titulo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse tipo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse fechaHoraInicio: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse modalidad: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse intervaloValor: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse intervaloUnidad: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse diaSemana: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse fechaFin: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse creadoPorId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse creadoEn: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse confirmadoPorId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse confirmadoEn: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse estado: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse situacionTemporal: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse puedeConfirmar: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse idOcurrencia: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioResponseDTO / ReminderResponse fechaProgramada: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest mascotaId: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest titulo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest tipo: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest fechaHoraInicio: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest modalidad: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest intervaloValor: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest intervaloUnidad: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest diasSemana: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        },
+        {
+          "nombre": "Contrato declarado RecordatorioRequestDTO / ReminderRequest fechaFin: tipo JSON, null y ausencia compatibles",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/recordatorios/formulario.test.tsx",
+      "aprobadas": 8,
+      "fallidas": 0,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "un minuto futuro conserva mascota, UTC y programación única con null",
+          "estado": "passed"
+        },
+        {
+          "nombre": "pasado o instante actual (14:59) no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "pasado o instante actual (15:00) no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "ayer no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "título compuesto solo por espacios no se guarda",
+          "estado": "passed"
+        },
+        {
+          "nombre": "sin mascotas no fabrica una asociación",
+          "estado": "passed"
+        },
+        {
+          "nombre": "dos mascotas homónimas se distinguen por ID",
+          "estado": "passed"
+        },
+        {
+          "nombre": "el rechazo permite reintentar sin perder el título",
+          "estado": "passed"
+        }
+      ]
+    },
+    {
+      "archivo": "tests/recordatorios/presentacion.test.ts",
+      "aprobadas": 4,
+      "fallidas": 1,
+      "omitidas": 0,
+      "casos": [
+        {
+          "nombre": "incorpora el nombre por ID sin modificar datos de programación ni la respuesta",
+          "estado": "passed"
+        },
+        {
+          "nombre": "mascota no disponible no elimina el recordatorio",
+          "estado": "passed"
+        },
+        {
+          "nombre": "confirmación ausente se distingue de confirmación informada",
+          "estado": "passed"
+        },
+        {
+          "nombre": "ordena únicos futuros antes que vencidos sin mutar la lista",
+          "estado": "passed"
+        },
+        {
+          "nombre": "una ocurrencia se ordena por fechaProgramada y no por el inicio histórico de su serie",
+          "estado": "failed"
+        }
+      ]
+    }
+  ],
+  "fuentes_sha256": {
+    ".github/workflows/frontend-web.yml": "6bdd1da45004d475de908425f4c937e1ba0f6227bac694edce5ac36c7f78ed78",
+    "frontend-web/features/pets/api.ts": "82a6a33336f1887d42398c01386ba49a8e7d4cfc6b685a0e9482eb52dbb7c8f5",
+    "frontend-web/features/pets/avatar-catalog.ts": "340b9652edcc028ba72ed6700b8ba81e7f759fe72046ade614f8cc438a69bd70",
+    "frontend-web/features/pets/avatares-mascotas.json": "c8965488609b5e77024fac5ce3805252ddf120f2737ca9bd722fbc1a45c5c675",
+    "frontend-web/features/pets/pet-form-dialog.tsx": "5f6fff0a46059c8e8951dfc905f7972401fbe4c97c8b35052581b2ddc273188b",
+    "frontend-web/features/pets/pet-image-selector.tsx": "fba9973c646b1cfcc335333c5ea8b619f5152a2bfd0bd85fcf2adb63f2ad894d",
+    "frontend-web/features/pets/pet-image.ts": "f36bdd79f6f0c13f51a647e5d4d3c13b4d1979cd8722ad103a3c7f8395a22381",
+    "frontend-web/features/pets/pet-presentation.tsx": "431ffa286c20ad5f9e18487edbbd044fd13b10658a20f0169077e33bb95f9cf0",
+    "frontend-web/features/pets/pets-context.tsx": "0757b9dddb439795e9b334f81a3f1628fb9641bd067ac588f022dcddaecba00d",
+    "frontend-web/features/pets/types.ts": "ab56969b2866c6d571410ad9e1c4702b175f45b62543988980272f7314831545",
+    "frontend-web/features/pets/use-pets.ts": "e85a5baf596c5b63e2fb371ae327b1ffb7b82803b82dac3eb2372824cb1001bb",
+    "frontend-web/tests/compartido/contratos.ts": "e5ab5f4fc2110a4d413f326ea9e87205fd3bb03b79d8583b2066acb6713edcab",
+    "frontend-web/tests/mascotas/api.test.ts": "cf77805e15c9f2fea97b95a1c4b64fa6bcca425e5fffa19795e1d49cc2f2d62d",
+    "frontend-web/tests/mascotas/catalogo.test.ts": "76e7f990c72c63be3c12cb546d7d4d8659ee0abf4e8d5c4c758c149f93001cbe",
+    "frontend-web/tests/mascotas/contrato.test.ts": "860197a2b7148670bde57b3e6f66abbb32a000251c56deb5173a1cd63faece6b",
+    "frontend-web/tests/mascotas/datos.ts": "764d49160c96ad35faa30645e8df11cef5ddc3f59cbc6772cd5863461ac0c7db",
+    "frontend-web/tests/mascotas/estado.test.tsx": "391434d39e7b59279d6790ead221efe8fb47c6ae9a2dd70d9abd3f4ead101c88",
+    "frontend-web/tests/mascotas/formulario.test.tsx": "a3c92bc18d1a26be11c375fc5746488a40edaa898e94ff26bf1aab1fd2460814",
+    "frontend-web/tests/mascotas/integracion-imagen.test.tsx": "bef6df2d7e5dabf46e29a9904368219aebd2f9a7d4b46f9462ea47b3c6d3f1d4",
+    "frontend-web/tests/mascotas/lector-contratos.test.ts": "58a4c8bfd4f3dae9522f5dc3d368d34b995f07849787fd1960bcbe35ebda30d0",
+    "frontend-web/tests/mascotas/pantallas.test.tsx": "427565cf0889c93131beccef6292ad97bdd2866dcd9b6b9aeeeea5f70baf4c4c",
+    "frontend-web/tests/mascotas/preparacion.ts": "8cb0b07dc06eeaa943dcbbc93f3469ca95c6141d3406e360ae9adefcfd94632a",
+    "frontend-web/tests/mascotas/presentacion.test.tsx": "24044bf284d1bbbf1b23df39064968dd0ba39c91361841379672ec1a633ec340",
+    "frontend-web/tests/mascotas/tipos-imagen.ts": "41c4ac963a92a1bf0fb3d080cd02b78993f0b50352f7b08ead98e38c480b3129"
+  },
+  "qa_navegador": {
+    "QA01": "aprobado: cuatro superficies",
+    "QA02": "aprobado: recarga y dos sesiones independientes",
+    "QA03": "aprobado: avatar/foto/quitar",
+    "QA04": "parcial: pérdida de Premium manual aprobada; cobertura fechada pendiente de acceso manual",
+    "QA05": "aprobado: teclado y 390x844",
+    "estado_final": {
+      "cuenta": "Free",
+      "suscripciones_temporales": 0,
+      "mascota": "QA Avatar Web",
+      "avatarId": "gato-gris",
+      "fotoPerfil": null
+    },
+    "credenciales_y_tokens": "no leídos ni guardados",
+    "sin_pruebas_nuevas_de_native": true
+  }
+}

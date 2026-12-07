@@ -190,19 +190,21 @@ describe("Alta y edición: entradas y resultados declarados", () => {
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
     expect(onSave).toHaveBeenCalledOnce();
     expect(onSave.mock.calls[0]![0]).not.toHaveProperty("fotoPerfil");
+    expect(onSave.mock.calls[0]![0]).not.toHaveProperty("cambioImagen");
   });
 
   it("política Premium vigente: Free puede retirar explícitamente una foto previa", async () => {
     const { usuario, onSave } = formulario(mascota({ fotoPerfil: "https://imagenes.test/foto-anterior.png" }));
     await usuario.click(screen.getByRole("button", { name: "Quitar foto" }));
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ fotoPerfil: null }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cambioImagen: { tipo: "quitar" } }));
   });
   it.each([false, true])("sin cambios de foto se omite también para Premium=%s", async (esPremium) => {
     sesion.user!.esPremium = esPremium;
     const { usuario, onSave } = formulario(mascota({ fotoPerfil: "https://imagenes.test/original.png" }));
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
     expect(onSave.mock.calls[0]![0]).not.toHaveProperty("fotoPerfil");
+    expect(onSave.mock.calls[0]![0]).not.toHaveProperty("cambioImagen");
   });
 
   it.each([undefined, "https://imagenes.test/original.png"])("Premium puede agregar o cambiar la foto previa: %s", async (fotoAnterior) => {
@@ -213,7 +215,7 @@ describe("Alta y edición: entradas y resultados declarados", () => {
     await usuario.clear(campo);
     await usuario.type(campo, "https://imagenes.test/nueva.png");
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ fotoPerfil: "https://imagenes.test/nueva.png" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ cambioImagen: { tipo: "foto", url: "https://imagenes.test/nueva.png" } }));
   });
 
   it("Free no envía una URL nueva aunque se altere el campo deshabilitado", async () => {
@@ -237,4 +239,130 @@ describe("Alta y edición: entradas y resultados declarados", () => {
     expect((screen.getByRole("textbox", { name: /Foto de perfil/ }) as HTMLInputElement).disabled).toBe(true);
   });
 
+});
+
+
+describe("Integración del selector de imagen con el formulario", () => {
+  it.each(["Perro miel", "Perro con manchas", "Gato gris", "Gato rayado", "Ave celeste", "Ave con cresta", "Conejo crema", "Conejo con oreja doblada"])("Free crea usando %s", async (nombre) => {
+    const { usuario, onSave } = formulario();
+    await minimos(usuario);
+    const radio = screen.getByRole("radio", { name: nombre }) as HTMLInputElement;
+    await usuario.click(radio);
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ ...solicitudSinCambioDeFoto(), cambioImagen: { tipo: "avatar", avatarId: radio.value } });
+    expect(onSave.mock.calls[0]![0]).not.toHaveProperty("fotoPerfil");
+    expect(onSave.mock.calls[0]![0]).not.toHaveProperty("avatarId");
+  });
+
+  it.each([false, true])("reemplaza foto por avatar, Premium=%s", async (esPremium) => {
+    sesion.user!.esPremium = esPremium;
+    const { usuario, onSave } = formulario(mascota({ fotoPerfil: "https://imagenes.test/anterior.png" }));
+    await usuario.click(screen.getByRole("radio", { name: "Gato gris" }));
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ ...solicitudSinCambioDeFoto(), cambioImagen: { tipo: "avatar", avatarId: "gato-gris" } });
+  });
+
+  it("Premium reemplaza avatar por foto", async () => {
+    sesion.user!.esPremium = true;
+    const { usuario, onSave } = formulario(mascota({ avatarId: "gato-gris" }));
+    await usuario.type(screen.getByRole("textbox", { name: /Foto de perfil/ }), "https://imagenes.test/nueva.png");
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ ...solicitudSinCambioDeFoto(), cambioImagen: { tipo: "foto", url: "https://imagenes.test/nueva.png" } });
+  });
+
+  it.each([null, "gato-gris"])("editar sin modificar avatar %s omite la intención", async (avatarId) => {
+    const { usuario, onSave } = formulario(mascota({ avatarId }));
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(solicitudSinCambioDeFoto());
+  });
+
+  it.each(["avatar", "foto"])("volver a la imagen original %s omite la intención", async (tipo) => {
+    const original = tipo === "avatar" ? mascota({ avatarId: "gato-gris" }) : mascota({ fotoPerfil: "https://imagenes.test/anterior.png" });
+    const { usuario, onSave } = formulario(original);
+    await usuario.click(screen.getByRole("radio", { name: "Perro miel" }));
+    await usuario.click(screen.getByRole("radio", { name: tipo === "avatar" ? "Gato gris" : "Conservar foto actual" }));
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(solicitudSinCambioDeFoto());
+  });
+
+  it("quitar avatar envía la intención quitar", async () => {
+    const { usuario, onSave } = formulario(mascota({ avatarId: "gato-gris" }));
+    await usuario.click(screen.getByRole("button", { name: "Quitar avatar" }));
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ ...solicitudSinCambioDeFoto(), cambioImagen: { tipo: "quitar" } });
+  });
+
+  it("cancelar la selección conserva el objeto original y no guarda", async () => {
+    const original = mascota({ avatarId: "gato-gris" });
+    const { usuario, onSave, onClose } = formulario(original);
+    await usuario.click(screen.getByRole("radio", { name: "Perro miel" }));
+    await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(onSave).not.toHaveBeenCalled(); expect(onClose).toHaveBeenCalledOnce();
+    expect(original.avatarId).toBe("gato-gris"); expect(original.fotoPerfil).toBeNull();
+  });
+
+  it.each([403, 500])("HTTP %s conserva la selección y permite reintentar con avatar", async (status) => {
+    sesion.user!.esPremium = true;
+    const usuario = userEvent.setup();
+    const onSave = vi.fn().mockRejectedValueOnce(new ApiError("Rechazo de imagen", { kind: "backend", status })).mockResolvedValueOnce(undefined);
+    const onClose = vi.fn();
+    render(<PetFormDialog pet={mascota({ avatarId: "gato-gris" })} onSave={onSave} onClose={onClose} />);
+    await usuario.type(screen.getByRole("textbox", { name: /Foto de perfil/ }), "https://imagenes.test/nueva.png");
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Rechazo de imagen");
+    expect((screen.getByRole("textbox", { name: /Foto de perfil/ }) as HTMLInputElement).value).toBe("https://imagenes.test/nueva.png");
+    expect(onClose).not.toHaveBeenCalled();
+    await usuario.click(screen.getByRole("radio", { name: "Perro miel" }));
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(onSave.mock.calls[1]![0]).toEqual({ ...solicitudSinCambioDeFoto(), cambioImagen: { tipo: "avatar", avatarId: "perro-miel" } });
+  });
+
+  it("bloquea el selector y el doble envío mientras guarda", async () => {
+    const pendiente = diferida<void>(); const usuario = userEvent.setup();
+    const onSave = vi.fn(() => pendiente.promesa);
+    render(<PetFormDialog pet={mascota({ avatarId: "gato-gris" })} onSave={onSave} onClose={vi.fn()} />);
+    await usuario.dblClick(screen.getByRole("button", { name: "Guardar" }));
+    await usuario.click(screen.getByRole("radio", { name: "Perro miel" }));
+    expect((screen.getByRole("radio", { name: "Gato gris" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("button", { name: "Cancelar" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(onSave).toHaveBeenCalledOnce();
+    await act(async () => pendiente.resolver(undefined));
+  });
+
+  it("el cuidador Premium no puede cambiar la imagen alterando el DOM", async () => {
+    sesion.user!.esPremium = true;
+    const { usuario, onSave } = formulario(mascota({ propietarioId: "otro", avatarId: "gato-gris" }));
+    await usuario.click(screen.getByRole("radio", { name: "Perro miel" }));
+    expect((screen.getByRole("radio", { name: "Gato gris" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: /Foto de perfil/ }), { target: { value: "https://imagenes.test/nueva.png" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Guardar" }).closest("form")!);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("propietario");
+  });
+
+  it("el grupo de avatares permite navegar con teclado", async () => {
+    const { usuario } = formulario(mascota({ avatarId: "perro-miel" }));
+    screen.getByRole("radio", { name: "Perro miel" }).focus();
+    await usuario.keyboard("{ArrowRight}");
+    const siguiente = screen.getByRole("radio", { name: "Perro con manchas" }) as HTMLInputElement;
+    expect(document.activeElement).toBe(siguiente); expect(siguiente.checked).toBe(true);
+  });
+
+  it.each(["ftp://imagenes.test/a.png", "https://imagenes.test:65536/a.png", "https://imagenes.test/" + "a".repeat(256)])("rechaza URL nueva inválida %s", async (url) => {
+    sesion.user!.esPremium = true;
+    const { onSave } = formulario(mascota());
+    fireEvent.change(screen.getByRole("textbox", { name: /Foto de perfil/ }), { target: { value: url } });
+    fireEvent.submit(screen.getByRole("button", { name: "Guardar" }).closest("form")!);
+    expect(onSave).not.toHaveBeenCalled(); expect(screen.getByRole("alert").textContent).toContain("URL");
+  });
+
+  it("acepta longitud 255 y puerto 65535", async () => {
+    sesion.user!.esPremium = true;
+    const { onSave } = formulario(mascota());
+    const prefijo = "https://imagenes.test:65535/"; const url = prefijo + "a".repeat(255 - prefijo.length);
+    fireEvent.change(screen.getByRole("textbox", { name: /Foto de perfil/ }), { target: { value: url } });
+    fireEvent.submit(screen.getByRole("button", { name: "Guardar" }).closest("form")!);
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({ ...solicitudSinCambioDeFoto(), cambioImagen: { tipo: "foto", url } }));
+  });
 });

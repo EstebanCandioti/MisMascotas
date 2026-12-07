@@ -1,4 +1,8 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { type CSSProperties, useState } from "react";
+
+import { buscarAvatar } from "./avatar-catalog";
 
 import type { Pet } from "@/features/pets/types";
 
@@ -20,16 +24,27 @@ function normalizedSpecies(pet: Pick<Pet, "especie">): string {
   return pet.especie.trim().toLocaleLowerCase("es");
 }
 
-export function PetAvatar({ pet, size = "md" }: { pet: Pet; size?: "sm" | "md" | "lg" }) {
+type DatosImagen = Pick<Pet, "nombre" | "especie" | "fotoPerfil" | "avatarId">;
+
+function ImagenConRespaldo({ origen, respaldo }: { origen: string | undefined; respaldo: string }) {
+  const [fallo, setFallo] = useState(false);
+  if (!origen || fallo) return <span aria-hidden="true">{respaldo}</span>;
+  // Las fotos pueden pertenecer a distintos dominios. El fallback no vuelve a intentar la misma URL.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={origen} alt="" onError={() => setFallo(true)} />;
+}
+
+export function PetAvatar({ pet, size = "md" }: { pet: DatosImagen; size?: "sm" | "md" | "lg" }) {
   const species = normalizedSpecies(pet);
   const style = { background: speciesColor[species] ?? "#eee9ff" } satisfies CSSProperties;
 
   return (
     <div className={`pet-avatar ${size}`} style={style} aria-label={`${pet.nombre}, ${pet.especie}`}>
-      {pet.fotoPerfil
-        // Las URLs pertenecen a cada usuario y no tienen un dominio predecible para next/image.
-        ? <img src={pet.fotoPerfil} alt="" /> // eslint-disable-line @next/next/no-img-element
-        : <span aria-hidden="true">{speciesEmoji[species] ?? "🐾"}</span>}
+      <ImagenConRespaldo
+        key={pet.fotoPerfil || pet.avatarId || "generico"}
+        origen={pet.fotoPerfil || buscarAvatar(pet.avatarId)?.recurso}
+        respaldo={speciesEmoji[species] ?? "🐾"}
+      />
     </div>
   );
 }

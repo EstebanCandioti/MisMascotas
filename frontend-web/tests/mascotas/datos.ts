@@ -13,17 +13,19 @@ export function mascota(cambios: Partial<Pet> = {}): Pet {
     idMascota: ID_MASCOTA, propietarioId: ID_PROPIETARIO,
     nombre: "Luna", especie: "Gato", raza: null, fechaNacimiento: null,
     fechaAproximada: false, edadValor: null, edadUnidad: null,
-    fotoPerfil: null, pesoActual: null, notas: null,
+    fotoPerfil: null, avatarId: null, pesoActual: null, notas: null,
     creadoEn: "2026-12-01T12:00:00Z", ...cambios,
   };
 }
 
 export function solicitud(cambios: Partial<PetRequest> = {}): PetRequest {
-  return {
+  const { cambioImagen, fotoPerfil, ...datos } = cambios;
+  const base = {
     nombre: "Luna", especie: "Gato", raza: null, fechaNacimiento: null,
     fechaAproximada: false, edadValor: null, edadUnidad: null,
-    fotoPerfil: null, pesoActual: null, notas: null, ...cambios,
+    pesoActual: null, notas: null, ...datos,
   };
+  return cambioImagen ? { ...base, cambioImagen } : { ...base, fotoPerfil: fotoPerfil ?? null };
 }
 
 export function controlador(cambios: Partial<PetsController> = {}): PetsController {

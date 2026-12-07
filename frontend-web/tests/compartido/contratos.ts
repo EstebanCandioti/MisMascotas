@@ -3,8 +3,13 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-type Campo = { nombre: string; tipos: string[]; nullable: boolean; opcional: boolean; admiteUndefined?: boolean };
-type Politica = { nulos?: string[]; locales?: string[]; solicitud?: boolean; directorio?: "DTO" | "Exception" };
+export type Campo = { nombre: string; tipos: string[]; nullable: boolean; opcional: boolean; admiteUndefined?: boolean; variantes?: Campo[][] };
+export type Politica = {
+  nulos?: string[]; locales?: string[]; solicitud?: boolean; directorio?: "DTO" | "Exception";
+  sinNull?: string[]; obligatorios?: string[];
+  inclusionNull?: "NON_NULL"; creadorDelegado?: boolean;
+  objetos?: Record<string, Politica & { dto: string }>;
+};
 const backend = path.resolve(process.env.FRONTEND_BACKEND_DIR ?? process.env.MASCOTAS_BACKEND_DIR ?? "../backend");
 const programa = ts.createProgram([
   "auth", "pets", "clinical-events", "reminders", "albums", "photos",
@@ -42,8 +47,17 @@ function sinAnotaciones(texto: string): string {
 }
 
 function leerJava(dto: string, politica: Politica): Campo[] {
-  const fuente = readFileSync(path.join(backend, "src/main/java/com/MisMascotas/backend", politica.directorio ?? "DTO", `${dto}.java`), "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  const fuente = readFileSync(path.join(backend, "src/main/java/com/MisMascotas/backend", politica.directorio ?? "DTO", `${dto}.java`), "utf8");
+  return analizarRecordJava(fuente, dto, politica, leerJava);
+}
+
+/** Lee declaraciones conocidas. No intenta inferir la lógica de un creador JSON personalizado. */
+export function analizarRecordJava(texto: string, dto: string, politica: Politica,
+  resolver?: (dto: string, politica: Politica) => Campo[]): Campo[] {
+  const fuente = texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  if (/JsonCreator.Mode.DELEGATING/.test(fuente) && !politica.creadorDelegado) {
+    throw new Error("Revisar creador delegado de " + dto);
+  }
   const record = new RegExp(`record\\s+${dto}\\s*\\(`).exec(fuente);
   if (!record) throw new Error(`DTO no soportado (se esperaba record): ${dto}`);
   const inicio = record.index + record[0].length - 1;
@@ -61,22 +75,32 @@ function leerJava(dto: string, politica: Politica): Campo[] {
     BigDecimal: "number", Double: "number", double: "number" };
   const campos = componentes.filter((componente) => !/@JsonIgnore\b/.test(componente)).map((componente) => {
     const partes = /^(\w+)\s+(\w+)$/.exec(sinAnotaciones(componente));
-    if (!partes || !tipos[partes[1]!]) throw new Error(`Componente Java no soportado: ${componente}`);
+    if (!partes) throw new Error(`Componente Java no soportado: ${componente}`);
     const tipo = partes[1]!;
     const nombre = partes[2]!;
+    const objeto = politica.objetos?.[nombre];
+    if (!tipos[tipo] && (!objeto || objeto.dto !== tipo || !resolver)) {
+      throw new Error(`Componente Java no soportado: ${componente}`);
+    }
     if (/@JsonProperty/.test(componente)) throw new Error("Revisar renombrado JSON del componente " + nombre);
     const omiteNull = /@JsonInclude\(JsonInclude.Include.NON_NULL\)/.test(componente);
     if (/@JsonInclude/.test(componente) && !omiteNull) throw new Error("Política JsonInclude no soportada: " + nombre);
-    const obligatorio = /@Not(?:Null|Blank|Empty)\b/.test(componente) || /^(boolean|int|long|double)$/.test(tipo);
-    return { nombre, tipos: [tipos[tipo]!], nullable: politica.solicitud ? !obligatorio : !omiteNull && Boolean(politica.nulos?.includes(nombre)),
-      opcional: politica.solicitud ? !obligatorio : omiteNull };
+    const obligatorio = /@Not(?:Null|Blank|Empty)\b/.test(componente) || /^(boolean|int|long|double)$/.test(tipo) || Boolean(politica.obligatorios?.includes(nombre));
+    return { nombre, tipos: [tipos[tipo] ?? "object"],
+      nullable: politica.solicitud ? !obligatorio && !politica.sinNull?.includes(nombre) : !omiteNull && Boolean(politica.nulos?.includes(nombre)),
+      opcional: politica.solicitud ? !obligatorio : omiteNull,
+      ...(objeto ? { variantes: [resolver!(objeto.dto, objeto)] } : {}) };
   });
   const propiedades = [...fuente.matchAll(/@JsonProperty\("([^"]+)"\)/g)].map((m) => m[1]).sort();
   if (propiedades.length && JSON.stringify(propiedades) !== JSON.stringify(campos.map((c) => c.nombre).sort())) {
     throw new Error("Cambió el creador JSON; revisar el lector de " + dto);
   }
   const fueraDelRecord = fuente.slice(0, inicio) + fuente.slice(cierre(fuente, inicio) + 1);
-  if (/@JsonInclude/.test(fueraDelRecord)) throw new Error("Revisar política JsonInclude fuera de componentes: " + dto);
+  if (/@JsonInclude/.test(fueraDelRecord)) {
+    if (politica.inclusionNull !== "NON_NULL" || !/@JsonInclude\(JsonInclude.Include.NON_NULL\)/.test(fueraDelRecord)) {
+      throw new Error("Revisar política JsonInclude fuera de componentes: " + dto);
+    }
+  } else if (politica.inclusionNull) throw new Error("Cambió la política JsonInclude de " + dto);
   return campos;
 }
 
@@ -86,19 +110,57 @@ function leerTs(archivo: string, alias: string, locales: string[]): Campo[][] {
   const declaracion = fuente.statements.find((n): n is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(n) && n.name.text === alias);
   if (!declaracion) throw new Error("No se encontró el alias " + alias);
   const tipo = comprobador.getTypeAtLocation(declaracion);
+  return camposTs(tipo, declaracion, locales);
+}
+
+function camposTs(tipo: ts.Type, declaracion: ts.Node, locales: string[] = [], nivel = 0): Campo[][] {
+  if (nivel > 6) throw new Error("Objeto de contrato demasiado profundo");
   return (tipo.isUnion() ? tipo.types : [tipo]).map((variante) => comprobador.getPropertiesOfType(variante)
     .filter((propiedad) => !locales.includes(propiedad.name)).map((propiedad) => {
       const tipoCampo = comprobador.getTypeOfSymbolAtLocation(propiedad, declaracion);
       const partes = tipoCampo.isUnion() ? tipoCampo.types : [tipoCampo];
-      const tipos = partes.filter((p) => !(p.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined))).map((p) => {
+      const noNulas = partes.filter((p) => !(p.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Never)));
+      const objetos = noNulas.filter((p) => Boolean(p.flags & ts.TypeFlags.Object));
+      const tipos = noNulas.map((p) => {
         if (p.flags & ts.TypeFlags.StringLike) return "string";
         if (p.flags & ts.TypeFlags.NumberLike) return "number";
         if (p.flags & ts.TypeFlags.BooleanLike) return "boolean";
-        throw new Error(`Tipo TS no soportado en ${alias}.${propiedad.name}: ${comprobador.typeToString(p)}`);
+        if (p.flags & ts.TypeFlags.Object) return "object";
+        throw new Error(`Tipo TS no soportado en ${propiedad.name}: ${comprobador.typeToString(p)}`);
       });
       return { nombre: propiedad.name, tipos: [...new Set(tipos)], nullable: partes.some((p) => Boolean(p.flags & ts.TypeFlags.Null)),
-        opcional: Boolean(propiedad.flags & ts.SymbolFlags.Optional), admiteUndefined: partes.some((p) => Boolean(p.flags & ts.TypeFlags.Undefined)) };
+        opcional: Boolean(propiedad.flags & ts.SymbolFlags.Optional), admiteUndefined: partes.some((p) => Boolean(p.flags & ts.TypeFlags.Undefined)),
+        ...(objetos.length ? { variantes: objetos.flatMap((objeto) => camposTs(objeto, declaracion, [], nivel + 1)) } : {}) };
     }));
+}
+
+export function validarCampo(esperado: Campo, campo: Campo | undefined, politica: Politica): void {
+  if (!campo) { expect(esperado.opcional, "Falta un campo obligatorio: " + esperado.nombre).toBe(true); return; }
+  expect(Boolean(campo.admiteUndefined) && !esperado.opcional, "Un campo obligatorio no puede ser undefined: " + esperado.nombre).toBe(false);
+  if (politica.solicitud) {
+    expect(campo.tipos.every((tipo) => esperado.tipos.includes(tipo)), "Tipo incompatible: " + esperado.nombre).toBe(true);
+    expect(campo.nullable && !esperado.nullable, "Null incompatible: " + esperado.nombre).toBe(false);
+    expect(campo.opcional && !esperado.opcional, "Ausencia incompatible: " + esperado.nombre).toBe(false);
+  } else {
+    expect(campo.tipos).toEqual(esperado.tipos);
+    expect(campo.nullable).toBe(esperado.nullable);
+    expect(campo.opcional).toBe(esperado.opcional);
+  }
+  if (campo.tipos.includes("object")) {
+    if (!esperado.variantes || !campo.variantes) throw new Error("Objeto no soportado: " + esperado.nombre);
+    const politicaObjeto = politica.objetos?.[esperado.nombre];
+    if (!politicaObjeto) throw new Error("Falta política del objeto: " + esperado.nombre);
+    const java = esperado.variantes[0]!;
+    validarNombres(java, campo.variantes);
+    for (const variante of campo.variantes) for (const hijo of java) {
+      validarCampo(hijo, variante.find((actual) => actual.nombre === hijo.nombre), politicaObjeto);
+    }
+  }
+}
+
+export function validarNombres(java: Campo[], variantes: Campo[][]): void {
+  const nombres = [...new Set(variantes.flatMap((campos) => campos.map((campo) => campo.nombre)))].sort();
+  expect(nombres).toEqual(java.map((campo) => campo.nombre).sort());
 }
 
 /** Compara declaraciones; no valida JSON real ni simula tipos inválidos. */
@@ -106,26 +168,11 @@ export function comprobarContrato(dto: string, archivo: string, alias: string, p
   describe(`Contrato declarado ${dto} / ${alias}`, () => {
     const java = leerJava(dto, politica);
     const variantes = leerTs(archivo, alias, politica.locales ?? []);
-    it("conserva los campos públicos JSON, sin internos ni metadatos locales", () => {
-      const nombres = [...new Set(variantes.flatMap((campos) => campos.map((campo) => campo.nombre)))].sort();
-      expect(nombres).toEqual(java.map((campo) => campo.nombre).sort());
-    });
+    it("conserva los campos públicos JSON, sin internos ni metadatos locales", () => validarNombres(java, variantes));
     for (const esperado of java) {
       it(`${esperado.nombre}: tipo JSON, null y ausencia compatibles`, () => {
         for (const variante of variantes) {
-          const campo = variante.find((actual) => actual.nombre === esperado.nombre);
-          if (!campo) { expect(esperado.opcional, "Falta un campo obligatorio del backend").toBe(true); continue; }
-          expect(Boolean(campo.admiteUndefined) && !esperado.opcional, "Un campo obligatorio no puede ser undefined").toBe(false);
-          if (politica.solicitud) {
-            // Un request del cliente puede ser más restrictivo que el DTO público.
-            expect(campo.tipos.every((tipo) => esperado.tipos.includes(tipo))).toBe(true);
-            expect(campo.nullable && !esperado.nullable, "El cliente permite null pero el DTO lo exige").toBe(false);
-            expect(campo.opcional && !esperado.opcional, "El cliente permite omitir un campo obligatorio").toBe(false);
-          } else {
-            expect(campo.tipos).toEqual(esperado.tipos);
-            expect(campo.nullable).toBe(esperado.nullable);
-            expect(campo.opcional).toBe(esperado.opcional);
-          }
+          validarCampo(esperado, variante.find((actual) => actual.nombre === esperado.nombre), politica);
         }
       });
     }

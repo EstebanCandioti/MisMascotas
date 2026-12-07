@@ -4,6 +4,7 @@
 
 - Comparar las declaraciones TypeScript con los DTO JSON públicos del backend. No se agrega Zod ni validación de respuestas en ejecución.
 - Posponer explícitamente ocho pruebas que entregan respuestas incompatibles del backend. Permanecen visibles como omitidas; no se cuentan como aprobadas.
+- Por decisión posterior de Esteban, posponer hasta después del MVP el alta pendiente tras deshabilitar `usePets`. El hook se usa con `true` en la aplicación y se desmonta al salir: no hay un recorrido actual que active la transición ensayada. Se conserva la prueba con `it.skip` y siguen activas las pruebas de aislamiento entre sesiones.
 - Requests: comprobar compatibilidad, permitiendo que el frontend exija más campos o admita menos valores que el servidor. Una unión por tipo/modalidad puede omitir campos que no le corresponden. No puede omitir campos obligatorios ni aceptar null donde el servidor lo rechaza.
 - Responses: comprobar nombres, tipos JSON normalizados y la política revisada de nulabilidad/omisión. UUID y fechas Java se comparan con string; números Java con number. Las uniones de literales se comparan por su tipo JSON, sin afirmar que esto valida todos los valores de enums, fechas o rangos.
 - Excluir `fotoPerfilInformada` mediante `@JsonIgnore`. Comparar los tipos de transporte anteriores al enriquecimiento local (`mascotaNombre`), y la respuesta de preautenticación anterior al plazo local (`reenvioDisponibleEn`).
@@ -12,11 +13,11 @@
 
 ## Backend de referencia y límites del lector
 
-La CI descarga el backend del mismo repositorio en una carpeta separada, fijado al commit `054e191ceaebcf5a7b661e65fd14457be64f6a24`. Se evita comparar con la copia antigua del backend que existe en la rama del frontend. Actualizar `BACKEND_REF` deliberadamente al adoptar un nuevo contrato; las modificaciones posteriores del backend no se verifican automáticamente contra este snapshot.
+La CI descarga el backend del mismo repositorio en una carpeta separada, fijado al commit `f0503a4e41bf105a884c4205d014cad6e6132c2f`. Se evita comparar con la copia antigua del backend que existe en la rama del frontend. Actualizar `BACKEND_REF` deliberadamente al adoptar un nuevo contrato; las modificaciones posteriores del backend no se verifican automáticamente contra este snapshot.
 
 Localmente definir `FRONTEND_BACKEND_DIR` apuntando a la carpeta `backend`. Se conserva `MASCOTAS_BACKEND_DIR` por compatibilidad. El fallback `../backend` solo es apropiado si esa copia corresponde al contrato elegido.
 
-El lector admite los records y escalares usados actualmente. Rechaza estructuras, renombrados o políticas JSON no soportadas en vez de ignorarlos. La nulabilidad de las respuestas se declara por DTO en los archivos de prueba: Java por sí solo no expresa todas esas garantías. Esa política debe revisarse junto con el backend. No se ejecuta Jackson ni un servidor real: no son pruebas de integración entre frontend y backend.
+El lector admite los records y escalares usados actualmente, más objetos anidados declarados explícitamente en la política del DTO. Rechaza estructuras, renombrados o políticas JSON no soportadas en vez de ignorarlos. La nulabilidad de las respuestas se declara por DTO en los archivos de prueba: Java por sí solo no expresa todas esas garantías. Esa política debe revisarse junto con el backend. No se ejecuta Jackson ni un servidor real: no son pruebas de integración entre frontend y backend.
 
 ## Cobertura por módulo
 
@@ -139,6 +140,30 @@ para hacer pasar las pruebas. La validación local no equivale a publicar ni eje
 
 
 Resultado de la incorporación WEB-AUT-04: **28 casos de Cuenta aprobados**; suite completa con **356 aprobados, 11 fallidos y 8 omitidos**. TypeScript y ESLint aprobados, 27 casos existentes de autenticación aprobados. No se agregaron fallos frente a la línea base. Evidencia y comandos en [web_aut_04.md](web_aut_04.md).
+
+
+## Postergación de la prueba de alta tras deshabilitar el hook
+
+Esteban decidió dejar para después del MVP la prueba
+`un alta pendiente no repuebla la lista después de deshabilitar el módulo`.
+No se elimina ni se considera aprobada: queda explícitamente omitida, con el motivo junto al caso.
+La revisión encontró una única llamada de producción: `usePets(true)` dentro del árbol privado.
+Al cerrar sesión se desmonta ese árbol; el logout/login con un alta pendiente no mezcló los datos
+entre cuentas en la reproducción controlada. El fallo se reprodujo únicamente al forzar la reutilización
+de la misma instancia con habilitación cambiante.
+
+Esta decisión no corrige el comportamiento del hook y debe revisarse si se introduce una acción que
+lo deshabilite sin desmontarlo. Los resultados históricos de las secciones anteriores no se reescriben;
+el nuevo skip se suma a las ocho omisiones acordadas previamente.
+
+
+## Integración de avatares y foto de mascota
+
+La CI adopta backend `f0503a4e41bf105a884c4205d014cad6e6132c2f` y descarga también `backend/src/main/resources/catalogos`. El test de catálogo compara IDs y etiquetas completos y verifica recursos locales. No congela para siempre la cantidad de opciones en ocho.
+
+`MascotaRequestDTO.cambioImagen` se compara recursivamente contra las variantes reales del campo TypeScript; no se comprueba un alias desconectado. La política revisada declara tipo obligatorio, null de intención prohibido, creador delegado e inclusión NON_NULL del DTO anidado. El lector no deduce la semántica de los switch del constructor Java: las formas JSON se verificaron además con el backend y los tipos negativos TypeScript. No se agrega validación general de respuestas en ejecución.
+
+La cobertura ejecutada de esta integración está en [resultados web de avatares](resultados_avatares_web_2026-12-06.md). TypeScript, ESLint, autenticación y build aprueban; Vitest conserva siete fallos históricos y nueve omisiones acordadas. No se declara verde la pipeline completa ni se agregan skips para ocultar errores.
 
 ## Permisos por mascota: actualización 2026-12-07
 

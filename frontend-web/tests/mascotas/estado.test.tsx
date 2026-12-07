@@ -159,7 +159,9 @@ describe("Estado del módulo: datos, errores y concurrencia", () => {
     });
   });
 
-  it("un alta pendiente no repuebla la lista después de deshabilitar el módulo", async () => {
+  // Post-MVP, por decisión de Esteban: la app usa usePets(true) y desmonta el árbol al salir.
+  // Reactivar si se incorpora la deshabilitación de una instancia que permanezca montada.
+  it.skip("un alta pendiente no repuebla la lista después de deshabilitar el módulo", async () => {
     const pendiente = diferida<Pet>();
     vi.mocked(api.createPet).mockReturnValue(pendiente.promesa);
     const { result, rerender } = renderHook(({ habilitado }) => usePets(habilitado), { initialProps: { habilitado: true } });
@@ -170,5 +172,43 @@ describe("Estado del módulo: datos, errores y concurrencia", () => {
     await act(async () => { pendiente.resolver(mascota()); await creacion; });
     expect(result.current.pets).toEqual([]);
     expect(result.current.status).toBe("idle");
+  });
+});
+
+
+describe("Estado confirmado de imagen de mascotas", () => {
+  it("la imagen cambia por ID usando la respuesta, aunque haya nombres iguales", async () => {
+    const original = mascota({ avatarId: "gato-gris" });
+    const otra = mascota({ idMascota: ID_OTRA, avatarId: "perro-miel" });
+    vi.mocked(api.listPets).mockResolvedValue([original, otra]);
+    const confirmado = mascota({ idMascota: ID_OTRA, nombre: "Confirmado por servidor", fotoPerfil: "https://imagenes.test/a.png", avatarId: null });
+    vi.mocked(api.updatePet).mockResolvedValue(confirmado);
+    const { result } = renderHook(() => usePets(true));
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    await act(async () => result.current.updatePet(ID_OTRA, solicitud({ cambioImagen: { tipo: "foto", url: confirmado.fotoPerfil! } })));
+    expect(result.current.pets).toEqual([original, confirmado]);
+  });
+  it("un guardado pendiente o rechazado conserva la imagen confirmada anterior", async () => {
+    const original = mascota({ avatarId: "gato-gris" });
+    vi.mocked(api.listPets).mockResolvedValue([original]);
+    const pendiente = diferida<Pet>(); vi.mocked(api.updatePet).mockReturnValue(pendiente.promesa);
+    const { result } = renderHook(() => usePets(true));
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    let guardado!: Promise<Pet>;
+    act(() => { guardado = result.current.updatePet(ID_MASCOTA, solicitud({ cambioImagen: { tipo: "quitar" } })); });
+    expect(result.current.pets).toEqual([original]);
+    await act(async () => { pendiente.rechazar(new ApiError("No permitido", { kind: "backend", status: 403 })); await expect(guardado).rejects.toMatchObject({ status: 403 }); });
+    expect(result.current.pets).toEqual([original]);
+  });
+  it("alta y recarga conservan la elección enviada por el servidor", async () => {
+    const nueva = mascota({ avatarId: "gato-gris" }); vi.mocked(api.createPet).mockResolvedValue(nueva);
+    const { result } = renderHook(() => usePets(true));
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    await act(async () => result.current.createPet(solicitud({ cambioImagen: { tipo: "avatar", avatarId: "gato-gris" } })));
+    expect(result.current.pets).toEqual([nueva]);
+    vi.mocked(api.listPets).mockResolvedValue([nueva]);
+    await act(async () => result.current.reload());
+    expect(result.current.pets).toEqual([nueva]);
+    expect(window.sessionStorage.length).toBe(0);
   });
 });

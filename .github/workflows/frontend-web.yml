@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # Actualizar deliberadamente al adoptar un nuevo contrato del backend.
-  BACKEND_REF: 054e191ceaebcf5a7b661e65fd14457be64f6a24
+  BACKEND_REF: f0503a4e41bf105a884c4205d014cad6e6132c2f
 
 jobs:
   validar:
@@ -44,6 +44,7 @@ jobs:
             backend/src/main/java/com/MisMascotas/backend/DTO
             backend/src/main/java/com/MisMascotas/backend/Entity
             backend/src/main/java/com/MisMascotas/backend/Exception
+            backend/src/main/resources/catalogos
           persist-credentials: false
 
       - name: Preparar Node y caché de descargas npm

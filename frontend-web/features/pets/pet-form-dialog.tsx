@@ -1,10 +1,13 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 
 import { useAuth } from "@/features/auth/auth-context";
 import { calcularPermisosMascota, obtenerPerfilSobreMascota } from "@/features/permissions/permisos-mascota";
-import type { Pet, PetRequest } from "@/features/pets/types";
+import { PetImageSelector } from "./pet-image-selector";
+import { cambioDeImagen, imagenDeMascota } from "./pet-image";
+import { buscarAvatar } from "./avatar-catalog";
+import type { CambioImagen, Pet, PetRequest } from "@/features/pets/types";
 import { getApiErrorMessage } from "@/lib/api/api-error";
 
 type AgeMode = "birth-date" | "approximate-age" | "not-provided";
@@ -32,8 +35,9 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
   const permisos = calcularPermisosMascota(pet ? obtenerPerfilSobreMascota(user?.idUsuario, pet, []) : (user ? "propietario" : "sinAcceso"), user?.esPremium === true);
   const esPropietario = permisos.puedeEditarPerfil;
   const puedeCambiarFoto = permisos.puedeAsignarFoto;
-  const fotoOriginal = pet?.fotoPerfil ?? null;
-  const [fotoPerfil, setFotoPerfil] = useState(fotoOriginal ?? "");
+  const imagenOriginal = imagenDeMascota(pet);
+  const [imagen, setImagen] = useState<CambioImagen>(() => imagenDeMascota(pet));
+  const guardandoRef = useRef(false);
   const today = localDateToday();
   const [ageMode, setAgeMode] = useState<AgeMode>(
     pet?.fechaNacimiento
@@ -49,6 +53,7 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (guardandoRef.current) return;
     if (pet && !permisos.puedeEditarPerfil) { setError("Solo el propietario puede editar esta mascota."); return; }
     const values = new FormData(event.currentTarget);
     const nombre = String(values.get("nombre") ?? "").trim();
@@ -81,12 +86,27 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
       return;
     }
 
-    const fotoNueva = optionalText(fotoPerfil);
-    const fotoModificada = fotoNueva !== fotoOriginal;
-    // Verificar también al guardar: un campo deshabilitado no es una autorización.
-    if (fotoModificada && fotoNueva !== null && !puedeCambiarFoto) {
-      setError("Agregar o cambiar la foto requiere que seas el propietario y tengas Premium.");
+    const cambioImagen = cambioDeImagen(imagen, imagenOriginal);
+    if (cambioImagen && !esPropietario) {
+      setError("Solo el propietario puede cambiar la imagen de la mascota.");
       return;
+    }
+    if (cambioImagen?.tipo === "avatar" && !buscarAvatar(cambioImagen.avatarId)) {
+      setError("Elegí un avatar del catálogo disponible.");
+      return;
+    }
+    if (cambioImagen?.tipo === "foto") {
+      if (!puedeCambiarFoto) {
+        setError("Agregar o cambiar la foto requiere que seas el propietario y tengas Premium.");
+        return;
+      }
+      try {
+        const direccion = new URL(cambioImagen.url);
+        if (!["http:", "https:"].includes(direccion.protocol) || cambioImagen.url.length > 255) throw new Error();
+      } catch {
+        setError("Ingresá una URL HTTP o HTTPS válida de hasta 255 caracteres.");
+        return;
+      }
     }
 
     const request: PetRequest = {
@@ -100,12 +120,13 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
       edadUnidad: ageMode === "approximate-age"
         ? String(values.get("edadUnidad")) as PetRequest["edadUnidad"]
         : null,
-      // Omitir conserva la foto; null explícito la retira, también para Free.
-      ...(fotoModificada ? { fotoPerfil: fotoNueva } : {}),
+      // La ausencia conserva la imagen almacenada; el servidor resuelve ambos campos.
+      ...(cambioImagen ? { cambioImagen } : {}),
       pesoActual,
       notas: optionalText(values.get("notas")),
     };
 
+    guardandoRef.current = true;
     setSubmitting(true);
     setError("");
     try {
@@ -113,6 +134,7 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
     } catch (caught) {
       setError(getApiErrorMessage(caught));
     } finally {
+      guardandoRef.current = false;
       setSubmitting(false);
     }
   };
@@ -183,20 +205,9 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
               Para actualizar el peso, registrá una medición en los eventos clínicos.
             </p>
           )}
-          <label>Foto de perfil (URL)
-            <input name="fotoPerfil" type="url" maxLength={255} value={fotoPerfil}
-              onChange={(event) => setFotoPerfil(event.target.value)}
-              disabled={!puedeCambiarFoto || submitting}
-              aria-describedby="pet-photo-hint" placeholder="https://…" />
-          </label>
-          <p id="pet-photo-hint" className="form-hint">
-            {puedeCambiarFoto
-              ? "Tu plan Premium permite agregar o cambiar la foto."
-              : "Agregar o cambiar la foto requiere Premium del propietario. Podés conservar o quitar una foto previa."}
-          </p>
-          {esPropietario && fotoPerfil && (
-            <button type="button" onClick={() => setFotoPerfil("")} disabled={submitting}>Quitar foto</button>
-          )}
+          <PetImageSelector seleccion={imagen} onChange={setImagen}
+            puedeEditar={esPropietario} puedeCambiarFoto={puedeCambiarFoto}
+            guardando={submitting} fotoInicial={pet?.fotoPerfil ?? null} especie={pet?.especie ?? "Mascota"} />
           <label>Notas
             <textarea name="notas" maxLength={255} defaultValue={pet?.notas ?? ""} placeholder="Información útil sobre tu mascota" />
           </label>

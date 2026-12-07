@@ -2,7 +2,7 @@ name: mismascotas-qa
 
 services:
   db:
-    image: estebancandioti/mismascotas-db-qa:qa-2026.10.25-01@sha256:e660f3924b5a95b59bdc5514cf548a9c6c00cde504e8eccd7908527ded3e42b1
+    image: estebancandioti/mismascotas-db-qa:sha-21c28c70628a4fbbd618e3915bcddde5db94391d@sha256:fd43e283640a2173765a16f85e3def0d8f2a7bfcdaa102d65ef3e5c3ffeef6c5
     restart: unless-stopped
     env_file: ./configuracion-qa.env
     volumes:
@@ -30,9 +30,12 @@ services:
       start_period: 5s
 
   backend:
-    image: estebancandioti/mismascotas-backend:qa-2026.10.25-01@sha256:7fee8a3682972dce716e39381a004a95fab96ffb5de6f5e033bf4128ea1968e4
+    image: estebancandioti/mismascotas-backend:sha-21c28c70628a4fbbd618e3915bcddde5db94391d@sha256:a68d21531141ff4bf8806427b934e6e51830d86e36787ebb70216b065de4a9e6
     restart: unless-stopped
     env_file: ./configuracion-qa.env
+    environment:
+      FLYWAY_ENABLED: "true"
+      MIGRACIONES_ADOPTAR_BASE_QA: "true"
     depends_on:
       db:
         condition: service_healthy
