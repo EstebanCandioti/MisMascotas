@@ -1,0 +1,20 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { useReminders } from "@/features/reminders/use-reminders";
+import { confirmReminder, listRemindersByPet } from "@/features/reminders/api";
+import { controlador, mascota } from "../mascotas/datos";
+import { recordatorio } from "../compartido/datos";
+vi.mock("@/features/reminders/api", () => ({ listRemindersByPet: vi.fn(), confirmReminder: vi.fn() }));
+it("PR11: confirmar una ocurrencia conserva su ID y no modifica otra de la serie", async () => {
+  const primera = { ...recordatorio, mascotaId: mascota().idMascota, idOcurrencia: "primera" };
+  const segunda = { ...primera, idOcurrencia: "segunda" };
+  vi.mocked(listRemindersByPet).mockResolvedValue([primera, segunda]);
+  vi.mocked(confirmReminder).mockResolvedValue({ ...primera, confirmadoEn: recordatorio.creadoEn });
+  const mascotas = controlador({ pets: [mascota()] });
+  const { result } = renderHook(() => useReminders(true, mascotas));
+  await waitFor(() => expect(result.current.status).toBe("success"));
+  await act(async () => { await result.current.confirmReminder(recordatorio.idRecordatorio, "primera"); });
+  expect(confirmReminder).toHaveBeenCalledExactlyOnceWith(recordatorio.idRecordatorio, "primera");
+  expect(result.current.reminders.find((r) => r.idOcurrencia === "primera")?.confirmadoEn).toBe(recordatorio.creadoEn);
+  expect(result.current.reminders.find((r) => r.idOcurrencia === "segunda")?.confirmadoEn).toBeNull();
+});

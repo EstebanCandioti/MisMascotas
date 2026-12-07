@@ -18,7 +18,7 @@ export function AlbumFormDialog({ pets, album, initialPetId, onClose, onSave }: 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const editing = Boolean(album);
-  const selectedPetId = album?.mascotaId ?? initialPetId ?? pets[0]?.idMascota ?? "";
+  const selectedPetId = album?.mascotaId ?? (pets.some((p) => p.idMascota === initialPetId) ? initialPetId : pets[0]?.idMascota) ?? "";
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -28,7 +28,7 @@ export function AlbumFormDialog({ pets, album, initialPetId, onClose, onSave }: 
       descripcion: String(values.get("descripcion") ?? "").trim() || null,
       mascotaId: album?.mascotaId ?? String(values.get("mascotaId") ?? ""),
     };
-    if (!request.nombre || !request.mascotaId) {
+    if (!request.nombre || !request.mascotaId || (!album && !pets.some((p) => p.idMascota === request.mascotaId))) {
       setError("Completá el nombre y seleccioná una mascota.");
       return;
     }

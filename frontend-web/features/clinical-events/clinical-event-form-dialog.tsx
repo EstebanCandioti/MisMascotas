@@ -6,6 +6,7 @@ import type { ClinicalEvent, ClinicalEventRequest, ClinicalEventType } from "@/f
 import { getApiErrorMessage } from "@/lib/api/api-error";
 
 type ClinicalEventFormDialogProps = {
+  puedeGuardar?: boolean;
   petId: string;
   petName: string;
   clinicalEvent?: ClinicalEvent;
@@ -57,7 +58,7 @@ function optionalText(values: FormData, name: string): string | undefined {
   return value || undefined;
 }
 
-export function ClinicalEventFormDialog({ petId, petName, clinicalEvent, onClose, onSave }: ClinicalEventFormDialogProps) {
+export function ClinicalEventFormDialog({ puedeGuardar = true, petId, petName, clinicalEvent, onClose, onSave }: ClinicalEventFormDialogProps) {
   const [type, setType] = useState<ClinicalEventType>(clinicalEvent?.tipo ?? "VACUNA");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -67,6 +68,7 @@ export function ClinicalEventFormDialog({ petId, petName, clinicalEvent, onClose
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!puedeGuardar || submitting) return;
     const values = new FormData(event.currentTarget);
     const instant = localDateTimeToInstant(String(values.get("fecha") ?? ""), String(values.get("hora") ?? ""));
     const endOfTodayArgentina = Date.parse(`${today}T23:59:59.999-03:00`);
@@ -126,7 +128,7 @@ export function ClinicalEventFormDialog({ petId, petName, clinicalEvent, onClose
           {type !== "PESO" && <label>Observaciones<textarea name="observaciones" maxLength={255} defaultValue={clinicalEvent?.observaciones ?? ""} placeholder="Opcional" /></label>}
           <p className="form-hint">La carga de adjuntos todavía no está disponible.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <div className="modal-actions"><button type="button" onClick={onClose} disabled={submitting}>Cancelar</button><button className="primary" type="submit" disabled={submitting}>{submitting ? "Guardando…" : editing ? "Guardar cambios" : "Registrar evento"}</button></div>
+          <div className="modal-actions"><button type="button" onClick={onClose} disabled={submitting}>Cancelar</button><button className="primary" type="submit" disabled={submitting || !puedeGuardar}>{submitting ? "Guardando…" : editing ? "Guardar cambios" : "Registrar evento"}</button></div>
         </form>
       </section>
     </div>

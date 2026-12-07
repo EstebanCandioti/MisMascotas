@@ -42,6 +42,7 @@ jobs:
           path: referencia-backend
           sparse-checkout: |
             backend/src/main/java/com/MisMascotas/backend/DTO
+            backend/src/main/java/com/MisMascotas/backend/Entity
             backend/src/main/java/com/MisMascotas/backend/Exception
           persist-credentials: false
 

@@ -1,3 +1,4 @@
+vi.mock("@/features/cuidado-compartido/api", () => ({ consultarCuidadoCompartido: vi.fn(async () => ({ cuidadosRecibidos: [] })) }));
 import { type ComponentProps } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -25,7 +26,7 @@ it("el 204 descarta los contextos privados y una respuesta antigua no se filtra 
   const sesion = { accessToken: "acceso-a", refreshToken: "refresh-a", tipo: "Bearer", accessTokenExpiraEn: "2099-01-01T00:00:00Z" };
   saveSession(sesion);
   vi.mocked(autenticacion.getCurrentUser).mockResolvedValue({ idUsuario: "a", nombre: "Cuenta A", email: "a@prueba.local", esPremium: false });
-  vi.mocked(mascotasApi.listPets).mockResolvedValueOnce([mascota()]).mockResolvedValue([]);
+  vi.mocked(mascotasApi.listPets).mockResolvedValueOnce([mascota({ propietarioId: "a" })]).mockResolvedValue([]);
   let completarAlbumes!: (valor: typeof album[]) => void;
   vi.mocked(albumesApi.listAlbumsByPet).mockReturnValue(new Promise((resolve) => { completarAlbumes = resolve; }));
   let acciones!: ReturnType<typeof useAuth>;

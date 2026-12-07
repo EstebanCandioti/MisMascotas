@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 
+import { usePermisosMascota } from "@/features/permissions/use-permisos-mascota";
+import type { Pet } from "@/features/pets/types";
+import { ApiError } from "@/lib/api/api-error";
 import { ClinicalEventFormDialog } from "@/features/clinical-events/clinical-event-form-dialog";
 import { clinicalEventDateLabel, clinicalEventSummary, clinicalEventTypeLabel } from "@/features/clinical-events/mappers";
 import type { ClinicalEvent, ClinicalEventRequest } from "@/features/clinical-events/types";
@@ -10,6 +13,7 @@ import type { ClinicalEventsController } from "@/features/clinical-events/use-cl
 import { getApiErrorMessage } from "@/lib/api/api-error";
 
 type ClinicalEventDetailDialogProps = {
+  pet: Pet;
   eventId: string;
   petId: string;
   petName: string;
@@ -18,25 +22,30 @@ type ClinicalEventDetailDialogProps = {
   onChanged: (event: ClinicalEvent | null) => void;
 };
 
-export function ClinicalEventDetailDialog({ eventId, petId, petName, controller, onClose, onChanged }: ClinicalEventDetailDialogProps) {
+export function ClinicalEventDetailDialog({ pet, eventId, petId, petName, controller, onClose, onChanged }: ClinicalEventDetailDialogProps) {
   const [clinicalEvent, setClinicalEvent] = useState<ClinicalEvent | null>(null);
+  const permisos = usePermisosMascota(clinicalEvent && clinicalEvent.mascotaId !== pet.idMascota ? undefined : pet);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  useEffect(() => {
+    if (!permisos.puedeMantenerFormularioSalud) { setEditing(false); setConfirmingDelete(false); }
+  }, [permisos.puedeMantenerFormularioSalud]);
   const { getEvent } = controller;
 
   useEffect(() => {
     let active = true;
     void getEvent(eventId)
       .then((loaded) => active && setClinicalEvent(loaded))
-      .catch((caught) => active && setError(getApiErrorMessage(caught)))
+      .catch((caught) => { if (active) { if (caught instanceof ApiError && (caught.status === 403 || caught.status === 404)) setClinicalEvent(null); setError(getApiErrorMessage(caught)); } })
       .finally(() => active && setLoading(false));
     return () => { active = false; };
   }, [eventId, getEvent]);
 
   const save = async (request: ClinicalEventRequest) => {
+    if (!permisos.puedeGestionarSalud || request.mascotaId !== pet.idMascota) throw new Error("No tenés permiso para editar este evento.");
     const updated = await controller.updateEvent(eventId, request);
     setClinicalEvent(updated);
     onChanged(updated);
@@ -44,6 +53,7 @@ export function ClinicalEventDetailDialog({ eventId, petId, petName, controller,
   };
 
   const remove = async () => {
+    if (!permisos.puedeGestionarSalud) return;
     setDeleting(true);
     setError("");
     try {
@@ -56,8 +66,10 @@ export function ClinicalEventDetailDialog({ eventId, petId, petName, controller,
     }
   };
 
-  if (editing && clinicalEvent) {
-    return <ClinicalEventFormDialog petId={petId} petName={petName} clinicalEvent={clinicalEvent} onClose={() => setEditing(false)} onSave={save} />;
+  if (permisos.accesoRevocado) return null;
+
+  if (editing && clinicalEvent && permisos.puedeMantenerFormularioSalud) {
+    return <ClinicalEventFormDialog puedeGuardar={permisos.puedeGestionarSalud} petId={petId} petName={petName} clinicalEvent={clinicalEvent} onClose={() => setEditing(false)} onSave={save} />;
   }
 
   return (
@@ -81,13 +93,13 @@ export function ClinicalEventDetailDialog({ eventId, petId, petName, controller,
               <div><dt>Registrado por</dt><dd>{clinicalEvent.registradoPorNombre || "Usuario autorizado"}</dd></div>
             </dl>
             {error && <p className="auth-error reminder-action-error" role="alert">{error}</p>}
-            <div className="detail-actions">
+            {permisos.puedeGestionarSalud && <div className="detail-actions">
               <button type="button" onClick={() => setEditing(true)}><Pencil /> Editar</button>
               <button className="danger-action" type="button" onClick={() => setConfirmingDelete(true)}><Trash2 /> Eliminar</button>
-            </div>
+            </div>}
           </>
         )}
-        {confirmingDelete && clinicalEvent && <div className="inline-confirm"><p>¿Eliminar este evento de {clinicalEventTypeLabel(clinicalEvent.tipo).toLowerCase()}? Se quitará del historial.</p><div className="modal-actions"><button type="button" onClick={() => setConfirmingDelete(false)} disabled={deleting}>Cancelar</button><button className="danger-action" type="button" onClick={() => void remove()} disabled={deleting}>{deleting ? "Eliminando…" : "Confirmar eliminación"}</button></div></div>}
+        {permisos.puedeGestionarSalud && confirmingDelete && clinicalEvent && <div className="inline-confirm"><p>¿Eliminar este evento de {clinicalEventTypeLabel(clinicalEvent.tipo).toLowerCase()}? Se quitará del historial.</p><div className="modal-actions"><button type="button" onClick={() => setConfirmingDelete(false)} disabled={deleting}>Cancelar</button><button className="danger-action" type="button" onClick={() => void remove()} disabled={deleting}>{deleting ? "Eliminando…" : "Confirmar eliminación"}</button></div></div>}
       </section>
     </div>
   );

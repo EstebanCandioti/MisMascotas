@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Album as AlbumIcon, Image as ImageIcon, Plus, RefreshCw } from "lucide-react";
 
+import { useConsultaPermisos } from "@/features/permissions/use-permisos-mascota";
 import { Card, EmptyState, Header } from "@/components/layout/app-navigation";
 import { AlbumFormDialog } from "@/features/albums/album-form-dialog";
 import { useAlbumsController } from "@/features/albums/albums-context";
@@ -21,9 +22,13 @@ export function AlbumsView() {
   const requestedPetId = searchParams.get("mascotaId") ?? "";
   const albumsController = useAlbumsController();
   const petsController = usePetsController();
+  const { consultar } = useConsultaPermisos();
+  const aptas = petsController.pets.filter((pet) => consultar(pet).puedeGestionarMultimedia);
   const [selectedPetId, setSelectedPetId] = useState(requestedPetId);
   const [creating, setCreating] = useState(false);
   const [toast, setToast] = useState("");
+  const hayAptas = aptas.length > 0;
+  useEffect(() => { if (!hayAptas) setCreating(false); }, [hayAptas]);
   const petsById = useMemo(() => new Map(petsController.pets.map((pet) => [pet.idMascota, pet])), [petsController.pets]);
   const visibleAlbums = selectedPetId
     ? albumsController.albums.filter((album) => album.mascotaId === selectedPetId)
@@ -35,13 +40,14 @@ export function AlbumsView() {
   };
 
   const createAlbum = async (request: AlbumRequest) => {
+    if (!aptas.some((pet) => pet.idMascota === request.mascotaId)) throw new Error("No tenés permiso para crear un álbum de esta mascota.");
     await albumsController.createAlbum(request);
     setCreating(false);
     setSelectedPetId(request.mascotaId);
     notify("Álbum creado correctamente");
   };
 
-  const headerAction = petsController.pets.length > 0
+  const headerAction = aptas.length > 0
     ? <button className="icon-btn" onClick={() => setCreating(true)} aria-label="Crear álbum"><Plus /></button>
     : undefined;
 
@@ -56,7 +62,7 @@ export function AlbumsView() {
               {petsController.pets.map((pet) => <option key={pet.idMascota} value={pet.idMascota}>{pet.nombre}</option>)}
             </select>
           </label>
-          <button className="secondary-action" onClick={() => setCreating(true)}><Plus /> Nuevo álbum</button>
+          {aptas.length > 0 && <button className="secondary-action" onClick={() => setCreating(true)}><Plus /> Nuevo álbum</button>}
         </div>
       )}
 
@@ -83,8 +89,8 @@ export function AlbumsView() {
         <EmptyState
           icon={<AlbumIcon />}
           title={selectedPetId ? "Esta mascota todavía no tiene álbumes" : "Sin álbumes"}
-          description="Creá un álbum para empezar a organizar sus fotos."
-          action={<button className="secondary-action" onClick={() => setCreating(true)}><Plus /> Crear álbum</button>}
+          description={aptas.length ? "Creá un álbum para empezar a organizar sus fotos." : "Podés consultar los recuerdos compartidos. Para crear álbumes necesitás una mascota propia y Premium."}
+          action={aptas.length > 0 && <button className="secondary-action" onClick={() => setCreating(true)}><Plus /> Crear álbum</button>}
         />
       )}
       {visibleAlbums.length > 0 && (
@@ -111,7 +117,7 @@ export function AlbumsView() {
       {albumsController.status === "error" && albumsController.albums.length > 0 && (
         <p className="auth-error album-inline-error" role="alert">{albumsController.error?.message} <button type="button" onClick={() => void albumsController.reload()}>Reintentar</button></p>
       )}
-      {creating && <AlbumFormDialog pets={petsController.pets} initialPetId={selectedPetId} onClose={() => setCreating(false)} onSave={createAlbum} />}
+      {creating && aptas.length > 0 && <AlbumFormDialog pets={aptas} initialPetId={aptas.some((p) => p.idMascota === selectedPetId) ? selectedPetId : aptas[0]?.idMascota ?? ""} onClose={() => setCreating(false)} onSave={createAlbum} />}
       {toast && <div className="toast" role="status"><span>✓</span>{toast}</div>}
     </>
   );

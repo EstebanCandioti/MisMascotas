@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Activity, Album, Bell, CalendarDays, PawPrint, Plus, Users } from "lucide-react";
 import Link from "next/link";
 
+import { useConsultaPermisos } from "@/features/permissions/use-permisos-mascota";
 import { Card, EmptyState } from "@/components/layout/app-navigation";
 import { clinicalEventDateLabel, clinicalEventSummary } from "@/features/clinical-events/mappers";
 import type { ClinicalEventsController } from "@/features/clinical-events/use-clinical-events";
@@ -22,6 +23,8 @@ type HomeViewProps = {
 };
 
 export function HomeView({ userName, controller, remindersController, clinicalEventsController }: HomeViewProps) {
+  const { consultar } = useConsultaPermisos();
+  const puedeCrearRecordatorio = controller.pets.some((pet) => consultar(pet).puedeGestionarSalud);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const initials = userName
     .split(/\s+/)
@@ -101,10 +104,10 @@ export function HomeView({ userName, controller, remindersController, clinicalEv
         <div className="section-title home-reminders-title"><h2>Próximos recordatorios</h2><Link href="/recordatorios">Ver todos</Link></div>
         {(remindersController.status === "idle" || remindersController.status === "loading") && <Card className="home-reminder-status">Cargando próximos recordatorios…</Card>}
         {remindersController.status === "error" && <Card className="home-reminder-status"><span>No pudimos cargar los recordatorios.</span><button onClick={() => void remindersController.reload()}>Reintentar</button></Card>}
-        {remindersController.status === "success" && upcomingReminders.length === 0 && <Card className="home-reminder-status"><span>No hay próximos recordatorios.</span><Link href="/recordatorios">Crear uno</Link></Card>}
+        {remindersController.status === "success" && upcomingReminders.length === 0 && <Card className="home-reminder-status"><span>No hay próximos recordatorios.</span>{puedeCrearRecordatorio && <Link href="/recordatorios">Crear uno</Link>}</Card>}
         {remindersController.status === "success" && upcomingReminders.length > 0 && (
           <div className="home-reminder-list">
-            {upcomingReminders.slice(0, 3).map((reminder) => <Card key={reminder.idRecordatorio}><Bell /><div><strong>{reminder.titulo}</strong><span>{reminder.mascotaNombre} · {reminderDateLabel(reminder.fechaHoraInicio)}</span></div><ReminderConfirmationButton reminder={reminder} controller={remindersController} compact /></Card>)}
+            {upcomingReminders.slice(0, 3).map((reminder) => <Card key={`${reminder.idRecordatorio}/${reminder.idOcurrencia ?? "serie"}`}><Bell /><div><strong>{reminder.titulo}</strong><span>{reminder.mascotaNombre} · {reminderDateLabel(reminder.fechaHoraInicio)}</span></div><ReminderConfirmationButton pet={controller.pets.find((p) => p.idMascota === reminder.mascotaId)} reminder={reminder} controller={remindersController} compact /></Card>)}
           </div>
         )}
 

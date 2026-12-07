@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Image as ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { usePermisosMascota } from "@/features/permissions/use-permisos-mascota";
+import { ApiError } from "@/lib/api/api-error";
 import { Card, EmptyState, Header } from "@/components/layout/app-navigation";
 import { AlbumFormDialog } from "@/features/albums/album-form-dialog";
 import type { Album, AlbumRequest } from "@/features/albums/types";
@@ -26,6 +28,11 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   const router = useRouter();
   const requestAlbum = controller.getAlbum;
   const [album, setAlbum] = useState<Album | null>(() => controller.albums.find((item) => item.idAlbum === id) ?? null);
+  const mascotaAnterior = useRef<Pet | undefined>(undefined);
+  const mascotaActual = pets.find((item) => item.idMascota === album?.mascotaId);
+  if (mascotaActual) mascotaAnterior.current = mascotaActual;
+  const pet = mascotaActual ?? (mascotaAnterior.current?.idMascota === album?.mascotaId ? mascotaAnterior.current : undefined);
+  const permisos = usePermisosMascota(album?.idAlbum === id ? pet : undefined);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -41,6 +48,12 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   const [deleteError, setDeleteError] = useState("");
   const [toast, setToast] = useState("");
 
+  useEffect(() => {
+    if (!permisos.puedeGestionarMultimedia) { setEditing(false); setAddingPhoto(false); }
+    if (!permisos.puedeEliminarMultimedia) { setConfirmDeleteAlbum(false); setConfirmDeletePhoto(false); }
+    if (permisos.accesoRevocado) { setSelectedPhoto(null); setPhotos([]); }
+  }, [permisos.puedeGestionarMultimedia, permisos.puedeEliminarMultimedia, permisos.accesoRevocado]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -50,9 +63,12 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
       listPhotosByAlbum(id),
     ]);
     if (albumResult.status === "fulfilled") setAlbum(albumResult.value);
-    else setError(getApiErrorMessage(albumResult.reason));
+    else {
+      if (albumResult.reason instanceof ApiError && [403, 404].includes(albumResult.reason.status ?? 0)) { setAlbum(null); setPhotos([]); setSelectedPhoto(null); }
+      setError(getApiErrorMessage(albumResult.reason));
+    }
     if (photosResult.status === "fulfilled") setPhotos(photosResult.value);
-    else setPhotosError(getApiErrorMessage(photosResult.reason));
+    else { setPhotos([]); setSelectedPhoto(null); setPhotosError(getApiErrorMessage(photosResult.reason)); }
     setLoading(false);
   }, [id, requestAlbum]);
 
@@ -70,6 +86,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   };
 
   const updateAlbum = async (request: AlbumRequest) => {
+    if (!permisos.puedeGestionarMultimedia || request.mascotaId !== album?.mascotaId) throw new Error("No tenés permiso para editar este álbum.");
     const updated = await controller.updateAlbum(id, request);
     setAlbum(updated);
     setEditing(false);
@@ -77,6 +94,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   };
 
   const removeAlbum = async () => {
+    if (!permisos.puedeEliminarMultimedia) return;
     setDeleting(true);
     setDeleteError("");
     try {
@@ -89,6 +107,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   };
 
   const addPhoto = async (request: PhotoRequest) => {
+    if (!permisos.puedeGestionarMultimedia) throw new Error("No tenés permiso para agregar fotos.");
     const created = await createPhoto(id, request);
     setPhotos((current) => [...current, created]);
     controller.changePhotoCount(id, 1);
@@ -104,6 +123,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
     try {
       setSelectedPhoto(await getPhoto(photo.idFoto));
     } catch (caught) {
+      if (caught instanceof ApiError && [403, 404].includes(caught.status ?? 0)) setSelectedPhoto(null);
       setPhotoError(getApiErrorMessage(caught));
     } finally {
       setPhotoLoading(false);
@@ -117,7 +137,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   };
 
   const removePhoto = async () => {
-    if (!selectedPhoto) return;
+    if (!selectedPhoto || !permisos.puedeEliminarMultimedia) return;
     setDeleting(true);
     setDeleteError("");
     try {
@@ -134,6 +154,8 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
     }
   };
 
+  if (permisos.accesoRevocado) return <EmptyState icon={<span>!</span>} title="Acceso no disponible" description="Ya no tenés acceso compartido a este álbum." action={<Link href="/albumes">Volver a álbumes</Link>} />;
+
   if (loading && !album) {
     return <><Header title="Álbum" subtitle="Detalle del álbum" onBack={() => router.back()} /><EmptyState icon={<span className="pet-loader" />} title="Cargando álbum" description="Estamos obteniendo el álbum y sus fotos." /></>;
   }
@@ -147,11 +169,10 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
     );
   }
 
-  const pet = pets.find((item) => item.idMascota === album.mascotaId);
 
   return (
     <>
-      <Header title={album.nombre} subtitle={pet ? `Álbum de ${pet.nombre}` : "Detalle del álbum"} onBack={() => router.back()} action={<button className="icon-btn" onClick={() => setEditing(true)} aria-label="Editar álbum"><Pencil /></button>} />
+      <Header title={album.nombre} subtitle={pet ? `Álbum de ${pet.nombre}` : "Detalle del álbum"} onBack={() => router.back()} action={permisos.puedeGestionarMultimedia && <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Editar álbum"><Pencil /></button>} />
       {loading && <p className="pet-inline-status" role="status">Actualizando información…</p>}
       {error && <p className="auth-error album-inline-error" role="alert">{error} <button type="button" onClick={() => void load()}>Reintentar</button></p>}
       <Card className="album-detail-card">
@@ -164,11 +185,11 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
       </Card>
       <div className="album-section-heading">
         <div><h2>Fotos</h2><p>El backend registra imágenes mediante una URL pública.</p></div>
-        <button className="secondary-action" onClick={() => setAddingPhoto(true)}><Plus /> Agregar foto</button>
+        {permisos.puedeGestionarMultimedia && <button className="secondary-action" onClick={() => setAddingPhoto(true)}><Plus /> Agregar foto</button>}
       </div>
       {photosError && <p className="auth-error album-inline-error" role="alert">{photosError} <button type="button" onClick={() => void load()}>Reintentar</button></p>}
       {!photosError && !loading && photos.length === 0 && (
-        <EmptyState icon={<ImageIcon />} title="Este álbum todavía no tiene fotos" description="Agregá una imagen mediante su URL. La aplicación no sube archivos al backend." action={<button className="secondary-action" onClick={() => setAddingPhoto(true)}><Plus /> Agregar foto</button>} />
+        <EmptyState icon={<ImageIcon />} title="Este álbum todavía no tiene fotos" description={permisos.puedeGestionarMultimedia ? "Agregá una imagen mediante su URL." : "Las fotos de este álbum se mostrarán acá."} action={permisos.puedeGestionarMultimedia && <button className="secondary-action" onClick={() => setAddingPhoto(true)}><Plus /> Agregar foto</button>} />
       )}
       {photos.length > 0 && (
         <div className="album-photo-grid">
@@ -181,12 +202,12 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
         </div>
       )}
       <div className="pet-detail-actions">
-        <button className="secondary-action" onClick={() => setEditing(true)}><Pencil /> Editar álbum</button>
-        <button className="danger-action" onClick={() => { setDeleteError(""); setConfirmDeleteAlbum(true); }}><Trash2 /> Eliminar álbum</button>
+        {permisos.puedeGestionarMultimedia && <button className="secondary-action" onClick={() => setEditing(true)}><Pencil /> Editar álbum</button>}
+        {permisos.puedeEliminarMultimedia && <button className="danger-action" onClick={() => { setDeleteError(""); setConfirmDeleteAlbum(true); }}><Trash2 /> Eliminar álbum</button>}
       </div>
 
-      {editing && <AlbumFormDialog pets={pets} album={album} onClose={() => setEditing(false)} onSave={updateAlbum} />}
-      {addingPhoto && <PhotoFormDialog onClose={() => setAddingPhoto(false)} onSave={addPhoto} />}
+      {permisos.puedeGestionarMultimedia && editing && <AlbumFormDialog pets={pet ? [pet] : []} album={album} onClose={() => setEditing(false)} onSave={updateAlbum} />}
+      {permisos.puedeGestionarMultimedia && addingPhoto && <PhotoFormDialog onClose={() => setAddingPhoto(false)} onSave={addPhoto} />}
 
       {selectedPhoto && (
         <div className="modal-backdrop" onMouseDown={() => !deleting && closePhoto()}>
@@ -199,8 +220,8 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
               <div><dt>URL</dt><dd><a href={selectedPhoto.urlArchivo} target="_blank" rel="noreferrer">{selectedPhoto.urlArchivo}</a></dd></div>
               <div><dt>Creada</dt><dd>{formatDate(selectedPhoto.creadoEn)}</dd></div>
             </dl>
-            {!confirmDeletePhoto ? (
-              <div className="detail-actions"><button type="button" onClick={closePhoto}>Cerrar</button><button className="danger-action" type="button" onClick={() => { setDeleteError(""); setConfirmDeletePhoto(true); }}><Trash2 /> Eliminar foto</button></div>
+            {(!confirmDeletePhoto || !permisos.puedeEliminarMultimedia) ? (
+              <div className="detail-actions"><button type="button" onClick={closePhoto}>Cerrar</button>{permisos.puedeEliminarMultimedia && <button className="danger-action" type="button" onClick={() => { setDeleteError(""); setConfirmDeletePhoto(true); }}><Trash2 /> Eliminar foto</button>}</div>
             ) : (
               <div className="inline-confirm">
                 <p>¿Eliminar esta foto del álbum? La operación no se puede deshacer desde la Web.</p>
@@ -212,7 +233,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
         </div>
       )}
 
-      {confirmDeleteAlbum && (
+      {permisos.puedeEliminarMultimedia && confirmDeleteAlbum && (
         <div className="modal-backdrop" onMouseDown={() => !deleting && setConfirmDeleteAlbum(false)}>
           <section className="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-album-title" onMouseDown={(event) => event.stopPropagation()}>
             <header><div><span className="eyebrow">CONFIRMAR ACCIÓN</span><h2 id="delete-album-title">Eliminar {album.nombre}</h2></div></header>

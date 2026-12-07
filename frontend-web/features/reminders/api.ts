@@ -25,22 +25,22 @@ export function updateReminder(id: string, request: ReminderRequest): Promise<Re
   });
 }
 
-export function updateReminderState(id: string, state: ReminderState): Promise<ReminderResponse> {
-  return apiRequest(`/recordatorios/${encodeURIComponent(id)}/estado?nuevoEstado=${encodeURIComponent(state)}`, {
+export function updateReminderState(id: string, state: ReminderState, idOcurrencia?: string): Promise<ReminderResponse> {
+  return apiRequest(`/recordatorios/${encodeURIComponent(id)}/estado?nuevoEstado=${encodeURIComponent(state)}${idOcurrencia ? `&idOcurrencia=${encodeURIComponent(idOcurrencia)}` : ""}`, {
     method: "PATCH",
     authenticated: true,
   });
 }
 
-export function confirmReminder(id: string): Promise<ReminderResponse> {
-  return apiRequest(`/recordatorios/${encodeURIComponent(id)}/confirmacion`, {
+export function confirmReminder(id: string, idOcurrencia?: string): Promise<ReminderResponse> {
+  return apiRequest(`/recordatorios/${encodeURIComponent(id)}/confirmacion${idOcurrencia ? `?idOcurrencia=${encodeURIComponent(idOcurrencia)}` : ""}`, {
     method: "PATCH",
     authenticated: true,
   });
 }
 
-export function unconfirmReminder(id: string): Promise<ReminderResponse> {
-  return apiRequest(`/recordatorios/${encodeURIComponent(id)}/confirmacion`, {
+export function unconfirmReminder(id: string, idOcurrencia?: string): Promise<ReminderResponse> {
+  return apiRequest(`/recordatorios/${encodeURIComponent(id)}/confirmacion${idOcurrencia ? `?idOcurrencia=${encodeURIComponent(idOcurrencia)}` : ""}`, {
     method: "DELETE",
     authenticated: true,
   });

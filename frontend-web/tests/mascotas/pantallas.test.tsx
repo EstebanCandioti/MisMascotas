@@ -1,17 +1,22 @@
 import type { AnchorHTMLAttributes } from "react";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PetsView } from "@/components/screens/pets-view";
 import { PetDetailView } from "@/components/screens/pet-detail-view";
 import { ApiError } from "@/lib/api/api-error";
 import { controlador, controladorClinico, diferida, ID_AJENO, ID_MASCOTA, ID_OTRA, mascota } from "./datos";
 import type { Pet } from "@/features/pets/types";
 
+vi.mock("@/features/cuidado-compartido/cuidado-compartido-context", () => ({ useCuidadoCompartido: () => ({ estado: "listo", vinculos: [], consultado: false, error: null, recargar: vi.fn() }) }));
+
+const sesion = vi.hoisted(() => ({ usuarioId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }));
+afterEach(() => { sesion.usuarioId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; });
+
 const navegacion = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navegacion, usePathname: () => "/mascotas" }));
 vi.mock("next/link", () => ({ default: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} /> }));
-vi.mock("@/features/auth/auth-context", () => ({ useAuth: () => ({ status: "authenticated", user: { idUsuario: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", esPremium: false } }) }));
+vi.mock("@/features/auth/auth-context", () => ({ useAuth: () => ({ status: "authenticated", user: { idUsuario: sesion.usuarioId, esPremium: false } }) }));
 // El historial clínico tiene suite propia; aquí solo se conserva la identidad recibida.
 vi.mock("@/features/clinical-events/clinical-history", () => ({ ClinicalHistory: ({ petId }: { petId: string }) => <section aria-label="Historial clínico">{petId}</section> }));
 
@@ -74,6 +79,23 @@ describe("Listado y detalle según datos y estado", () => {
     expect(screen.queryAllByRole("button", { name: "Eliminar mascota" })).toHaveLength(0);
   });
 
+  it("el propietario puede editar y el diálogo desaparece si cambia la sesión", async () => {
+    const control = controlador({ pets: [mascota()] });
+    const clinico = controladorClinico();
+    const vista = render(<PetDetailView id={ID_MASCOTA} controller={control} clinicalEventsController={clinico} />);
+    const usuario = userEvent.setup();
+    expect(screen.getByRole("button", { name: "Eliminar mascota" })).toBeDefined();
+    await usuario.click(screen.getAllByRole("button", { name: "Editar mascota" })[0]!);
+    expect(screen.getByRole("dialog", { name: "Editar mascota" })).toBeDefined();
+
+    sesion.usuarioId = ID_AJENO;
+    vista.rerender(<PetDetailView id={ID_MASCOTA} controller={control} clinicalEventsController={clinico} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryAllByRole("button", { name: "Editar mascota" })).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Eliminar mascota" })).toBeNull();
+    expect(control.updatePet).not.toHaveBeenCalled();
+    expect(control.deletePet).not.toHaveBeenCalled();
+  });
   it("una respuesta tardía del detalle anterior no sustituye la mascota de la ruta actual", async () => {
     const primera = diferida<Pet>();
     const segunda = diferida<Pet>();

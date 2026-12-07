@@ -22,6 +22,7 @@ async function abrirConfiguracion(responderDelete: () => Promise<Response>, esPr
     const ruta = String(url).replace("https://api.prueba", "");
     if (ruta === "/usuario/me" && opciones?.method === "DELETE") return responderDelete();
     if (ruta === "/usuario/me") return Response.json({ idUsuario: "cuenta-qa", nombre: "Cuenta QA", email: "qa@example.test", esPremium });
+    if (ruta === "/cuidado-compartido/me") return Response.json({ cuidadosRecibidos: [] });
     if (ruta === "/mascotas") return Response.json([]);
     throw new Error("Solicitud inesperada: " + ruta);
   });

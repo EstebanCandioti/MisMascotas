@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 
+import { usePermisosMascota, useConsultaPermisos } from "@/features/permissions/use-permisos-mascota";
+import { ApiError } from "@/lib/api/api-error";
 import { isReminderConfirmed, reminderDateLabel, reminderTypeLabel } from "@/features/reminders/mappers";
 import { ReminderFormDialog } from "@/features/reminders/reminder-form-dialog";
 import { reminderStates, type Reminder, type ReminderRequest, type ReminderState } from "@/features/reminders/types";
@@ -25,6 +27,9 @@ const stateLabels: Record<ReminderState, string> = {
 
 export function ReminderDetailDialog({ reminderId, pets, controller, onClose }: ReminderDetailDialogProps) {
   const [reminder, setReminder] = useState<Reminder | null>(null);
+  const permisos = usePermisosMascota(pets.find((p) => p.idMascota === reminder?.mascotaId));
+  const { consultar } = useConsultaPermisos();
+  const aptas = pets.filter((p) => consultar(p).puedeGestionarSalud);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -32,6 +37,9 @@ export function ReminderDetailDialog({ reminderId, pets, controller, onClose }: 
   const [deleting, setDeleting] = useState(false);
   const [state, setState] = useState<ReminderState>("ACTIVO");
   const [changingState, setChangingState] = useState(false);
+  useEffect(() => {
+    if (!permisos.puedeMantenerFormularioSalud) { setEditing(false); setConfirmingDelete(false); }
+  }, [permisos.puedeMantenerFormularioSalud]);
   const { getReminder } = controller;
 
   useEffect(() => {
@@ -42,23 +50,24 @@ export function ReminderDetailDialog({ reminderId, pets, controller, onClose }: 
         setReminder(loaded);
         setState(loaded.estado ?? "ACTIVO");
       })
-      .catch((caught) => active && setError(getApiErrorMessage(caught)))
+      .catch((caught) => { if (active) { if (caught instanceof ApiError && (caught.status === 403 || caught.status === 404)) setReminder(null); setError(getApiErrorMessage(caught)); } })
       .finally(() => active && setLoading(false));
     return () => { active = false; };
   }, [getReminder, reminderId]);
 
   const save = async (request: ReminderRequest) => {
+    if (!permisos.puedeGestionarSalud || request.mascotaId !== reminder?.mascotaId) throw new Error("No tenés permiso para editar este recordatorio.");
     const updated = await controller.updateReminder(reminderId, request);
     setReminder(updated);
     setEditing(false);
   };
 
   const changeState = async () => {
-    if (!reminder || state === reminder.estado) return;
+    if (!permisos.puedeGestionarSalud || !reminder || state === reminder.estado) return;
     setChangingState(true);
     setError("");
     try {
-      setReminder(await controller.updateReminderState(reminderId, state));
+      setReminder(await controller.updateReminderState(reminderId, state, reminder.idOcurrencia));
     } catch (caught) {
       setError(getApiErrorMessage(caught));
     } finally {
@@ -67,6 +76,7 @@ export function ReminderDetailDialog({ reminderId, pets, controller, onClose }: 
   };
 
   const remove = async () => {
+    if (!permisos.puedeGestionarSalud) return;
     setDeleting(true);
     setError("");
     try {
@@ -78,8 +88,10 @@ export function ReminderDetailDialog({ reminderId, pets, controller, onClose }: 
     }
   };
 
-  if (editing && reminder) {
-    return <ReminderFormDialog pets={pets} reminder={reminder} onClose={() => setEditing(false)} onSave={save} />;
+  if (reminder && !pets.some((p) => p.idMascota === reminder.mascotaId)) return null;
+
+  if (editing && reminder && permisos.puedeMantenerFormularioSalud) {
+    return <ReminderFormDialog puedeGuardar={permisos.puedeGestionarSalud} pets={aptas} reminder={reminder} onClose={() => setEditing(false)} onSave={save} />;
   }
 
   return (
@@ -98,19 +110,19 @@ export function ReminderDetailDialog({ reminderId, pets, controller, onClose }: 
               <div><dt>Estado</dt><dd>{reminder.estado ? stateLabels[reminder.estado] : "Sin estado"}</dd></div>
               <div><dt>Confirmación</dt><dd>{isReminderConfirmed(reminder) ? "Confirmado" : "Pendiente"}</dd></div>
             </dl>
-            <div className="state-editor">
+            {permisos.puedeGestionarSalud && <div className="state-editor">
               <label>Estado<select value={state} onChange={(event) => setState(event.target.value as ReminderState)} disabled={changingState}>{reminderStates.map((value) => <option key={value} value={value}>{stateLabels[value]}</option>)}</select></label>
               <button className="secondary-action" type="button" onClick={() => void changeState()} disabled={changingState || state === reminder.estado}>{changingState ? "Guardando…" : "Cambiar estado"}</button>
-            </div>
-            {reminder.modalidad.toLowerCase() !== "unica" && <p className="form-hint">La recurrencia todavía no se edita desde Web.</p>}
+            </div>}
+            {permisos.puedeGestionarSalud && reminder.modalidad.toLowerCase() !== "unica" && <p className="form-hint">La recurrencia todavía no se edita desde Web.</p>}
             {error && <p className="auth-error reminder-action-error" role="alert">{error}</p>}
-            <div className="detail-actions">
+            {permisos.puedeGestionarSalud && <div className="detail-actions">
               <button type="button" onClick={() => setEditing(true)} disabled={reminder.modalidad.toLowerCase() !== "unica"}><Pencil /> Editar</button>
               <button className="danger-action" type="button" onClick={() => setConfirmingDelete(true)}><Trash2 /> Eliminar</button>
-            </div>
+            </div>}
           </>
         )}
-        {confirmingDelete && reminder && <div className="inline-confirm"><p>¿Eliminar “{reminder.titulo}”? Esta acción lo quitará del listado.</p><div className="modal-actions"><button type="button" onClick={() => setConfirmingDelete(false)} disabled={deleting}>Cancelar</button><button className="danger-action" type="button" onClick={() => void remove()} disabled={deleting}>{deleting ? "Eliminando…" : "Confirmar eliminación"}</button></div></div>}
+        {permisos.puedeGestionarSalud && confirmingDelete && reminder && <div className="inline-confirm"><p>¿Eliminar “{reminder.titulo}”? Esta acción lo quitará del listado.</p><div className="modal-actions"><button type="button" onClick={() => setConfirmingDelete(false)} disabled={deleting}>Cancelar</button><button className="danger-action" type="button" onClick={() => void remove()} disabled={deleting}>{deleting ? "Eliminando…" : "Confirmar eliminación"}</button></div></div>}
       </section>
     </div>
   );

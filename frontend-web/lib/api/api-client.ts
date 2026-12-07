@@ -1,3 +1,4 @@
+import { notificarRechazoAcceso } from "@/lib/api/rechazos-acceso";
 import { ApiError, esErrorDeCodigoVerificacion, isBackendErrorBody } from "@/lib/api/api-error";
 import type { StoredAuthSession } from "@/lib/auth/session-storage";
 import { API_URL } from "@/lib/config/api-config";
@@ -223,6 +224,10 @@ async function ejecutarPeticion<TRespuesta>(
     return ejecutarPeticion<TRespuesta>(ruta, opciones, true);
   }
 
+  if (requiereAutenticacion && (respuesta.status === 403 || respuesta.status === 404)
+    && /^\/(mascotas|eventos-clinicos|recordatorios|albumes|fotos)(?:\/|$)/.test(ruta)) {
+    notificarRechazoAcceso({ ruta, estado: respuesta.status });
+  }
   return procesarRespuesta<TRespuesta>(respuesta, requiereAutenticacion);
 }
 

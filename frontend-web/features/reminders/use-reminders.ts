@@ -25,9 +25,9 @@ export type RemindersController = {
   createReminder: (request: ReminderRequest) => Promise<Reminder>;
   getReminder: (id: string) => Promise<Reminder>;
   updateReminder: (id: string, request: ReminderRequest) => Promise<Reminder>;
-  updateReminderState: (id: string, state: ReminderState) => Promise<Reminder>;
-  confirmReminder: (id: string) => Promise<Reminder>;
-  unconfirmReminder: (id: string) => Promise<Reminder>;
+  updateReminderState: (id: string, state: ReminderState, idOcurrencia?: string) => Promise<Reminder>;
+  confirmReminder: (id: string, idOcurrencia?: string) => Promise<Reminder>;
+  unconfirmReminder: (id: string, idOcurrencia?: string) => Promise<Reminder>;
   deleteReminder: (id: string) => Promise<void>;
 };
 
@@ -89,15 +89,15 @@ export function useReminders(enabled: boolean, petsController: PetsController): 
 
   const replaceReminder = useCallback((response: Awaited<ReturnType<typeof confirmReminderRequest>>) => {
     const updated = enrichReminder(response, pets);
-    setReminders((current) => sortReminders(current.map((item) => item.idRecordatorio === updated.idRecordatorio ? updated : item)));
+    setReminders((current) => sortReminders(current.map((item) => item.idRecordatorio === updated.idRecordatorio && item.idOcurrencia === updated.idOcurrencia ? updated : item)));
     return updated;
   }, [pets]);
 
   const getReminder = useCallback(async (id: string) => replaceReminder(await getReminderRequest(id)), [replaceReminder]);
   const updateReminder = useCallback(async (id: string, request: ReminderRequest) => replaceReminder(await updateReminderRequest(id, request)), [replaceReminder]);
-  const updateReminderState = useCallback(async (id: string, state: ReminderState) => replaceReminder(await updateReminderStateRequest(id, state)), [replaceReminder]);
-  const confirmReminder = useCallback(async (id: string) => replaceReminder(await confirmReminderRequest(id)), [replaceReminder]);
-  const unconfirmReminder = useCallback(async (id: string) => replaceReminder(await unconfirmReminderRequest(id)), [replaceReminder]);
+  const updateReminderState = useCallback(async (id: string, state: ReminderState, idOcurrencia?: string) => replaceReminder(await updateReminderStateRequest(id, state, idOcurrencia)), [replaceReminder]);
+  const confirmReminder = useCallback(async (id: string, idOcurrencia?: string) => replaceReminder(await confirmReminderRequest(id, idOcurrencia)), [replaceReminder]);
+  const unconfirmReminder = useCallback(async (id: string, idOcurrencia?: string) => replaceReminder(await unconfirmReminderRequest(id, idOcurrencia)), [replaceReminder]);
   const deleteReminder = useCallback(async (id: string) => {
     await deleteReminderRequest(id);
     setReminders((current) => current.filter((item) => item.idRecordatorio !== id));

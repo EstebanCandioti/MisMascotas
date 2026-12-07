@@ -1,10 +1,13 @@
 "use client";
 
-import { type PropsWithChildren, useEffect } from "react";
+import { type PropsWithChildren, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Database, PawPrint } from "lucide-react";
 
+import { CuidadoCompartidoProvider, useCuidadoCompartido } from "@/features/cuidado-compartido/cuidado-compartido-context";
+import { obtenerPerfilSobreMascota } from "@/features/permissions/permisos-mascota";
+import { EstadoPermisos } from "@/features/permissions/estado-permisos";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { BottomNav, navigationItems } from "@/components/layout/app-navigation";
 import { AlbumsProvider } from "@/features/albums/albums-context";
@@ -31,13 +34,46 @@ export function AuthenticatedShell({ children }: PropsWithChildren) {
 
 function ContenidoAutenticado({ children }: PropsWithChildren) {
   const { user } = useAuth();
+  const ruta = usePathname();
+  if (!user) return null;
+  return <CuidadoCompartidoProvider usuarioId={user.idUsuario} ruta={ruta}><DatosAutenticados>{children}</DatosAutenticados></CuidadoCompartidoProvider>;
+}
+
+function DatosAutenticados({ children }: PropsWithChildren) {
+  const { user } = useAuth();
   const pathname = usePathname();
   // Los controladores y sus datos pertenecen al árbol privado. Al cerrar la sesión
   // se desmontan por completo, incluidas sus referencias y actualizaciones pendientes.
-  const petsController = usePets(true);
-  const albumsController = useAlbums(true, petsController);
-  const remindersController = useReminders(true, petsController);
-  const clinicalEventsController = useClinicalEvents(true, petsController);
+  const cuidado = useCuidadoCompartido();
+  const originales = usePets(true);
+  const propietariosConocidos = useRef(new Map<string, string>());
+  for (const pet of originales.pets) propietariosConocidos.current.set(pet.idMascota, pet.propietarioId);
+  const idsVisibles = originales.pets.filter((pet) => !cuidado.consultado || obtenerPerfilSobreMascota(user?.idUsuario, pet, cuidado.vinculos) !== "sinAcceso").map((pet) => pet.idMascota);
+  const claveVisibles = JSON.stringify(idsVisibles);
+  // Una consulta con los mismos permisos no cambia la colección y no recarga módulos.
+  const mascotasVisibles = useMemo(() => {
+    const ids = new Set<string>(JSON.parse(claveVisibles));
+    return originales.pets.filter((pet) => ids.has(pet.idMascota));
+  }, [originales.pets, claveVisibles]);
+  const petsController = { ...originales, pets: mascotasVisibles };
+  const firmaVinculos = JSON.stringify(cuidado.vinculos.map((v) => [v.propietarioId, v.perfil]).sort());
+  const firmaAnterior = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cuidado.consultado) return;
+    if (firmaAnterior.current !== null && firmaAnterior.current !== firmaVinculos) void originales.reload();
+    firmaAnterior.current = firmaVinculos;
+  }, [cuidado.consultado, firmaVinculos, originales.reload]);
+  const albumsOriginales = useAlbums(true, petsController);
+  const remindersOriginales = useReminders(true, petsController);
+  const clinicosOriginales = useClinicalEvents(true, petsController);
+  const visible = (mascotaId: string) => {
+    const propietarioId = propietariosConocidos.current.get(mascotaId);
+    // Un álbum histórico puede referirse a una mascota eliminada y seguir siendo consultable.
+    return !cuidado.consultado || !propietarioId || obtenerPerfilSobreMascota(user?.idUsuario, { idMascota: mascotaId, propietarioId }, cuidado.vinculos) !== "sinAcceso";
+  };
+  const albumsController = { ...albumsOriginales, albums: albumsOriginales.albums.filter((a) => visible(a.mascotaId)) };
+  const remindersController = { ...remindersOriginales, reminders: remindersOriginales.reminders.filter((a) => visible(a.mascotaId)) };
+  const clinicalEventsController = { ...clinicosOriginales, events: clinicosOriginales.events.filter((a) => visible(a.mascotaId)) };
   const userName = user?.nombre ?? "Usuario";
   const userInitials = userName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "US";
 
@@ -58,7 +94,7 @@ function ContenidoAutenticado({ children }: PropsWithChildren) {
                 </nav>
                 <div className="side-tip"><Database /><b>Datos sincronizados</b><p>Mascotas, recordatorios, historiales y álbumes se cargan desde tu cuenta.</p></div>
               </aside>
-              <section className="app-content">{children}</section>
+              <section className="app-content"><EstadoPermisos />{children}</section>
               <BottomNav />
             </main>
           </ClinicalEventsProvider>

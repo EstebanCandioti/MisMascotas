@@ -139,3 +139,9 @@ para hacer pasar las pruebas. La validación local no equivale a publicar ni eje
 
 
 Resultado de la incorporación WEB-AUT-04: **28 casos de Cuenta aprobados**; suite completa con **356 aprobados, 11 fallidos y 8 omitidos**. TypeScript y ESLint aprobados, 27 casos existentes de autenticación aprobados. No se agregaron fallos frente a la línea base. Evidencia y comandos en [web_aut_04.md](web_aut_04.md).
+
+## Permisos por mascota: actualización 2026-12-07
+
+La suite descubre tests/permisos y el resumen presenta Permisos por mascota. Se incorpora Entity al checkout del backend fijado para verificar el enum PerfilCompartido junto con los DTO de cuidado compartido. No hay un nuevo job ni una instalación o build adicional.
+
+Evidencia local: 86 casos nuevos aprobados, coincidentes en JSON y JUnit; suite completa con 535 aprobados, seis fallos anteriores y nueve omitidos. Tipos, lint, 27 pruebas Node de autenticación y build Windows pasan. GitHub Actions remoto no fue ejecutado ni publicado como parte de esta entrega. [Detalle y trazabilidad](permisos_mascotas_web_2026-12-07.md).

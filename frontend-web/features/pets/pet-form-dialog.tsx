@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react";
 
 import { useAuth } from "@/features/auth/auth-context";
+import { calcularPermisosMascota, obtenerPerfilSobreMascota } from "@/features/permissions/permisos-mascota";
 import type { Pet, PetRequest } from "@/features/pets/types";
 import { getApiErrorMessage } from "@/lib/api/api-error";
 
@@ -28,8 +29,9 @@ function optionalText(value: FormDataEntryValue | null): string | null {
 
 export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
   const { user } = useAuth();
-  const esPropietario = !pet || pet.propietarioId === user?.idUsuario;
-  const puedeCambiarFoto = esPropietario && user?.esPremium === true;
+  const permisos = calcularPermisosMascota(pet ? obtenerPerfilSobreMascota(user?.idUsuario, pet, []) : (user ? "propietario" : "sinAcceso"), user?.esPremium === true);
+  const esPropietario = permisos.puedeEditarPerfil;
+  const puedeCambiarFoto = permisos.puedeAsignarFoto;
   const fotoOriginal = pet?.fotoPerfil ?? null;
   const [fotoPerfil, setFotoPerfil] = useState(fotoOriginal ?? "");
   const today = localDateToday();
@@ -47,6 +49,7 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pet && !permisos.puedeEditarPerfil) { setError("Solo el propietario puede editar esta mascota."); return; }
     const values = new FormData(event.currentTarget);
     const nombre = String(values.get("nombre") ?? "").trim();
     const especie = String(values.get("especie") ?? "").trim();

@@ -20,3 +20,7 @@ probarHttp({ nombre: "confirmación de único sin cuerpo", llamar: () => api.con
 probarHttp({ nombre: "desmarcar único sin cuerpo", llamar: () => api.unconfirmReminder(ID), ruta: `/recordatorios/${ID}/confirmacion`, metodo: "DELETE", respuesta: recordatorio });
 probarHttp({ nombre: "borrado 204", llamar: () => api.deleteReminder(ID), ruta: `/recordatorios/${ID}`, metodo: "DELETE", estado: 204 });
 probarErrores(() => api.getReminder(ID));
+
+probarHttp({ nombre: "PR11: confirmar ocurrencia transmite su ID", llamar: () => api.confirmReminder(ID, "ocurrencia"), ruta: `/recordatorios/${ID}/confirmacion?idOcurrencia=ocurrencia`, metodo: "PATCH", respuesta: { ...recordatorio, idOcurrencia: "ocurrencia" } });
+probarHttp({ nombre: "PR11: desconfirmar ocurrencia transmite su ID", llamar: () => api.unconfirmReminder(ID, "ocurrencia"), ruta: `/recordatorios/${ID}/confirmacion?idOcurrencia=ocurrencia`, metodo: "DELETE", respuesta: { ...recordatorio, idOcurrencia: "ocurrencia" } });
+probarHttp({ nombre: "PR11: cambiar estado de ocurrencia transmite su ID", llamar: () => api.updateReminderState(ID, "INACTIVO", "ocurrencia"), ruta: `/recordatorios/${ID}/estado?nuevoEstado=INACTIVO&idOcurrencia=ocurrencia`, metodo: "PATCH", respuesta: recordatorio });

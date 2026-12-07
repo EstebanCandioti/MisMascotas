@@ -1,0 +1,510 @@
+{
+  "fecha": "2026-12-07",
+  "alcance": "frontend-web",
+  "backendReferencia": "f0503a4e41bf105a884c4205d014cad6e6132c2f",
+  "entornoContrato": "FRONTEND_BACKEND_DIR apunta al backend canónico; no al árbol backend de este worktree.",
+  "resultado": {
+    "archivos": 43,
+    "total": 550,
+    "aprobadas": 535,
+    "fallidas": 6,
+    "omitidas": 9
+  },
+  "permisos": {
+    "casos": 86,
+    "aprobados": 86,
+    "omitidos": 0,
+    "casosJUnit": 86
+  },
+  "verificaciones": {
+    "typescript": "aprobado",
+    "eslint": "aprobado",
+    "authNode": {
+      "aprobadas": 27,
+      "fallidas": 0
+    },
+    "buildWindows": "aprobado",
+    "diffCheck": "aprobado"
+  },
+  "fallosHeredados": [
+    "Listado y detalle según datos y estado una respuesta tardía del detalle anterior no sustituye la mascota de la ruta actual",
+    "Eliminación: confirmación y recuperación CU14 paso 4: advierte que los cuidadores perderán acceso",
+    "Eliminación: confirmación y recuperación CU14 paso 5: ofrece exportar el historial antes de eliminar",
+    "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-02-30",
+    "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-12-06",
+    "una ocurrencia se ordena por fechaProgramada y no por el inicio histórico de su serie"
+  ],
+  "fallosNuevos": [],
+  "lineaBaseInicial": {
+    "nota": "Línea base previa; primera ejecución sin FRONTEND_BACKEND_DIR: los fallos de contrato se deben revisar con el backend canónico.",
+    "aprobadas": 391,
+    "fallidas": 9,
+    "omitidas": 9,
+    "fallos": [
+      "Contrato declarado MascotaResponseDTO / Pet conserva los campos públicos JSON, sin internos ni metadatos locales",
+      "Contrato declarado MascotaRequestDTO / PetRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+      "Listado y detalle según datos y estado una respuesta tardía del detalle anterior no sustituye la mascota de la ruta actual",
+      "Eliminación: confirmación y recuperación CU14 paso 4: advierte que los cuidadores perderán acceso",
+      "Eliminación: confirmación y recuperación CU14 paso 5: ofrece exportar el historial antes de eliminar",
+      "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-02-30",
+      "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-12-06",
+      "Contrato declarado RecordatorioResponseDTO / ReminderResponse conserva los campos públicos JSON, sin internos ni metadatos locales",
+      "una ocurrencia se ordena por fechaProgramada y no por el inicio histórico de su serie"
+    ]
+  },
+  "aclaracionLineaBase": "La primera ejecución no fijó FRONTEND_BACKEND_DIR y encontró además tres diferencias de contratos del árbol antiguo. La suite final usa el backend canónico. Los seis fallos restantes ya estaban presentes en la línea base.",
+  "qaManual": {
+    "estado": "postergado por decisión explícita del usuario",
+    "casosPendientes": [
+      "QA01",
+      "QA02",
+      "QA03",
+      "QA04",
+      "QA05",
+      "QA06"
+    ]
+  },
+  "ciRemota": "configurada localmente, sin publicar ni ejecutar GitHub Actions en esta entrega",
+  "casosNuevos": [
+    {
+      "archivo": "tests/permisos/api.test.ts",
+      "nombre": "PR04: GET autenticado sin body ni usuarioId",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/api.test.ts",
+      "nombre": "HTTP 400 conserva código y mensaje, sin devolver éxito",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/api.test.ts",
+      "nombre": "HTTP 403 conserva código y mensaje, sin devolver éxito",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/api.test.ts",
+      "nombre": "HTTP 404 conserva código y mensaje, sin devolver éxito",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/api.test.ts",
+      "nombre": "HTTP 409 conserva código y mensaje, sin devolver éxito",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/api.test.ts",
+      "nombre": "HTTP 500 conserva código y mensaje, sin devolver éxito",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/api.test.ts",
+      "nombre": "una desconexión informa un error de red",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/arbol-privado.test.tsx",
+      "nombre": "PR14: revocar retira todas las colecciones afectadas y conserva la mascota propia",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/arbol-privado.test.tsx",
+      "nombre": "PR06/PR15: revalidar el mismo vínculo no recarga módulos ni provoca bucles",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/arbol-privado.test.tsx",
+      "nombre": "PR14: cambiar Familia por Cuidador conserva las consultas de los cuatro módulos",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contexto.test.tsx",
+      "nombre": "PR05: varios consumidores y disparadores comparten una sola consulta en curso",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contexto.test.tsx",
+      "nombre": "PR05: error termina carga, no se repite solo y permite reintentar",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contexto.test.tsx",
+      "nombre": "PR06: respuesta pendiente de A no alcanza a B; desmontar limpia listeners",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contexto.test.tsx",
+      "nombre": "PR06: cambio de ruta y rechazo revalidan; el recurso no se vuelve a mutar",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contexto.test.tsx",
+      "nombre": "PR05: StrictMode no duplica la consulta antes de comenzar el envío",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contrato.test.ts",
+      "nombre": "P01: AccesoDetalle mantiene campos, tipos y nulabilidad del contrato Java",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contrato.test.ts",
+      "nombre": "P01: InvitacionDetalle mantiene campos, tipos y nulabilidad del contrato Java",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contrato.test.ts",
+      "nombre": "P01: Cupo mantiene campos, tipos y nulabilidad del contrato Java",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contrato.test.ts",
+      "nombre": "P01: Bandeja mantiene campos, tipos y nulabilidad del contrato Java",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/contrato.test.ts",
+      "nombre": "P01: enum HTTP mantiene exactamente Familia y Cuidador",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/hook.test.tsx",
+      "nombre": "PR07: dueño conserva permisos si falla vínculos; el hook no hace otra consulta",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/hook.test.tsx",
+      "nombre": "PR07: carga distinta de sin acceso y actualización Familia a Cuidador",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/hook.test.tsx",
+      "nombre": "PR07: error de revalidación conserva lectura previa, suspende escritura y no inventa revocación",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR08: Familia no edita ni elimina el perfil, sí consulta",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR08: Cuidador no edita ni elimina el perfil, sí consulta",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR09: historial Familia muestra solamente gestión permitida",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR09: historial Cuidador muestra solamente gestión permitida",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR09: detalle clínico Familia conserva lectura y restringe editar/eliminar",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR09: detalle clínico Cuidador conserva lectura y restringe editar/eliminar",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR14: Familiar pierde formulario al pasar a Cuidador, sin enviar el evento",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR14: revocación retira el detalle de mascota, manteniendo la sesión",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR10/PR13: alta de recordatorio omite Cuidador y conserva propia y Familiar",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR10: detalle de recordatorio Familia aplica gestión y cambios de estado",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR10: detalle de recordatorio Cuidador aplica gestión y cambios de estado",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR13: Cuidador sin mascotas aptas no abre alta ni muestra FAB",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR03/PR11: propietario confirma cuando el servidor lo habilita",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR03/PR11: Familia confirma cuando el servidor lo habilita",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR03/PR11: Cuidador confirma cuando el servidor lo habilita",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR03/PR11: propietario no confirma cuando puedeConfirmar=false",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR03/PR11: Familia no confirma cuando puedeConfirmar=false",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR03/PR11: Cuidador no confirma cuando puedeConfirmar=false",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR11: propietario solo desconfirma si puede gestionar salud",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR11: Familia solo desconfirma si puede gestionar salud",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR11: Cuidador solo desconfirma si puede gestionar salud",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR11: un envío pendiente no duplica confirmaciones",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR15: confirmación rechazada 403 informa error y no anuncia éxito",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR15: confirmación rechazada 500 informa error y no anuncia éxito",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR12: dueño Premium=false ve gestión y eliminación correctas en álbum",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR12: dueño Premium=true ve gestión y eliminación correctas en álbum",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR12: invitado Premium Familia no modifica álbumes ni fotos ajenas",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR12: invitado Premium Cuidador no modifica álbumes ni fotos ajenas",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR12: dueño Free puede borrar una foto sin Premium",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR12: álbum sin mascota resoluble conserva lectura, sin inferir dueño por creadoPorId",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR13: selector de nuevo álbum solo incluye mascotas propias aptas",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR15: error 500 al guardar conserva formulario y permite reintentar",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR15: error red al guardar conserva formulario y permite reintentar",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR08: el propietario guarda un perfil con permisos calculados",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR11: la tarjeta de ocurrencia conserva el identificador hasta el controlador",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR14: un borrador clínico cerrado por pérdida de permisos no se reabre al recuperarlos",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR14: revocación retira fotos y detalles de un álbum ya abierto",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR15: un GET de mascota 403 retira también un detalle precargado",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR08: un envío directo del formulario ajeno no modifica el perfil",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR10: alterar el selector en el DOM no permite enviar una mascota de Cuidador",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/integracion.test.tsx",
+      "nombre": "PR09: Familiar registra un evento clínico desde el formulario real",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/matriz.test.ts",
+      "nombre": "PR02: matriz completa propietario Premium=false",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/matriz.test.ts",
+      "nombre": "PR02: matriz completa propietario Premium=true",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/matriz.test.ts",
+      "nombre": "PR02: matriz completa familiar Premium=false",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/matriz.test.ts",
+      "nombre": "PR02: matriz completa familiar Premium=true",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/matriz.test.ts",
+      "nombre": "PR02: matriz completa cuidador Premium=false",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/matriz.test.ts",
+      "nombre": "PR02: matriz completa cuidador Premium=true",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/matriz.test.ts",
+      "nombre": "PR02: matriz completa sinAcceso Premium=false",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/matriz.test.ts",
+      "nombre": "PR02: matriz completa sinAcceso Premium=true",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/ocurrencias.test.tsx",
+      "nombre": "PR11: confirmar una ocurrencia conserva su ID y no modifica otra de la serie",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa y vínculo contextual (0)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa y vínculo contextual (1)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa y vínculo contextual (2)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa y vínculo contextual (3)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa y vínculo contextual (4)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa y vínculo contextual (5)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad undefined y vínculo contextual (6)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa y vínculo contextual (7)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: identidad aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa y vínculo contextual (8)",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/perfil.test.ts",
+      "nombre": "PR01: una misma cuenta tiene perfiles diferentes sobre tres propietarios",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/rechazos.test.tsx",
+      "nombre": "PR04/PR15: rechazo 403 revalida una vez, sin refresh ni repetir el DELETE",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/rechazos.test.tsx",
+      "nombre": "PR04/PR15: rechazo 404 revalida una vez, sin refresh ni repetir el DELETE",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/rechazos.test.tsx",
+      "nombre": "PR15: un 403 de la consulta de permisos finaliza sin bucle de revalidación",
+      "estado": "passed"
+    }
+  ],
+  "commitAislado": {
+    "alcance": "Permisos sin cambios previos de avatares ni distribución QA",
+    "backendReferencia": "054e191ceaebcf5a7b661e65fd14457be64f6a24",
+    "verificadoDesde": "exportación del contenido exacto del índice",
+    "permisosAprobados": 86,
+    "authAprobados": 27,
+    "typescript": "aprobado",
+    "eslint": "aprobado",
+    "nota": "La suite completa de 550 casos y el build corresponden al árbol de trabajo conjunto previo; no se atribuyen a este snapshot aislado."
+  }
+}

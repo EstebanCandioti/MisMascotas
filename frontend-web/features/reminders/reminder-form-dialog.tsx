@@ -7,6 +7,7 @@ import type { Reminder, ReminderRequest, ReminderType } from "@/features/reminde
 import { getApiErrorMessage } from "@/lib/api/api-error";
 
 type ReminderFormDialogProps = {
+  puedeGuardar?: boolean;
   pets: Pet[];
   reminder?: Reminder;
   onClose: () => void;
@@ -50,7 +51,7 @@ function localSelectionToInstant(dateValue: string, timeValue: string): string |
   return localDate.toISOString();
 }
 
-export function ReminderFormDialog({ pets, reminder, onClose, onSave }: ReminderFormDialogProps) {
+export function ReminderFormDialog({ puedeGuardar = true, pets, reminder, onClose, onSave }: ReminderFormDialogProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const editing = Boolean(reminder);
@@ -59,6 +60,7 @@ export function ReminderFormDialog({ pets, reminder, onClose, onSave }: Reminder
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!puedeGuardar || submitting) return;
     const values = new FormData(event.currentTarget);
     const mascotaId = String(values.get("mascotaId") ?? "");
     const titulo = String(values.get("titulo") ?? "").trim();
@@ -117,7 +119,7 @@ export function ReminderFormDialog({ pets, reminder, onClose, onSave }: Reminder
             <label>Hora<input name="hora" type="time" defaultValue={initialDateTime.time} required /></label>
           </div>
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <div className="modal-actions"><button type="button" onClick={onClose} disabled={submitting}>Cancelar</button><button className="primary" type="submit" disabled={submitting}>{submitting ? "Guardando…" : editing ? "Guardar cambios" : "Crear recordatorio"}</button></div>
+          <div className="modal-actions"><button type="button" onClick={onClose} disabled={submitting}>Cancelar</button><button className="primary" type="submit" disabled={submitting || !puedeGuardar}>{submitting ? "Guardando…" : editing ? "Guardar cambios" : "Crear recordatorio"}</button></div>
         </form>
       </section>
     </div>
