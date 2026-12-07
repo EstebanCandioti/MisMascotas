@@ -127,10 +127,18 @@ async function prepararPeticion(opciones: ApiRequestOptions): Promise<PeticionPr
   };
 }
 
+/** La cancelación incorporada aquí se limita a consultas de lectura que aporten signal. */
+function obtenerSignalDeLectura(opciones: Pick<RequestInit, "method" | "signal">): AbortSignal | null | undefined {
+  const metodo = (opciones.method ?? "GET").toUpperCase();
+  return metodo === "GET" || metodo === "HEAD" ? opciones.signal : null;
+}
+
 async function enviarPeticion(ruta: string, opcionesHttp: RequestInit): Promise<Response> {
   try {
     return await fetch(construirUrlCompleta(ruta), opcionesHttp);
   } catch (causa) {
+    // Una cancelación intencional no es una desconexión del backend.
+    obtenerSignalDeLectura(opcionesHttp)?.throwIfAborted();
     // Los estados HTTP se procesan después; acá se manejan fallos al enviar la petición.
     throw new ApiError("No se pudo conectar con el backend. Verificá que esté iniciado.", {
       kind: "network",
@@ -192,8 +200,10 @@ async function prepararReintentoAutenticado(tokenDeAccesoUtilizado: string | nul
 async function procesarRespuesta<TRespuesta>(
   respuesta: Response,
   requiereAutenticacion: boolean,
+  signalLectura?: AbortSignal | null,
 ): Promise<TRespuesta> {
   const cuerpo = await leerCuerpoDeRespuesta(respuesta);
+  signalLectura?.throwIfAborted();
   if (!respuesta.ok) {
     if (respuesta.status === 401 && requiereAutenticacion) {
       operacionesDeSesion?.onSessionExpired();
@@ -214,13 +224,18 @@ async function ejecutarPeticion<TRespuesta>(
   opciones: ApiRequestOptions,
   esReintento: boolean,
 ): Promise<TRespuesta> {
+  const signalLectura = obtenerSignalDeLectura(opciones);
+  signalLectura?.throwIfAborted();
   const peticion = await prepararPeticion(opciones);
+  signalLectura?.throwIfAborted();
   const respuesta = await enviarPeticion(ruta, peticion.opcionesHttp);
+  signalLectura?.throwIfAborted();
   const requiereAutenticacion = opciones.authenticated === true;
 
   // Un 401 autenticado permite un solo reintento para evitar ciclos de renovación.
   if (respuesta.status === 401 && requiereAutenticacion && !esReintento) {
     await prepararReintentoAutenticado(peticion.tokenDeAccesoUtilizado);
+    signalLectura?.throwIfAborted();
     return ejecutarPeticion<TRespuesta>(ruta, opciones, true);
   }
 
@@ -228,7 +243,7 @@ async function ejecutarPeticion<TRespuesta>(
     && /^\/(mascotas|eventos-clinicos|recordatorios|albumes|fotos)(?:\/|$)/.test(ruta)) {
     notificarRechazoAcceso({ ruta, estado: respuesta.status });
   }
-  return procesarRespuesta<TRespuesta>(respuesta, requiereAutenticacion);
+  return procesarRespuesta<TRespuesta>(respuesta, requiereAutenticacion, signalLectura);
 }
 
 /**

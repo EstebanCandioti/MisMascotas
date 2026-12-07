@@ -64,7 +64,7 @@ export function RemindersView({ controller, petsController }: { controller: Remi
         </div>
       )}
       {controller.status === "success" && aptas.length > 0 && <button className="fab" onClick={() => setCreating(true)} aria-label="Crear recordatorio"><Plus /></button>}
-      {creating && preparables.length > 0 && <ReminderFormDialog puedeGuardar={aptas.length > 0} pets={preparables} onClose={() => setCreating(false)} onSave={createReminder} />}
+      {creating && preparables.length > 0 && <ReminderFormDialog puedeGuardar={aptas.length > 0} pets={aptas} onClose={() => setCreating(false)} onSave={createReminder} />}
       {selectedReminderId && <ReminderDetailDialog reminderId={selectedReminderId} pets={petsController.pets} controller={controller} onClose={() => setSelectedReminderId(null)} />}
     </>
   );

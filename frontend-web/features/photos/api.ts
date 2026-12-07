@@ -5,8 +5,8 @@ export function listPhotosByAlbum(albumId: string): Promise<Photo[]> {
   return apiRequest(`/albumes/${encodeURIComponent(albumId)}/fotos`, { authenticated: true });
 }
 
-export function getPhoto(id: string): Promise<Photo> {
-  return apiRequest(`/fotos/${encodeURIComponent(id)}`, { authenticated: true });
+export function getPhoto(id: string, signal?: AbortSignal): Promise<Photo> {
+  return apiRequest(`/fotos/${encodeURIComponent(id)}`, { authenticated: true, ...(signal ? { signal } : {}) });
 }
 
 export function createPhoto(albumId: string, request: PhotoRequest): Promise<Photo> {

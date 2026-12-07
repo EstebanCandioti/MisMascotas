@@ -1,0 +1,219 @@
+{
+  "fecha": "2026-12-07",
+  "baseFrontend": "d0dfa4d",
+  "backendReferencia": "f0503a4e41bf105a884c4205d014cad6e6132c2f",
+  "plan": "docs/plan-correcciones-recordatorio-lectura-foto.md",
+  "regresiones": {
+    "antes": {
+      "casos": 2,
+      "fallidas": 2
+    },
+    "despues": {
+      "casosOriginales": 2,
+      "aprobadas": 2
+    },
+    "detalle": "Se agregaron luego 29 casos adicionales; las dos regresiones iniciales forman parte de los 31 casos nuevos."
+  },
+  "pruebasNuevas": {
+    "total": 31,
+    "aprobadas": 31,
+    "fallidas": 0,
+    "omitidas": 0
+  },
+  "afectadas": {
+    "archivos": 18,
+    "aprobadas": 176,
+    "fallidas": 0
+  },
+  "web": {
+    "archivos": 46,
+    "total": 581,
+    "aprobadas": 566,
+    "fallidas": 6,
+    "omitidas": 9,
+    "coincidenciaJUnit": true
+  },
+  "authNode": {
+    "aprobadas": 27,
+    "fallidas": 0
+  },
+  "typescript": "aprobado",
+  "eslint": "aprobado",
+  "buildWindows": "aprobado",
+  "funcionesDeEscrituraSinModificar": [
+    "updateAlbum",
+    "removeAlbum",
+    "addPhoto",
+    "removePhoto",
+    "createPhoto",
+    "deletePhoto"
+  ],
+  "limiteCancelacion": "Solo lecturas GET/HEAD con signal; getPhoto es la lectura que incorpora un controlador propio. Sin cancelación ni nuevos reintentos de guardar o eliminar.",
+  "datosQA": "No consultados ni modificados para ejecutar estas pruebas; se usaron respuestas controladas.",
+  "fallosAnteriores": [
+    "Listado y detalle según datos y estado una respuesta tardía del detalle anterior no sustituye la mascota de la ruta actual",
+    "Eliminación: confirmación y recuperación CU14 paso 4: advierte que los cuidadores perderán acceso",
+    "Eliminación: confirmación y recuperación CU14 paso 5: ofrece exportar el historial antes de eliminar",
+    "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-02-30",
+    "Presentación de datos de mascota no inventa edad para fecha inválida o futura: 2026-12-06",
+    "una ocurrencia se ordena por fechaProgramada y no por el inicio histórico de su serie"
+  ],
+  "fallosNuevos": [],
+  "casosNuevos": [
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H01: getPhoto transmite el mismo signal al fetch GET sin cuerpo",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H01: lectura GET cancelada antes de empezar no consulta ni renueva",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H01: lectura HEAD cancelada antes de empezar no consulta ni renueva",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H01: abortar fetch pendiente conserva AbortError y no lo convierte en error de red",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H01: cancelación durante la lectura del cuerpo descarta el resultado",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H01: un 401 recibido por una lectura ya cancelada no renueva ni reintenta",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H01: cancelar una lectura no aborta la renovación compartida ni otra lectura",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H02: error vigente 403 de un GET conserva el error backend",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H02: error vigente 404 de un GET conserva el error backend",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "nombre": "H02: error vigente 500 de un GET conserva el error backend",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F01: cerrar aborta la lectura y una respuesta tardía no reabre el detalle",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F02/F03: abrir B aborta A y su éxito/finally tardíos no terminan la carga de B",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F03: error tardío 403 de A no modifica foto, carga o error de B",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F03: error tardío 500 de A no modifica foto, carga o error de B",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F04: cambiar de álbum y volver no restaura el visor anterior",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F04: revocar acceso aborta y recuperar acceso no reabre el visor",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F04: desmontar aborta y la respuesta anterior no llega a un nuevo montaje",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F05: error vigente 403 mantiene el comportamiento esperado",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F05: error vigente 404 mantiene el comportamiento esperado",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F05: error vigente 500 mantiene el comportamiento esperado",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F05: error vigente red mantiene el comportamiento esperado",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F05: transporte que respeta abort no muestra una alerta al cerrar",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F06: dos consumidores no se cancelan entre sí",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "nombre": "F06: StrictMode no cancela la lectura iniciada por una apertura posterior al montaje",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/recordatorios/formulario.test.tsx",
+      "nombre": "R01/R02: retirar la seleccionada conserva el ID y bloquea también un submit directo",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/recordatorios/formulario.test.tsx",
+      "nombre": "R03: recuperar permisos conserva el borrador y cambiar mascota requiere selección explícita",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/recordatorios/formulario.test.tsx",
+      "nombre": "R04: reordenar la colección no cambia la mascota seleccionada",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/recordatorios/formulario.test.tsx",
+      "nombre": "R04: editar no permite reemplazar la asociación mediante el campo oculto",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/regresiones-seleccion-lectura.test.tsx",
+      "nombre": "no debe cambiar la mascota del borrador si el vínculo Familiar pasa a Cuidador",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/regresiones-seleccion-lectura.test.tsx",
+      "nombre": "una respuesta tardía de una foto cerrada no sustituye la segunda foto elegida",
+      "estado": "passed"
+    },
+    {
+      "archivo": "tests/permisos/regresiones-seleccion-lectura.test.tsx",
+      "nombre": "cerrar el visor cancela su GET y no lo reabre aunque el transporte ignore abort",
+      "estado": "passed"
+    }
+  ]
+}

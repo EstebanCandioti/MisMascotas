@@ -55,14 +55,21 @@ export function ReminderFormDialog({ puedeGuardar = true, pets, reminder, onClos
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const editing = Boolean(reminder);
+  // La colección puede cambiar al revalidar permisos; el borrador conserva su asociación.
+  const [mascotaSeleccionadaId, setMascotaSeleccionadaId] = useState(reminder?.mascotaId ?? pets[0]?.idMascota ?? "");
+  const mascotaDisponible = pets.some((pet) => pet.idMascota === mascotaSeleccionadaId);
   const initialDateTime = instantToLocalFields(reminder?.fechaHoraInicio);
   const selectedPet = pets.find((pet) => pet.idMascota === reminder?.mascotaId);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!puedeGuardar || submitting) return;
+    if (submitting) return;
+    if (!puedeGuardar || !mascotaDisponible) {
+      setError("No tenés permiso para guardar este recordatorio con la mascota seleccionada.");
+      return;
+    }
     const values = new FormData(event.currentTarget);
-    const mascotaId = String(values.get("mascotaId") ?? "");
+    const mascotaId = mascotaSeleccionadaId;
     const titulo = String(values.get("titulo") ?? "").trim();
     const tipo = String(values.get("tipo") ?? "") as ReminderType;
     const instant = localSelectionToInstant(String(values.get("fecha") ?? ""), String(values.get("hora") ?? ""));
@@ -110,7 +117,8 @@ export function ReminderFormDialog({ puedeGuardar = true, pets, reminder, onClos
       <section className="modal" role="dialog" aria-modal="true" aria-labelledby="reminder-form-title" onMouseDown={(event) => event.stopPropagation()}>
         <header><div><span className="eyebrow">RECORDATORIO ÚNICO</span><h2 id="reminder-form-title">{editing ? "Editar recordatorio" : "Nuevo recordatorio"}</h2></div><button className="icon-btn" type="button" onClick={onClose} disabled={submitting} aria-label="Cerrar">×</button></header>
         <form className="modal-form" onSubmit={submit}>
-          {editing ? <label>Mascota<input value={selectedPet?.nombre ?? reminder?.mascotaNombre ?? "Mascota"} readOnly aria-readonly="true" /><input name="mascotaId" type="hidden" value={reminder?.mascotaId} /></label> : <label>Mascota<select name="mascotaId" required defaultValue={pets[0]?.idMascota}>{pets.map((pet) => <option key={pet.idMascota} value={pet.idMascota}>{pet.nombre}</option>)}</select></label>}
+          {editing ? <label>Mascota<input value={selectedPet?.nombre ?? reminder?.mascotaNombre ?? "Mascota"} readOnly aria-readonly="true" /><input name="mascotaId" type="hidden" value={reminder?.mascotaId} /></label> : <label>Mascota<select name="mascotaId" required value={mascotaSeleccionadaId} onChange={(event) => { setMascotaSeleccionadaId(event.target.value); setError(""); }} disabled={submitting} aria-describedby={!mascotaDisponible ? "reminder-pet-unavailable" : undefined}>{!mascotaDisponible && <option value={mascotaSeleccionadaId} disabled>La mascota seleccionada ya no está disponible</option>}{pets.map((pet) => <option key={pet.idMascota} value={pet.idMascota}>{pet.nombre}</option>)}</select></label>}
+          {!mascotaDisponible && <p id="reminder-pet-unavailable" className="auth-error" role="alert">La mascota seleccionada ya no está disponible para este recordatorio. Seleccioná otra o cancelá.</p>}
           <label>Título<input name="titulo" required maxLength={150} defaultValue={reminder?.titulo} placeholder="Ej. Aplicar vacuna anual" /></label>
           <label>Tipo<select name="tipo" required defaultValue={reminder?.tipo ?? "VISITA_VETERINARIO"}>{typeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
           <label>Modalidad<input value="Único" readOnly aria-readonly="true" /></label>
@@ -119,7 +127,7 @@ export function ReminderFormDialog({ puedeGuardar = true, pets, reminder, onClos
             <label>Hora<input name="hora" type="time" defaultValue={initialDateTime.time} required /></label>
           </div>
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <div className="modal-actions"><button type="button" onClick={onClose} disabled={submitting}>Cancelar</button><button className="primary" type="submit" disabled={submitting || !puedeGuardar}>{submitting ? "Guardando…" : editing ? "Guardar cambios" : "Crear recordatorio"}</button></div>
+          <div className="modal-actions"><button type="button" onClick={onClose} disabled={submitting}>Cancelar</button><button className="primary" type="submit" disabled={submitting || !puedeGuardar || !mascotaDisponible}>{submitting ? "Guardando…" : editing ? "Guardar cambios" : "Crear recordatorio"}</button></div>
         </form>
       </section>
     </div>

@@ -12,7 +12,8 @@ import { AlbumFormDialog } from "@/features/albums/album-form-dialog";
 import type { Album, AlbumRequest } from "@/features/albums/types";
 import type { AlbumsController } from "@/features/albums/use-albums";
 import type { Pet } from "@/features/pets/types";
-import { createPhoto, deletePhoto, getPhoto, listPhotosByAlbum } from "@/features/photos/api";
+import { createPhoto, deletePhoto, listPhotosByAlbum } from "@/features/photos/api";
+import { useDetalleFoto } from "@/features/photos/use-detalle-foto";
 import { PhotoFormDialog } from "@/features/photos/photo-form-dialog";
 import type { Photo, PhotoRequest } from "@/features/photos/types";
 import { getApiErrorMessage } from "@/lib/api/api-error";
@@ -39,20 +40,18 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   const [photosError, setPhotosError] = useState("");
   const [editing, setEditing] = useState(false);
   const [addingPhoto, setAddingPhoto] = useState(false);
-  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
-  const [photoLoading, setPhotoLoading] = useState(false);
-  const [photoError, setPhotoError] = useState("");
   const [confirmDeleteAlbum, setConfirmDeleteAlbum] = useState(false);
   const [confirmDeletePhoto, setConfirmDeletePhoto] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [toast, setToast] = useState("");
+  const { foto: selectedPhoto, cargando: photoLoading, error: photoError, abrir: openPhoto, cerrar: cerrarLecturaFoto } = useDetalleFoto(id, permisos.accesoRevocado);
 
   useEffect(() => {
     if (!permisos.puedeGestionarMultimedia) { setEditing(false); setAddingPhoto(false); }
     if (!permisos.puedeEliminarMultimedia) { setConfirmDeleteAlbum(false); setConfirmDeletePhoto(false); }
-    if (permisos.accesoRevocado) { setSelectedPhoto(null); setPhotos([]); }
-  }, [permisos.puedeGestionarMultimedia, permisos.puedeEliminarMultimedia, permisos.accesoRevocado]);
+    if (permisos.accesoRevocado) { cerrarLecturaFoto(); setPhotos([]); }
+  }, [permisos.puedeGestionarMultimedia, permisos.puedeEliminarMultimedia, permisos.accesoRevocado, cerrarLecturaFoto]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,13 +63,13 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
     ]);
     if (albumResult.status === "fulfilled") setAlbum(albumResult.value);
     else {
-      if (albumResult.reason instanceof ApiError && [403, 404].includes(albumResult.reason.status ?? 0)) { setAlbum(null); setPhotos([]); setSelectedPhoto(null); }
+      if (albumResult.reason instanceof ApiError && [403, 404].includes(albumResult.reason.status ?? 0)) { setAlbum(null); setPhotos([]); cerrarLecturaFoto(); }
       setError(getApiErrorMessage(albumResult.reason));
     }
     if (photosResult.status === "fulfilled") setPhotos(photosResult.value);
-    else { setPhotos([]); setSelectedPhoto(null); setPhotosError(getApiErrorMessage(photosResult.reason)); }
+    else { setPhotos([]); cerrarLecturaFoto(); setPhotosError(getApiErrorMessage(photosResult.reason)); }
     setLoading(false);
-  }, [id, requestAlbum]);
+  }, [id, requestAlbum, cerrarLecturaFoto]);
 
   useEffect(() => {
     let active = true;
@@ -116,22 +115,8 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
     notify("Foto agregada correctamente");
   };
 
-  const openPhoto = async (photo: Photo) => {
-    setSelectedPhoto(photo);
-    setPhotoLoading(true);
-    setPhotoError("");
-    try {
-      setSelectedPhoto(await getPhoto(photo.idFoto));
-    } catch (caught) {
-      if (caught instanceof ApiError && [403, 404].includes(caught.status ?? 0)) setSelectedPhoto(null);
-      setPhotoError(getApiErrorMessage(caught));
-    } finally {
-      setPhotoLoading(false);
-    }
-  };
-
   const closePhoto = () => {
-    setSelectedPhoto(null);
+    cerrarLecturaFoto();
     setConfirmDeletePhoto(false);
     setDeleteError("");
   };
