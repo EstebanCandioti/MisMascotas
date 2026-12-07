@@ -102,14 +102,53 @@ describe("Listado y detalle según datos y estado", () => {
     const control = controlador({ loadPet: vi.fn((id: string) => id === ID_MASCOTA ? primera.promesa : segunda.promesa) });
     const clinico = controladorClinico();
     const vista = render(<PetDetailView id={ID_MASCOTA} controller={control} clinicalEventsController={clinico} />);
-    await waitFor(() => expect(control.loadPet).toHaveBeenCalledWith(ID_MASCOTA));
+    await waitFor(() => expect(control.loadPet).toHaveBeenCalledWith(ID_MASCOTA, expect.any(AbortSignal)));
     vista.rerender(<PetDetailView id={ID_OTRA} controller={control} clinicalEventsController={clinico} />);
-    await waitFor(() => expect(control.loadPet).toHaveBeenCalledWith(ID_OTRA));
+    await waitFor(() => expect(control.loadPet).toHaveBeenCalledWith(ID_OTRA, expect.any(AbortSignal)));
     await act(async () => segunda.resolver(mascota({ idMascota: ID_OTRA, nombre: "Nala" })));
     expect(await screen.findByRole("heading", { name: "Nala", level: 2 })).toBeDefined();
     await act(async () => primera.resolver(mascota({ nombre: "Luna" })));
     expect(screen.getByRole("heading", { name: "Nala", level: 2 })).toBeDefined();
     expect(screen.queryByRole("heading", { name: "Luna", level: 2 })).toBeNull();
+  });
+});
+
+describe("Vigencia de las lecturas del detalle", () => {
+  it.each([403, 500])("un error tardío %s no borra la mascota actual ni finaliza su carga", async (status) => {
+    const anterior = diferida<Pet>();
+    const actual = diferida<Pet>();
+    const cargar = vi.fn<(id: string, signal?: AbortSignal) => Promise<Pet>>((id) => id === ID_MASCOTA ? anterior.promesa : actual.promesa);
+    const control = controlador({ pets: [mascota({ idMascota: ID_OTRA, nombre: "Nala" })], loadPet: cargar });
+    const clinico = controladorClinico();
+    const vista = render(<PetDetailView id={ID_MASCOTA} controller={control} clinicalEventsController={clinico} />);
+    await waitFor(() => expect(cargar).toHaveBeenCalledTimes(1));
+    const signalAnterior = cargar.mock.calls[0]![1]!;
+    vista.rerender(<PetDetailView id={ID_OTRA} controller={control} clinicalEventsController={clinico} />);
+    await waitFor(() => expect(cargar).toHaveBeenCalledTimes(2));
+    expect(signalAnterior.aborted).toBe(true);
+    await act(async () => anterior.rechazar(new ApiError("Error de la mascota anterior", { kind: "backend", status })));
+    expect(screen.getByRole("heading", { name: "Nala", level: 2 })).toBeDefined();
+    expect(screen.queryByText("Error de la mascota anterior")).toBeNull();
+    expect(screen.getByText("Actualizando información…")).toBeDefined();
+    await act(async () => actual.resolver(mascota({ idMascota: ID_OTRA, nombre: "Nala" })));
+    expect(screen.queryByText("Actualizando información…")).toBeNull();
+  });
+
+  it("al cambiar de ruta oculta el detalle anterior y al salir cancela la nueva lectura", async () => {
+    const pendiente = diferida<Pet>();
+    const cargar = vi.fn<(id: string, signal?: AbortSignal) => Promise<Pet>>(() => pendiente.promesa);
+    const control = controlador({ pets: [mascota()], loadPet: cargar });
+    const clinico = controladorClinico();
+    const vista = render(<PetDetailView id={ID_MASCOTA} controller={control} clinicalEventsController={clinico} />);
+    await waitFor(() => expect(cargar).toHaveBeenCalledTimes(1));
+    vista.rerender(<PetDetailView id={ID_OTRA} controller={control} clinicalEventsController={clinico} />);
+    expect(screen.queryByRole("heading", { name: "Luna", level: 2 })).toBeNull();
+    await waitFor(() => expect(cargar).toHaveBeenCalledTimes(2));
+    const signal = cargar.mock.calls[1]![1]!;
+    expect(signal.aborted).toBe(false);
+    vista.unmount();
+    expect(signal.aborted).toBe(true);
+    await act(async () => pendiente.resolver(mascota()));
   });
 });
 
@@ -146,9 +185,9 @@ describe("Eliminación: confirmación y recuperación", () => {
     expect((within(dialogo).getByRole("button", { name: "Eliminar" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("CU14 paso 4: advierte que los cuidadores perderán acceso", async () => {
+  it("CU14 paso 4: advierte que las personas con acceso compartido perderán el acceso", async () => {
     const { dialogo } = await confirmar();
-    expect(dialogo.textContent).toMatch(/cuidador|acceso compartido/i);
+    expect(within(dialogo).getByText("Las personas con las que compartiste esta mascota también perderán el acceso a ella.")).toBeDefined();
   });
 
   it("CU14 paso 5: ofrece exportar el historial antes de eliminar", async () => {

@@ -5,8 +5,8 @@ export function listPets(): Promise<Pet[]> {
   return apiRequest("/mascotas", { authenticated: true });
 }
 
-export function getPet(id: string): Promise<Pet> {
-  return apiRequest(`/mascotas/${encodeURIComponent(id)}`, { authenticated: true });
+export function getPet(id: string, signal?: AbortSignal): Promise<Pet> {
+  return apiRequest(`/mascotas/${encodeURIComponent(id)}`, { authenticated: true, ...(signal ? { signal } : {}) });
 }
 
 export function createPet(request: PetRequest): Promise<Pet> {

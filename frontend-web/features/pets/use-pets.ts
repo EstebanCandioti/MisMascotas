@@ -17,7 +17,7 @@ export type PetsController = {
   status: PetsStatus;
   error: ApiError | null;
   reload: () => Promise<void>;
-  loadPet: (id: string) => Promise<Pet>;
+  loadPet: (id: string, signal?: AbortSignal) => Promise<Pet>;
   refreshPet: (id: string) => Promise<Pet>;
   createPet: (request: PetRequest) => Promise<Pet>;
   updatePet: (id: string, request: PetRequest) => Promise<Pet>;
@@ -86,7 +86,7 @@ export function usePets(enabled: boolean): PetsController {
     };
   }, [enabled, reload]);
 
-  const loadPet = useCallback((id: string) => getPetRequest(id), []);
+  const loadPet = useCallback((id: string, signal?: AbortSignal) => getPetRequest(id, signal), []);
 
   const refreshPet = useCallback(async (id: string) => {
     const updated = await getPetRequest(id);

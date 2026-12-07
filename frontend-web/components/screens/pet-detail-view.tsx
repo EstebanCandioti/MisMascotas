@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Album, Pencil, Trash2, Weight } from "lucide-react";
@@ -19,7 +19,15 @@ import { getApiErrorMessage } from "@/lib/api/api-error";
 export function PetDetailView({ id, controller, clinicalEventsController }: { id: string; controller: PetsController; clinicalEventsController: ClinicalEventsController }) {
   const router = useRouter();
   const requestPet = controller.loadPet;
-  const [pet, setPet] = useState<Pet | null>(() => controller.pets.find((item) => item.idMascota === id) ?? null);
+  const [detalle, setDetalle] = useState<Pet | null>(() => controller.pets.find((item) => item.idMascota === id) ?? null);
+  // La ruta determina qué información puede mostrarse, incluso antes del efecto.
+  const pet = detalle?.idMascota === id ? detalle : null;
+  const consultaActual = useRef<AbortController | null>(null);
+  const invalidarLectura = useCallback(() => {
+    const anterior = consultaActual.current;
+    consultaActual.current = null;
+    anterior?.abort();
+  }, []);
   const permisos = usePermisosMascota(pet?.idMascota === id ? pet : undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,31 +38,44 @@ export function PetDetailView({ id, controller, clinicalEventsController }: { id
   const [toast, setToast] = useState("");
 
   const loadPet = useCallback(async () => {
+    invalidarLectura();
+    const consulta = new AbortController();
+    consultaActual.current = consulta;
+    // La identidad protege también si el transporte ignora el aborto.
+    const sigueVigente = () => consultaActual.current === consulta && !consulta.signal.aborted;
     setLoading(true);
     setError("");
     try {
-      setPet(await requestPet(id));
+      const resultado = await requestPet(id, consulta.signal);
+      if (sigueVigente()) setDetalle(resultado);
     } catch (caught) {
-      if (caught instanceof ApiError && (caught.status === 403 || caught.status === 404)) setPet(null);
+      if (!sigueVigente()) return;
+      if (caught instanceof ApiError && (caught.status === 403 || caught.status === 404)) setDetalle(null);
       setError(getApiErrorMessage(caught));
     } finally {
-      setLoading(false);
+      if (sigueVigente()) {
+        setLoading(false);
+        consultaActual.current = null;
+      }
     }
-  }, [id, requestPet]);
+  }, [id, requestPet, invalidarLectura]);
 
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
       if (active) void loadPet();
     });
-    return () => { active = false; };
-  }, [loadPet]);
+    return () => {
+      active = false;
+      invalidarLectura();
+    };
+  }, [loadPet, invalidarLectura]);
 
   const refreshedPet = controller.pets.find((item) => item.idMascota === id);
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
-      if (active && refreshedPet) setPet(refreshedPet);
+      if (active && refreshedPet) setDetalle(refreshedPet);
     });
     return () => { active = false; };
   }, [refreshedPet]);
@@ -70,7 +91,7 @@ export function PetDetailView({ id, controller, clinicalEventsController }: { id
   const updatePet = async (request: PetRequest) => {
     if (!esPropietario) throw new Error("Solo el propietario puede editar esta mascota.");
     const updated = await controller.updatePet(id, request);
-    setPet(updated);
+    setDetalle(updated);
     setEditing(false);
     notify("Mascota actualizada correctamente");
   };
@@ -117,7 +138,7 @@ export function PetDetailView({ id, controller, clinicalEventsController }: { id
       </div>
       {esPropietario && <div className="pet-detail-actions"><button className="secondary-action" onClick={() => setEditing(true)}><Pencil /> Editar mascota</button><button className="danger-action" onClick={() => { setDeleteError(""); setConfirmDelete(true); }}><Trash2 /> Eliminar mascota</button></div>}
       {esPropietario && editing && <PetFormDialog pet={pet} onClose={() => setEditing(false)} onSave={updatePet} />}
-      {esPropietario && confirmDelete && <div className="modal-backdrop" onMouseDown={() => !deleting && setConfirmDelete(false)}><section className="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-pet-title" onMouseDown={(event) => event.stopPropagation()}><header><div><span className="eyebrow">CONFIRMAR ACCIÓN</span><h2 id="delete-pet-title">Eliminar a {pet.nombre}</h2></div></header><p>Esta acción quitará la mascota de tu listado.</p>{deleteError && <p className="auth-error" role="alert">{deleteError}</p>}<div className="modal-actions"><button type="button" onClick={() => setConfirmDelete(false)} disabled={deleting}>Cancelar</button><button className="danger-action" type="button" onClick={() => void removePet()} disabled={deleting}>{deleting ? "Eliminando…" : "Eliminar"}</button></div></section></div>}
+      {esPropietario && confirmDelete && <div className="modal-backdrop" onMouseDown={() => !deleting && setConfirmDelete(false)}><section className="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-pet-title" onMouseDown={(event) => event.stopPropagation()}><header><div><span className="eyebrow">CONFIRMAR ACCIÓN</span><h2 id="delete-pet-title">Eliminar a {pet.nombre}</h2></div></header><p>Esta acción quitará la mascota de tu listado.</p><p>Las personas con las que compartiste esta mascota también perderán el acceso a ella.</p>{deleteError && <p className="auth-error" role="alert">{deleteError}</p>}<div className="modal-actions"><button type="button" onClick={() => setConfirmDelete(false)} disabled={deleting}>Cancelar</button><button className="danger-action" type="button" onClick={() => void removePet()} disabled={deleting}>{deleting ? "Eliminando…" : "Eliminar"}</button></div></section></div>}
       {toast && <div className="toast" role="status"><span>✓</span>{toast}</div>}
     </>
   );

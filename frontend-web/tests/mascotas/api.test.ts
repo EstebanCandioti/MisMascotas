@@ -36,6 +36,21 @@ describe("HTTP real del módulo con respuestas controladas", () => {
     expect(new Headers(opciones?.headers).get("Authorization")).toBe("Bearer acceso-ficticio");
   });
 
+  it("GET detalle transmite la señal de cancelación hasta fetch", async () => {
+    const consulta = new AbortController();
+    const enviar = responder(mascota());
+    await getPet(ID_MASCOTA, consulta.signal);
+    expect(enviar.mock.calls[0]![1]?.signal).toBe(consulta.signal);
+  });
+
+  it("GET detalle cancelado antes de empezar no envía solicitudes", async () => {
+    const consulta = new AbortController();
+    consulta.abort();
+    const enviar = responder(mascota());
+    await expect(getPet(ID_MASCOTA, consulta.signal)).rejects.toMatchObject({ name: "AbortError" });
+    expect(enviar).not.toHaveBeenCalled();
+  });
+
   it("conserva null donde el contrato lo admite sin inventar valores", async () => {
     const datos = mascota();
     responder(datos);
