@@ -170,3 +170,21 @@ La cobertura ejecutada de esta integración está en [resultados web de avatares
 La suite descubre tests/permisos y el resumen presenta Permisos por mascota. Se incorpora Entity al checkout del backend fijado para verificar el enum PerfilCompartido junto con los DTO de cuidado compartido. No hay un nuevo job ni una instalación o build adicional.
 
 Evidencia local: 86 casos nuevos aprobados, coincidentes en JSON y JUnit; suite completa con 535 aprobados, seis fallos anteriores y nueve omitidos. Tipos, lint, 27 pruebas Node de autenticación y build Windows pasan. GitHub Actions remoto no fue ejecutado ni publicado como parte de esta entrega. [Detalle y trazabilidad](permisos_mascotas_web_2026-12-07.md).
+
+## Regresiones de selección de mascota y lectura de fotos: 2026-12-07
+
+Las 31 pruebas incorporadas en d3f2ee5 ya forman parte de la suite web por sus rutas en tests/recordatorios, tests/fotos y tests/permisos. El workflow de la rama frontend conserva una única ejecución de npm run test:web:reporte.
+
+Después de generar el informe se ejecuta npm run test:web:verificar-regresiones. scripts/regresiones-ci.json enumera los 31 casos requeridos de cuatro archivos; scripts/verificar-regresiones-ci.mjs comprueba que cada caso figure una sola vez y tenga estado passed. Admite más pruebas además de ese mínimo. Ausencia, omisión, fallo o informe inválido producen código 1; no basta con que exista el archivo de pruebas. Al renombrar intencionalmente un caso, actualizar también su entrada del manifiesto.
+
+La verificación corre aunque el paso de la suite completa haya fallado, salvo cancelación o fallo de instalación. No oculta los seis fallos anteriores: el paso de pruebas sigue fallando y no usa continue-on-error. El resultado de esta comprobación aparece en el resumen y su log queda incluido en el artefacto ya existente. Se conserva BACKEND_REF y los disparadores actuales de frontend; no se añade un segundo job, instalación ni build.
+
+Para comprobarlo localmente desde frontend-web, después de generar resultados.json:
+
+```powershell
+npm run test:web:verificar-regresiones
+```
+
+El verificador admite como argumento opcional una ruta de informe para validar casos negativos sin alterar el informe real. Esta entrega solo modifica y guarda configuración local; no ejecuta workflows remotos ni publica en GitHub.
+
+Validación local de esta incorporación: 31/31 casos detectados y aprobados en el informe real; siete escenarios de comprobación con salidas esperadas (informe real, rutas Windows, archivo ausente, caso ausente, caso omitido, caso fallido e informe sin resultados). YAML y sintaxis de ambos scripts validados. Se verificó que el paso de Vitest no use continue-on-error y que el guard no duplique la ejecución.

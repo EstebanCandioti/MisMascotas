@@ -1,0 +1,56 @@
+{
+  "descripcion": "Casos mínimos requeridos de selección de mascota y cancelación de lectura. Se permiten pruebas adicionales.",
+  "suites": [
+    {
+      "archivo": "tests/recordatorios/formulario.test.tsx",
+      "casos": [
+        "R01/R02: retirar la seleccionada conserva el ID y bloquea también un submit directo",
+        "R03: recuperar permisos conserva el borrador y cambiar mascota requiere selección explícita",
+        "R04: reordenar la colección no cambia la mascota seleccionada",
+        "R04: editar no permite reemplazar la asociación mediante el campo oculto"
+      ]
+    },
+    {
+      "archivo": "tests/fotos/lectura.test.tsx",
+      "casos": [
+        "F01: cerrar aborta la lectura y una respuesta tardía no reabre el detalle",
+        "F02/F03: abrir B aborta A y su éxito/finally tardíos no terminan la carga de B",
+        "F03: error tardío 403 de A no modifica foto, carga o error de B",
+        "F03: error tardío 500 de A no modifica foto, carga o error de B",
+        "F04: cambiar de álbum y volver no restaura el visor anterior",
+        "F04: revocar acceso aborta y recuperar acceso no reabre el visor",
+        "F04: desmontar aborta y la respuesta anterior no llega a un nuevo montaje",
+        "F05: error vigente 403 mantiene el comportamiento esperado",
+        "F05: error vigente 404 mantiene el comportamiento esperado",
+        "F05: error vigente 500 mantiene el comportamiento esperado",
+        "F05: error vigente red mantiene el comportamiento esperado",
+        "F05: transporte que respeta abort no muestra una alerta al cerrar",
+        "F06: dos consumidores no se cancelan entre sí",
+        "F06: StrictMode no cancela la lectura iniciada por una apertura posterior al montaje"
+      ]
+    },
+    {
+      "archivo": "tests/fotos/cancelacion-api.test.ts",
+      "casos": [
+        "H01: getPhoto transmite el mismo signal al fetch GET sin cuerpo",
+        "H01: lectura GET cancelada antes de empezar no consulta ni renueva",
+        "H01: lectura HEAD cancelada antes de empezar no consulta ni renueva",
+        "H01: abortar fetch pendiente conserva AbortError y no lo convierte en error de red",
+        "H01: cancelación durante la lectura del cuerpo descarta el resultado",
+        "H01: un 401 recibido por una lectura ya cancelada no renueva ni reintenta",
+        "H01: cancelar una lectura no aborta la renovación compartida ni otra lectura",
+        "H02: error vigente 403 de un GET conserva el error backend",
+        "H02: error vigente 404 de un GET conserva el error backend",
+        "H02: error vigente 500 de un GET conserva el error backend"
+      ]
+    },
+    {
+      "archivo": "tests/permisos/regresiones-seleccion-lectura.test.tsx",
+      "casos": [
+        "no debe cambiar la mascota del borrador si el vínculo Familiar pasa a Cuidador",
+        "una respuesta tardía de una foto cerrada no sustituye la segunda foto elegida",
+        "cerrar el visor cancela su GET y no lo reabre aunque el transporte ignore abort"
+      ]
+    }
+  ]
+}

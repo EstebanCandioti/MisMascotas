@@ -77,6 +77,11 @@ jobs:
         if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
         run: npm run test:web:reporte 2>&1 | tee .vitest/web/vitest.log
 
+      - name: Verificar las regresiones de selección y lectura
+        id: regresiones
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: npm run test:web:verificar-regresiones 2>&1 | tee .vitest/web/regresiones-ci.log
+
       - name: Pruebas de autenticación existentes
         id: auth
         if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
@@ -96,6 +101,7 @@ jobs:
         env:
           TYPECHECK_OUTCOME: ${{ steps.tipos.outcome }}
           LINT_OUTCOME: ${{ steps.lint.outcome }}
+          REGRESIONES_OUTCOME: ${{ steps.regresiones.outcome }}
           AUTH_OUTCOME: ${{ steps.auth.outcome }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
         run: node scripts/resumen-pruebas-web.mjs

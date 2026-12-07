@@ -29,6 +29,7 @@
     "lint:web": "eslint --config eslint.ci.config.mjs features components app lib tests vitest.web.config.ts vitest.web.reporte.config.ts --max-warnings 0",
     "check:web": "npm run typecheck:web && npm run lint:web",
     "test:web": "vitest run --config vitest.web.config.ts",
+    "test:web:verificar-regresiones": "node scripts/verificar-regresiones-ci.mjs",
     "test:web:reporte": "vitest run --config vitest.web.reporte.config.ts",
     "test:web:ui": "vitest --config vitest.web.config.ts --ui --api.host 127.0.0.1 --open",
     "reporte:web:ver": "vite preview --config vitest.web.config.ts --outDir .vitest/web --host 127.0.0.1 --port 51206 --strictPort",

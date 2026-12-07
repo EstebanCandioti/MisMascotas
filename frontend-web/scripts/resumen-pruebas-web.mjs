@@ -8,7 +8,7 @@ const nombres = { permisos: "Permisos por mascota", autenticacion: "Autenticaci�
 const escapar = (valor) => String(valor).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const lineas = ["# Resultados del frontend web", "", `Backend de referencia: \`${process.env.BACKEND_REF ?? "consultar FRONTEND_BACKEND_DIR"}\`.`, "",
   "## Comprobaciones de c처digo", "", "| Comprobaci처n | Resultado |", "|---|---|"];
-for (const [nombre, variable] of [["TypeScript (incluye null y ausencia)", "TYPECHECK_OUTCOME"], ["ESLint (elementos sin usar)", "LINT_OUTCOME"], ["Autenticaci처n existente (node:test)", "AUTH_OUTCOME"], ["Build de producci처n", "BUILD_OUTCOME"]]) {
+for (const [nombre, variable] of [["TypeScript (incluye null y ausencia)", "TYPECHECK_OUTCOME"], ["ESLint (elementos sin usar)", "LINT_OUTCOME"], ["Regresiones de selecci처n y lectura presentes y aprobadas", "REGRESIONES_OUTCOME"], ["Autenticaci처n existente (node:test)", "AUTH_OUTCOME"], ["Build de producci처n", "BUILD_OUTCOME"]]) {
   lineas.push(`| ${nombre} | ${process.env[variable] ?? "Ver salida de la ejecuci처n local"} |`);
 }
 if (existsSync(archivo)) {
