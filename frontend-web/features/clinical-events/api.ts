@@ -1,5 +1,5 @@
 import type { ClinicalEventRequest, ClinicalEventResponse } from "@/features/clinical-events/types";
-import { apiRequest } from "@/lib/api/api-client";
+import { apiRequest, apiRequestBlob } from "@/lib/api/api-client";
 
 export function listClinicalEventsByPet(petId: string, type?: string): Promise<ClinicalEventResponse[]> {
   const query = type ? `?tipo=${encodeURIComponent(type)}` : "";
@@ -30,5 +30,14 @@ export function createClinicalEvent(petId: string, request: ClinicalEventRequest
     method: "POST",
     body: request,
     authenticated: true,
+  });
+}
+
+/** Exporta todos los eventos activos; el servidor determina contenido y orden. */
+export function exportarHistorialClinico(mascotaId: string, signal?: AbortSignal): Promise<Blob> {
+  return apiRequestBlob(`/mascotas/${encodeURIComponent(mascotaId)}/historial-clinico/pdf`, {
+    authenticated: true,
+    headers: { Accept: "application/pdf" },
+    ...(signal ? { signal } : {}),
   });
 }

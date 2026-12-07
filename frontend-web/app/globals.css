@@ -1317,6 +1317,19 @@ p {
   font-size: 13px;
   line-height: 1.5;
 }
+/* Separa la descarga opcional de las acciones de confirmación. */
+.pet-delete-download {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0;
+}
+.pet-delete-download .secondary-action {
+  height: auto;
+  min-height: 52px;
+  max-width: 100%;
+  padding: 14px 24px;
+  text-align: center;
+}
 .confirm-modal .auth-error {
   margin-bottom: 14px;
 }

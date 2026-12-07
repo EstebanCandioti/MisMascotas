@@ -10,6 +10,7 @@ import { usePermisosMascota } from "@/features/permissions/use-permisos-mascota"
 import { ApiError } from "@/lib/api/api-error";
 import { ClinicalHistory } from "@/features/clinical-events/clinical-history";
 import type { ClinicalEventsController } from "@/features/clinical-events/use-clinical-events";
+import { PetDeleteDialog } from "@/features/pets/pet-delete-dialog";
 import { PetFormDialog } from "@/features/pets/pet-form-dialog";
 import { PetAvatar, petAgeLabel, petSummary } from "@/features/pets/pet-presentation";
 import type { Pet, PetRequest } from "@/features/pets/types";
@@ -138,7 +139,7 @@ export function PetDetailView({ id, controller, clinicalEventsController }: { id
       </div>
       {esPropietario && <div className="pet-detail-actions"><button className="secondary-action" onClick={() => setEditing(true)}><Pencil /> Editar mascota</button><button className="danger-action" onClick={() => { setDeleteError(""); setConfirmDelete(true); }}><Trash2 /> Eliminar mascota</button></div>}
       {esPropietario && editing && <PetFormDialog pet={pet} onClose={() => setEditing(false)} onSave={updatePet} />}
-      {esPropietario && confirmDelete && <div className="modal-backdrop" onMouseDown={() => !deleting && setConfirmDelete(false)}><section className="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-pet-title" onMouseDown={(event) => event.stopPropagation()}><header><div><span className="eyebrow">CONFIRMAR ACCIÓN</span><h2 id="delete-pet-title">Eliminar a {pet.nombre}</h2></div></header><p>Esta acción quitará la mascota de tu listado.</p><p>Las personas con las que compartiste esta mascota también perderán el acceso a ella.</p>{deleteError && <p className="auth-error" role="alert">{deleteError}</p>}<div className="modal-actions"><button type="button" onClick={() => setConfirmDelete(false)} disabled={deleting}>Cancelar</button><button className="danger-action" type="button" onClick={() => void removePet()} disabled={deleting}>{deleting ? "Eliminando…" : "Eliminar"}</button></div></section></div>}
+      {esPropietario && confirmDelete && <PetDeleteDialog key={id} pet={pet} deleting={deleting} deleteError={deleteError} onClose={() => setConfirmDelete(false)} onDelete={removePet} />}
       {toast && <div className="toast" role="status"><span>✓</span>{toast}</div>}
     </>
   );

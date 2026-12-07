@@ -193,7 +193,7 @@ describe("Eliminación: confirmación y recuperación", () => {
   it("CU14 paso 5: ofrece exportar el historial antes de eliminar", async () => {
     const { dialogo } = await confirmar();
     const opciones = within(dialogo);
-    const accion = opciones.queryByRole("button", { name: /exportar/i }) ?? opciones.queryByRole("link", { name: /exportar/i });
+    const accion = opciones.queryByRole("button", { name: /descargar historial clínico/i }) ?? opciones.queryByRole("link", { name: /descargar historial clínico/i });
     expect(accion).not.toBeNull();
   });
 });

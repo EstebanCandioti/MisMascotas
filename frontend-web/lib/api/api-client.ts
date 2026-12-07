@@ -15,6 +15,7 @@ type ApiRequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
   authenticated?: boolean;
   bearerToken?: string;
+  formatoRespuesta?: "json" | "blob";
 };
 
 type PeticionPreparada = {
@@ -98,11 +99,11 @@ async function obtenerTokenDeAcceso(): Promise<string> {
 
 /** Traduce las opciones del módulo a las opciones HTTP que entiende fetch. */
 async function prepararPeticion(opciones: ApiRequestOptions): Promise<PeticionPreparada> {
-  const { body: datos, authenticated, bearerToken, ...opcionesHttp } = opciones;
+  const { body: datos, authenticated, bearerToken, formatoRespuesta, ...opcionesHttp } = opciones;
   const encabezados = new Headers(opcionesHttp.headers);
   let tokenDeAccesoUtilizado: string | null = null;
 
-  encabezados.set("Accept", "application/json");
+  if (!encabezados.has("Accept")) encabezados.set("Accept", formatoRespuesta === "blob" ? "application/octet-stream" : "application/json");
   if (datos !== undefined) {
     encabezados.set("Content-Type", "application/json");
   }
@@ -201,8 +202,12 @@ async function procesarRespuesta<TRespuesta>(
   respuesta: Response,
   requiereAutenticacion: boolean,
   signalLectura?: AbortSignal | null,
+  formatoRespuesta: "json" | "blob" = "json",
 ): Promise<TRespuesta> {
-  const cuerpo = await leerCuerpoDeRespuesta(respuesta);
+  // Los rechazos siguen siendo JSON, aunque el éxito esperado sea un archivo.
+  const cuerpo = respuesta.ok && formatoRespuesta === "blob"
+    ? await respuesta.blob()
+    : await leerCuerpoDeRespuesta(respuesta);
   signalLectura?.throwIfAborted();
   if (!respuesta.ok) {
     if (respuesta.status === 401 && requiereAutenticacion) {
@@ -243,7 +248,7 @@ async function ejecutarPeticion<TRespuesta>(
     && /^\/(mascotas|eventos-clinicos|recordatorios|albumes|fotos)(?:\/|$)/.test(ruta)) {
     notificarRechazoAcceso({ ruta, estado: respuesta.status });
   }
-  return procesarRespuesta<TRespuesta>(respuesta, requiereAutenticacion, signalLectura);
+  return procesarRespuesta<TRespuesta>(respuesta, requiereAutenticacion, signalLectura, opciones.formatoRespuesta);
 }
 
 /**
@@ -256,4 +261,9 @@ export function apiRequest<TRespuesta = void>(
   opciones: ApiRequestOptions = {},
 ): Promise<TRespuesta> {
   return ejecutarPeticion<TRespuesta>(ruta, opciones, false);
+}
+
+/** Descarga binarios con la misma autenticación, reintento y errores que el resto de la API. */
+export function apiRequestBlob(ruta: string, opciones: ApiRequestOptions = {}): Promise<Blob> {
+  return ejecutarPeticion<Blob>(ruta, { ...opciones, formatoRespuesta: "blob" }, false);
 }

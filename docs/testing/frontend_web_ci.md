@@ -188,3 +188,14 @@ npm run test:web:verificar-regresiones
 El verificador admite como argumento opcional una ruta de informe para validar casos negativos sin alterar el informe real. Esta entrega solo modifica y guarda configuración local; no ejecuta workflows remotos ni publica en GitHub.
 
 Validación local de esta incorporación: 31/31 casos detectados y aprobados en el informe real; siete escenarios de comprobación con salidas esperadas (informe real, rutas Windows, archivo ausente, caso ausente, caso omitido, caso fallido e informe sin resultados). YAML y sintaxis de ambos scripts validados. Se verificó que el paso de Vitest no use continue-on-error y que el guard no duplique la ejecución.
+
+
+## Descarga del historial clínico antes de eliminar
+
+Se agregan al manifiesto obligatorio las 29 pruebas de `tests/eventos-clinicos/exportacion.test.ts`, `tests/eventos-clinicos/descarga.test.ts` y `tests/mascotas/eliminacion-historial.test.tsx`. Comprueban la respuesta PDF como Blob, los errores JSON, la renovación ante 401, la cancelación, la liberación de URLs temporales, el nombre de archivo basado en la mascota y la exclusión de descarga y eliminación simultáneas.
+
+La suite completa ya descubre estos archivos. Se conserva una sola ejecución de Vitest; el paso posterior verifica 60 casos requeridos en 7 archivos (los 31 anteriores y los 29 de esta integración). Cualquier caso ausente, omitido o fallido hace fallar esa comprobación. El resumen y el nombre del paso ahora incluyen la descarga PDF.
+
+Los tres fallos funcionales pendientes (dos de edad y uno de orden de ocurrencias) siguen haciendo fallar la suite completa. La comprobación adicional no los oculta ni convierte CI en aprobada. No se cambian los disparadores, la referencia del backend ni los permisos del workflow.
+
+Validación local actualizada: 60/60 regresiones aprobadas; se comprobó el rechazo de una suite PDF ausente y de un caso PDF omitido. Suite completa: 615 casos, 603 aprobados, 3 fallidos conocidos y 9 omitidos. Tipos, lint, YAML y sintaxis de los scripts aprobados.

@@ -1,5 +1,5 @@
 {
-  "descripcion": "Casos mínimos requeridos de selección de mascota y cancelación de lectura. Se permiten pruebas adicionales.",
+  "descripcion": "Casos mínimos requeridos de selección, lectura y descarga del historial clínico. Se permiten pruebas adicionales.",
   "suites": [
     {
       "archivo": "tests/recordatorios/formulario.test.tsx",
@@ -50,6 +50,50 @@
         "no debe cambiar la mascota del borrador si el vínculo Familiar pasa a Cuidador",
         "una respuesta tardía de una foto cerrada no sustituye la segunda foto elegida",
         "cerrar el visor cancela su GET y no lo reabre aunque el transporte ignore abort"
+      ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/exportacion.test.ts",
+      "casos": [
+        "exporta como Blob sin alterar bytes, sin filtros ni body y con Bearer",
+        "error HTTP 400 conserva el JSON y no lo convierte en archivo",
+        "error HTTP 403 conserva el JSON y no lo convierte en archivo",
+        "error HTTP 404 conserva el JSON y no lo convierte en archivo",
+        "error HTTP 409 conserva el JSON y no lo convierte en archivo",
+        "error HTTP 500 conserva el JSON y no lo convierte en archivo",
+        "401 renueva una vez y el reintento conserva el modo binario",
+        "un segundo 401 no entra en bucle y cierra la sesión",
+        "cancelar antes de empezar no envía solicitudes",
+        "cancelar mientras se recibe el Blob descarta el resultado"
+      ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/descarga.test.ts",
+      "casos": [
+        "entrega el Blob con nombre PDF y libera el enlace y la URL temporal",
+        "un error no crea ningún archivo ni URL temporal",
+        "cancelar descarta un Blob tardío aunque el transporte ignore la señal",
+        "usa un nombre de archivo legible y válido para \"  Ámbar   López 🐾  \"",
+        "usa un nombre de archivo legible y válido para \"Luna/sol\\\\estrella:*?\\\"<>|\"",
+        "usa un nombre de archivo legible y válido para \"Luna\\n\\t\"",
+        "usa un nombre de archivo legible y válido para \"Luna...  \"",
+        "usa un nombre de archivo legible y válido para \"   \"",
+        "usa un nombre de archivo legible y válido para \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\""
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/eliminacion-historial.test.tsx",
+      "casos": [
+        "descargar no elimina ni cierra; una descarga terminada permite eliminar",
+        "mientras se genera el PDF impide duplicar la descarga y eliminar",
+        "error 409 mantiene el diálogo y permite reintentar o eliminar sin PDF",
+        "error 403 mantiene el diálogo y permite reintentar o eliminar sin PDF",
+        "error 404 mantiene el diálogo y permite reintentar o eliminar sin PDF",
+        "error 500 mantiene el diálogo y permite reintentar o eliminar sin PDF",
+        "cancelar y desmontar abortan la exportación; una respuesta tardía no elimina",
+        "desmontar por cambio de mascota cancela la consulta pendiente",
+        "no permite descargar ni cancelar mientras se elimina",
+        "permite eliminar sin descargar después de un historial vacío"
       ]
     }
   ]
