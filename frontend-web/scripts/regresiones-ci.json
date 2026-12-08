@@ -1,5 +1,5 @@
 {
-  "descripcion": "Casos mínimos requeridos de selección, lectura, descarga del historial y orden de recordatorios. Se permiten pruebas adicionales.",
+  "descripcion": "Casos mínimos requeridos de selección, lectura, descarga del historial, orden de recordatorios y validación de formularios web. Se permiten pruebas adicionales.",
   "suites": [
     {
       "archivo": "tests/recordatorios/formulario.test.tsx",
@@ -101,6 +101,101 @@
       "casos": [
         "ordena únicos futuros antes que vencidos sin mutar la lista",
         "una ocurrencia se ordena por fechaProgramada y no por el inicio histórico de su serie"
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/edad-formulario.test.tsx",
+      "casos": [
+        "calendario: Guardar no envía nacimiento inexistente, mal formado o vacío \"2026-02-30\"",
+        "calendario: Guardar no envía nacimiento inexistente, mal formado o vacío \"no-es-fecha\"",
+        "calendario: Guardar no envía nacimiento inexistente, mal formado o vacío \"\"",
+        "submit directo: no guarda el nacimiento vacío resultante de \"2026-02-30\"",
+        "submit directo: no guarda el nacimiento vacío resultante de \"no-es-fecha\"",
+        "submit directo: no guarda el nacimiento vacío resultante de \"\"",
+        "submit directo: rechaza nacimiento futuro sin depender de max del calendario",
+        "submit directo: rechaza edad negativa, fraccionaria o vacía \"-1\"",
+        "submit directo: rechaza edad negativa, fraccionaria o vacía \"1.5\"",
+        "submit directo: rechaza edad negativa, fraccionaria o vacía \"\"",
+        "formulario: admite la fecha válida 2024-02-29 y conserva su valor al guardar",
+        "formulario: admite la fecha válida 2026-12-05 y conserva su valor al guardar",
+        "submit directo: edad cero sigue siendo válida"
+      ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/validacion-formulario.test.tsx",
+      "casos": [
+        "submit clínico: rechaza Fecha=\"2026-02-30\" sin guardar",
+        "submit clínico: rechaza Fecha=\"\" sin guardar",
+        "submit clínico: rechaza Hora=\"\" sin guardar",
+        "submit clínico: rechaza Fecha=\"2026-12-06\" sin guardar",
+        "submit clínico: rechaza peso \"\" sin depender de min, max o required",
+        "submit clínico: rechaza peso \"0\" sin depender de min, max o required",
+        "submit clínico: rechaza peso \"-1\" sin depender de min, max o required",
+        "submit clínico: rechaza peso \"300.01\" sin depender de min, max o required",
+        "submit clínico: VACUNA exige sus campos obligatorios",
+        "submit clínico: MEDICACION exige sus campos obligatorios",
+        "submit clínico: CONSULTA_VETERINARIA exige sus campos obligatorios",
+        "submit clínico: medicación con nombre pero sin dosis no se guarda",
+        "submit clínico: corregir fecha vacía permite guardar y retira el error"
+      ]
+    },
+    {
+      "archivo": "tests/recordatorios/validacion-formulario.test.tsx",
+      "casos": [
+        "submit recordatorio: rechaza Fecha=\"2026-02-30\" sin guardar",
+        "submit recordatorio: rechaza Fecha=\"\" sin guardar",
+        "submit recordatorio: rechaza Hora=\"\" sin guardar",
+        "submit recordatorio: rechaza Fecha=\"2026-12-04\" sin guardar",
+        "submit recordatorio: rechaza Hora=\"15:00\" sin guardar",
+        "submit recordatorio: título \"\" no se guarda",
+        "submit recordatorio: título \"   \" no se guarda",
+        "submit recordatorio: sin mascota no se invoca el guardado",
+        "submit recordatorio: corregir hora permite guardar sin alterar la mascota"
+      ]
+    },
+    {
+      "archivo": "tests/fotos/validacion-formulario.test.tsx",
+      "casos": [
+        "submit foto: URL \"\" no llega al guardado",
+        "submit foto: URL \"   \" no llega al guardado",
+        "submit foto: URL \"sin-url\" no llega al guardado",
+        "submit foto: URL \"/imagen.jpg\" no llega al guardado",
+        "submit foto: corregir URL permite guardar conservando los parámetros"
+      ]
+    },
+    {
+      "archivo": "tests/albumes/validacion-formulario.test.tsx",
+      "casos": [
+        "submit álbum: nombre \"\" no llega al guardado",
+        "submit álbum: nombre \"   \" no llega al guardado",
+        "submit álbum: sin mascota no se guarda aunque se saltee required",
+        "submit álbum: corregir nombre conserva mascota y permite guardar"
+      ]
+    },
+    {
+      "archivo": "tests/autenticacion/formulario.test.tsx",
+      "casos": [
+        "submit login: credenciales inválidas \"\" no se envían",
+        "submit login: credenciales inválidas \"sin-correo\" no se envían",
+        "submit login: credenciales inválidas \"qa@prueba.local\" no se envían",
+        "login: las credenciales válidas conservan su contenido",
+        "registro: contraseñas distintas no se envían",
+        "registro: datos válidos envían nombre completo sin cambiar la contraseña",
+        "submit 2FA: código inválido \"\" no consume un intento",
+        "submit 2FA: código inválido \"12345\" no consume un intento",
+        "submit 2FA: código inválido \"12A456\" no consume un intento",
+        "submit 2FA: código inválido \"1234567\" no consume un intento",
+        "2FA: conserva los ceros iniciales al verificar",
+        "2FA: durante la espera bloquea reenvío pero permite verificar el código vigente",
+        "2FA: al terminar la espera se habilita el reenvío sin recargar",
+        "2FA: con cero intentos no verifica ni siquiera con submit directo",
+        "login: dos envíos simultáneos comparten un único intento",
+        "2FA: dos envíos simultáneos no consumen dos intentos",
+        "login: un rechazo muestra el error y permite reintentar sin perder el correo",
+        "login: el botón Ingresar no envía un correo mal formado",
+        "2FA: Verificar código no envía el valor inválido \"12345\"",
+        "2FA: Verificar código no envía el valor inválido \"12A456\"",
+        "registro: submit directo sin nombre no se envía aunque las contraseñas coincidan"
       ]
     }
   ]

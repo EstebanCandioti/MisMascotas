@@ -87,6 +87,11 @@ export function AuthScreen() {
 
   const submitCredentials = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Un envío directo también debe respetar los controles del formulario.
+    if (!event.currentTarget.checkValidity()) {
+      setError("Completá los campos obligatorios con datos válidos.");
+      return;
+    }
     const values = new FormData(event.currentTarget);
     const email = String(values.get("email") ?? "").trim();
     const password = String(values.get("password") ?? "");
@@ -113,7 +118,13 @@ export function AuthScreen() {
     event.preventDefault();
     if (intentosRestantes === 0) return;
     const values = new FormData(event.currentTarget);
-    void run(() => verifyCode(String(values.get("code") ?? "").trim()));
+    const codigo = String(values.get("code") ?? "").trim();
+    // El código es texto: conserva ceros iniciales y evita consumir intentos con formato inválido.
+    if (!/^[0-9]{6}$/.test(codigo)) {
+      setError("Ingresá un código de 6 dígitos.");
+      return;
+    }
+    void run(() => verifyCode(codigo));
   };
 
   const authBrand = (

@@ -73,6 +73,11 @@ export function PetFormDialog({ pet, onClose, onSave }: PetFormDialogProps) {
       setError("Nombre y especie son obligatorios.");
       return;
     }
+    // El calendario vacía las fechas inexistentes; un submit directo también debe rechazarlas.
+    if (ageMode === "birth-date" && !fechaNacimiento) {
+      setError("Ingresá una fecha de nacimiento válida.");
+      return;
+    }
     if (fechaNacimiento && fechaNacimiento > today) {
       setError("La fecha de nacimiento no puede ser futura.");
       return;

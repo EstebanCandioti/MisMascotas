@@ -210,3 +210,25 @@ El orden de recordatorios usa `fechaProgramada` cuando existe y, en su ausencia,
 Validación local de esta decisión: suite completa con 604 pruebas aprobadas, 0 fallidas y 11 omitidas (las 9 previas más estos 2 casos). Tipos y lint aprobados.
 
 Se incorporan al manifiesto obligatorio de CI las dos regresiones del ordenamiento: únicos futuros antes de vencidos sin mutar la lista y ocurrencias ordenadas por fechaProgramada. La comprobación posterior exige ahora 62 casos aprobados en 8 archivos; la suite completa sigue incluyendo todos los módulos y las omisiones acordadas.
+
+
+## Traslado de edad y nacimiento a pruebas de formulario — 2026-12-08
+
+La decisión de omitir los dos casos anteriores se reemplaza por cobertura automatizada de entrada desde PetFormDialog. Se retiran de presentación las dos omisiones y el caso de cadena sin formato, sin modificar petAgeLabel. `tests/mascotas/edad-formulario.test.tsx` incorpora 13 casos con el input real de fecha, botón Guardar y submit directo: fecha inexistente, formato inválido, nacimiento vacío o futuro, edad negativa/fraccionaria/vacía, edad cero, hoy y año bisiesto. Las pruebas verifican tanto el bloqueo de onSave como los valores de los guardados válidos.
+
+La primera ejecución identificó tres fallos en el mismo control: el envío directo guardaba null cuando el calendario había vaciado la fecha inválida y estaba seleccionado el modo Fecha de nacimiento. Se agrega únicamente la comprobación de fecha obligatoria en ese modo; las validaciones existentes de fecha futura y edad negativa no se duplican.
+
+La revisión de otros módulos confirmó que URL inválida, peso fuera de rango y programación de recordatorios ya se prueban desde sus formularios. Se conservan en sus grupos las pruebas de permisos, recuperación de imágenes y unidades desconocidas.
+
+Los 13 casos nuevos forman parte del manifiesto de CI: 75 regresiones obligatorias en 9 archivos. Validación local: 98 pruebas relacionadas aprobadas; tipos y lint aprobados; suite completa de 625 casos, 616 aprobados, 0 fallidos y 9 omitidos previos. No se ejecutó QA manual ni se modificó el backend.
+
+
+## Formularios de los demás módulos — 2026-12-08
+
+Se agregan 52 pruebas de interacción y envío: 13 de eventos clínicos, 9 de recordatorios, 5 de fotos, 4 de álbumes y 21 de login/registro/2FA. Complementan las pruebas existentes mediante submit directo y botón normal, usando los inputs reales y sin cambiar sus tipos ni reemplazar FormData. Las suites de API, permisos, contratos y presentación conservan su responsabilidad.
+
+La primera ejecución detectó siete rechazos faltantes ante submit directo en autenticación: credenciales incompletas o correo mal formado y códigos con formato inválido. Se corrige checkValidity en el envío de credenciales y la comprobación de seis dígitos en la verificación, preservando ceros iniciales y el bloqueo de envíos concurrentes. Los demás formularios ya rechazaban los datos probados. Una consulta ambigua en el test de recordatorio sin mascota se corrigió en la prueba.
+
+Las 52 pruebas se suman a las 75 regresiones previas: el manifiesto requiere ahora 127 casos aprobados en 14 archivos. Una omisión nueva de autenticación se comprobó como rechazo del verificador. Se mantiene una sola ejecución de Vitest, sin agregar jobs, instalación ni build adicionales al workflow.
+
+Validación local: 52/52 casos nuevos aprobados; tipos y lint aprobados; autenticación previa 27/27; compilación Windows aprobada; suite web completa con 668 aprobadas, 0 fallidas y 9 omitidas previas sobre 677 casos y 55 archivos. No se ejecutaron peticiones contra cuentas reales, QA manual ni workflows remotos.

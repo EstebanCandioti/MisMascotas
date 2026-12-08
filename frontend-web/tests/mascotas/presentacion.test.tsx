@@ -19,16 +19,6 @@ describe("Presentación de datos de mascota", () => {
     expect(petAgeLabel(mascota({ fechaNacimiento: fecha }))).toBe(esperado);
   });
 
-  it("no inventa edad para una fecha sin formato de calendario", () => {
-    expect(petAgeLabel(mascota({ fechaNacimiento: "no-es-fecha" }))).toBeNull();
-  });
-
-  // Decisión de alcance: estos datos se inyectan directamente y saltean las
-  // validaciones del formulario y del backend. No reproducen el flujo normal.
-  it.skip.each(["2026-02-30", "2026-12-06"])("no inventa edad para fecha inválida o futura: %s", (fecha) => {
-    expect(petAgeLabel(mascota({ fechaNacimiento: fecha }))).toBeNull();
-  });
-
   it("no inventa una unidad para un valor desconocido del servidor", () => {
     expect(petAgeLabel(mascota({ edadValor: 3, edadUnidad: "siglos" }))).toBeNull();
   });
