@@ -199,3 +199,14 @@ La suite completa ya descubre estos archivos. Se conserva una sola ejecución de
 Los tres fallos funcionales pendientes (dos de edad y uno de orden de ocurrencias) siguen haciendo fallar la suite completa. La comprobación adicional no los oculta ni convierte CI en aprobada. No se cambian los disparadores, la referencia del backend ni los permisos del workflow.
 
 Validación local actualizada: 60/60 regresiones aprobadas; se comprobó el rechazo de una suite PDF ausente y de un caso PDF omitido. Suite completa: 615 casos, 603 aprobados, 3 fallidos conocidos y 9 omitidos. Tipos, lint, YAML y sintaxis de los scripts aprobados.
+
+
+## Alcance acordado de edad y orden de recordatorios — 2026-12-08
+
+Por decisión de Esteban se omiten los dos casos que inyectan directamente `2026-02-30` y una fecha futura en la función de presentación de edad, sin pasar por las validaciones del formulario y el backend. Se conservan explícitamente como omitidos; no se consideran correcciones ni pruebas aprobadas. No se agregan validaciones duplicadas ni se deshabilitan pruebas de permisos, formularios o respuestas HTTP.
+
+El orden de recordatorios usa `fechaProgramada` cuando existe y, en su ausencia, `fechaHoraInicio`. Se conserva el criterio previo de futuros antes de vencidos y orden ascendente dentro de cada grupo, sin mutar la colección original. La regresión existente de ocurrencias verifica el cambio.
+
+Validación local de esta decisión: suite completa con 604 pruebas aprobadas, 0 fallidas y 11 omitidas (las 9 previas más estos 2 casos). Tipos y lint aprobados.
+
+Se incorporan al manifiesto obligatorio de CI las dos regresiones del ordenamiento: únicos futuros antes de vencidos sin mutar la lista y ocurrencias ordenadas por fechaProgramada. La comprobación posterior exige ahora 62 casos aprobados en 8 archivos; la suite completa sigue incluyendo todos los módulos y las omisiones acordadas.

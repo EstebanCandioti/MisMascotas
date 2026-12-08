@@ -19,8 +19,9 @@ export function enrichReminder(response: ReminderResponse, pets: Pet[]): Reminde
 export function sortReminders(reminders: Reminder[]): Reminder[] {
   const now = Date.now();
   return [...reminders].sort((left, right) => {
-    const leftTime = Date.parse(left.fechaHoraInicio);
-    const rightTime = Date.parse(right.fechaHoraInicio);
+    // Una ocurrencia tiene su propia fecha; el inicio pertenece a la serie.
+    const leftTime = Date.parse(left.fechaProgramada ?? left.fechaHoraInicio);
+    const rightTime = Date.parse(right.fechaProgramada ?? right.fechaHoraInicio);
     const groupDifference = Number(leftTime < now) - Number(rightTime < now);
     return groupDifference || leftTime - rightTime;
   });

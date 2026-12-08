@@ -1,5 +1,5 @@
 {
-  "descripcion": "Casos mínimos requeridos de selección, lectura y descarga del historial clínico. Se permiten pruebas adicionales.",
+  "descripcion": "Casos mínimos requeridos de selección, lectura, descarga del historial y orden de recordatorios. Se permiten pruebas adicionales.",
   "suites": [
     {
       "archivo": "tests/recordatorios/formulario.test.tsx",
@@ -94,6 +94,13 @@
         "desmontar por cambio de mascota cancela la consulta pendiente",
         "no permite descargar ni cancelar mientras se elimina",
         "permite eliminar sin descargar después de un historial vacío"
+      ]
+    },
+    {
+      "archivo": "tests/recordatorios/presentacion.test.ts",
+      "casos": [
+        "ordena únicos futuros antes que vencidos sin mutar la lista",
+        "una ocurrencia se ordena por fechaProgramada y no por el inicio histórico de su serie"
       ]
     }
   ]
