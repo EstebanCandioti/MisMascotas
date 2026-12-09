@@ -25,10 +25,13 @@ it.each(["", "   "])("nombre vacío o espacios (%j) no guarda", async (valor) =>
 it("sin mascotas no inventa un identificador", async () => {
   const { guardar } = preparar(false, []); nombre("Recuerdos"); await enviar(); expect(guardar).not.toHaveBeenCalled();
 });
-it("admite nombre de 150 caracteres y limita el siguiente", async () => {
+it("rechaza 151 caracteres sin truncar el nombre ingresado", async () => {
   const { guardar } = preparar();
   await userEvent.type(screen.getByLabelText("Nombre"), "a".repeat(151));
-  await enviar(); expect(guardar.mock.calls[0]?.[0].nombre).toHaveLength(150);
+  await enviar();
+  expect(guardar).not.toHaveBeenCalled();
+  expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("a".repeat(151));
+  expect(screen.getByRole("alert").textContent).toContain("150");
 });
 it("edición conserva la asociación aunque el select esté deshabilitado", async () => {
   const { guardar } = preparar(true); nombre("Renombrado"); await enviar();

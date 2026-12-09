@@ -197,6 +197,47 @@
         "2FA: Verificar código no envía el valor inválido \"12A456\"",
         "registro: submit directo sin nombre no se envía aunque las contraseñas coincidan"
       ]
+    },
+    {
+      "archivo": "tests/albumes/nombre-unicode.test.tsx",
+      "casos": [
+        "WEB-ALB-02 alta guarda 150 puntos de código de ASCII completos",
+        "WEB-ALB-02 alta guarda 150 puntos de código de tildes completos",
+        "WEB-ALB-02 alta guarda 150 puntos de código de emojis completos",
+        "WEB-ALB-02 alta rechaza 151 puntos de código de ASCII sin truncar y permite corregir",
+        "WEB-ALB-02 alta rechaza 151 puntos de código de tildes sin truncar y permite corregir",
+        "WEB-ALB-02 alta rechaza 151 puntos de código de emojis sin truncar y permite corregir",
+        "WEB-ALB-02 alta cuenta la tilde descompuesta sin normalizar el texto",
+        "WEB-ALB-02 alta muestra mensaje JSON del 400, conserva el borrador y permite reintentar",
+        "WEB-ALB-02 edición guarda 150 puntos de código de ASCII completos",
+        "WEB-ALB-02 edición guarda 150 puntos de código de tildes completos",
+        "WEB-ALB-02 edición guarda 150 puntos de código de emojis completos",
+        "WEB-ALB-02 edición rechaza 151 puntos de código de ASCII sin truncar y permite corregir",
+        "WEB-ALB-02 edición rechaza 151 puntos de código de tildes sin truncar y permite corregir",
+        "WEB-ALB-02 edición rechaza 151 puntos de código de emojis sin truncar y permite corregir",
+        "WEB-ALB-02 edición cuenta la tilde descompuesta sin normalizar el texto",
+        "WEB-ALB-02 edición muestra mensaje JSON del 400, conserva el borrador y permite reintentar",
+        "WEB-ALB-02 alta: un 400 conserva la lista anterior",
+        "WEB-ALB-02 edición: un 400 conserva la lista anterior"
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/gestion-formulario-http.test.tsx",
+      "casos": [
+        "QA-MAS-01: formulario, HTTP y estado real del front G01: alta mínima usa el UUID recibido y DELETE 204 se confirma en listado y detalle 404",
+        "QA-MAS-01: formulario, HTTP y estado real del front A01/A02: un 409 de cupo conserva borrador y cinco UUID, sin éxito, incluso tras recargar",
+        "QA-MAS-01: formulario, HTTP y estado real del front A03: renombrar conserva todos los datos y omite cambios de imagen",
+        "QA-MAS-01: formulario, HTTP y estado real del front A04: renombrar conserva todos los datos y omite cambios de imagen",
+        "QA-MAS-01: formulario, HTTP y estado real del front A05: listado HTTP conserva propias y compartidas homónimas por UUID",
+        "QA-MAS-01: formulario, HTTP y estado real del front A06: GET 404 en montaje nuevo no inventa ficha ni ofrece acciones ni repite consultas",
+        "QA-MAS-01: formulario, HTTP y estado real del front A07: PUT 403 conserva formulario y datos confirmados, sin éxito ni refresh",
+        "QA-MAS-01: formulario, HTTP y estado real del front A08: DELETE 403 conserva diálogo y mascota, sin navegación de éxito ni refresh",
+        "QA-MAS-01: formulario, HTTP y estado real del front G02: Familia consulta compartida sin acciones de editar/eliminar ni escrituras HTTP",
+        "QA-MAS-01: formulario, HTTP y estado real del front G02: Cuidador consulta compartida sin acciones de editar/eliminar ni escrituras HTTP",
+        "QA-MAS-01: formulario, HTTP y estado real del front G03: alta con más de cinco visibles respeta un 201 del servidor (Premium=false)",
+        "QA-MAS-01: formulario, HTTP y estado real del front G03: alta con más de cinco visibles respeta un 201 del servidor (Premium=true)",
+        "QA-MAS-01: formulario, HTTP y estado real del front G04: tras un DELETE 204 se puede crear el reemplazo y recargar el listado"
+      ]
     }
   ]
 }

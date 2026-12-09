@@ -23,13 +23,20 @@ export function AlbumFormDialog({ pets, album, initialPetId, onClose, onSave }: 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    const nombre = String(values.get("nombre") ?? "");
     const request: AlbumRequest = {
-      nombre: String(values.get("nombre") ?? "").trim(),
+      nombre: nombre.trim(),
       descripcion: String(values.get("descripcion") ?? "").trim() || null,
       mascotaId: album?.mascotaId ?? String(values.get("mascotaId") ?? ""),
     };
     if (!request.nombre || !request.mascotaId || (!album && !pets.some((p) => p.idMascota === request.mascotaId))) {
       setError("Completá el nombre y seleccioná una mascota.");
+      return;
+    }
+
+    // El contrato cuenta puntos de código, no unidades UTF-16 como maxLength.
+    if (Array.from(nombre).length > 150) {
+      setError("El nombre del álbum no puede superar los 150 caracteres.");
       return;
     }
 
@@ -61,7 +68,7 @@ export function AlbumFormDialog({ pets, album, initialPetId, onClose, onSave }: 
           </label>
           {editing && <p className="form-hint">La asociación con la mascota no se puede cambiar.</p>}
           <label>Nombre
-            <input name="nombre" defaultValue={album?.nombre ?? ""} maxLength={150} disabled={submitting} required autoFocus />
+            <input name="nombre" defaultValue={album?.nombre ?? ""} disabled={submitting} required autoFocus />
           </label>
           <label>Descripción
             <textarea name="descripcion" defaultValue={album?.descripcion ?? ""} rows={4} disabled={submitting} />
