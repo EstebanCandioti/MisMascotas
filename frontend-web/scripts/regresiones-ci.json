@@ -238,6 +238,23 @@
         "QA-MAS-01: formulario, HTTP y estado real del front G03: alta con más de cinco visibles respeta un 201 del servidor (Premium=true)",
         "QA-MAS-01: formulario, HTTP y estado real del front G04: tras un DELETE 204 se puede crear el reemplazo y recargar el listado"
       ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/historial-formulario-http.test.tsx",
+      "casos": [
+        "QA-CLI-01 propietario U01 PESO: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 propietario U01 VACUNA: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 propietario U01 CONSULTA_VETERINARIA: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 propietario U04: editar con PUT 200 y eliminar con DELETE 204 se conserva al recargar",
+        "QA-CLI-01 Familia U01 PESO: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 Familia U01 VACUNA: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 Familia U01 CONSULTA_VETERINARIA: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 Familia U04: editar con PUT 200 y eliminar con DELETE 204 se conserva al recargar",
+        "QA-CLI-01 U02: Cuidador consulta tipos y detalles sin acciones de escritura",
+        "QA-CLI-01 U03: POST 400 conserva borrador y lista, permite reintentar sin refresh",
+        "QA-CLI-01 U03: POST 403 conserva borrador y lista, permite reintentar sin refresh",
+        "QA-CLI-01 U03: POST 500 conserva borrador y lista, permite reintentar sin refresh"
+      ]
     }
   ]
 }

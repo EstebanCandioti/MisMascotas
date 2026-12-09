@@ -38,11 +38,12 @@ def esperar(consulta, segundos, descripcion):
     raise RuntimeError("No quedó disponible: " + descripcion)
 
 
-def verificar(opciones):
+def verificar(opciones, ejecutar_casos=None):
     identificador = uuid.uuid4().hex[:12]
-    prefijo = "qa-mas-01-" + identificador
+    ticket = getattr(opciones, "ticket", "QA-MAS-01")
+    prefijo = ticket.lower() + "-" + identificador
     nombres = {rol: prefijo + "-" + rol for rol in ["db", "backend", "mailpit", "datos"]}
-    informe = {"ejecucion": identificador, "fechaUTC": datetime.now(timezone.utc).isoformat(),
+    informe = {"ticket": ticket, "ejecucion": identificador, "fechaUTC": datetime.now(timezone.utc).isoformat(),
         "tipo": "HTTP real, Docker y PostgreSQL aislados; complementa las pruebas UI de Vitest",
         "webCommit": ejecutar("git", "rev-parse", "HEAD"),
         "webCambiosLocales": ejecutar("git", "status", "--short").splitlines(),
@@ -181,6 +182,14 @@ def verificar(opciones):
         sql(f"UPDATE usuario SET es_premium=true WHERE id_usuario='{cuentas['premium']['id']}';")
         assert http("premium", "/usuario/me")["esPremium"] is True
         informe["cuentas"] = {rol: {"idUsuario": datos["id"], "email": datos["email"]} for rol, datos in cuentas.items()}
+
+        if ejecutar_casos is not None:
+            def fijar_fase(caso):
+                nonlocal fase
+                fase = caso
+            ejecutar_casos(http, alta, aprobar, cuentas, fijar_fase)
+            informe["resultado"] = "aprobado"
+            return informe
 
         fase = "Q01"
         creada = alta("free", "Luna CRUD QA")

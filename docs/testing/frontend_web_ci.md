@@ -268,3 +268,10 @@ Para ejecutar localmente los contratos, configurar `FRONTEND_BACKEND_DIR` hacia 
 - Control negativo del verificador: un informe ficticio con un caso nuevo en estado pending es rechazado. La evidencia local vive bajo `.vitest/validacion-qa-mas-ci`, ignorada por Git.
 - Se mantienen intactos los cambios locales previos de WEB-ALB-02 y la postergación de WEB-ALB-03.
 - No se realizaron commit, push ni QA contra backend real. Las reglas efectivas del servidor siguen pendientes de su propia verificación; QA-MAS-01 no se declara cerrado como recorrido con backend real.
+
+
+## QA-CLI-01 — Historial clínico (8 de diciembre de 2026)
+
+Se incorporan doce casos de `tests/eventos-clinicos/historial-formulario-http.test.tsx` al descubrimiento existente y al manifiesto obligatorio de regresiones. No se agrega un segundo job ni se repite la suite en CI. Cubren tres tipos por propietario/Familia, fecha argentina con cruce de día UTC, filtros y detalle, consulta Cuidador, errores 400/403/500 con reintento y edición/baja con recarga.
+
+Resultado local: 711 aprobadas, 9 omitidas previamente, 0 fallos; 170/170 regresiones obligatorias; tipos y lint aprobados. El control negativo rechaza un caso clínico omitido. La integración aislada con backend es un comando independiente: `python -B scripts/verificar-historial-aislado.py`; siete escenarios aprobados con 125 solicitudes reales. No se configura Docker automáticamente en el workflow web.
