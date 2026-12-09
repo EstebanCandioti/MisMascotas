@@ -3,7 +3,7 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Album, Bell, CalendarDays, ChevronLeft, Home, PawPrint, Settings, UserRound } from "lucide-react";
+import { Album, Bell, CalendarDays, ChevronLeft, Home, PawPrint, Settings, UserRound, Users } from "lucide-react";
 
 export const navigationItems = [
   { href: "/inicio", label: "Inicio", Icon: Home },
@@ -11,6 +11,7 @@ export const navigationItems = [
   { href: "/recordatorios", label: "Recordatorios", Icon: Bell },
   { href: "/eventos", label: "Eventos", Icon: CalendarDays },
   { href: "/albumes", label: "Álbumes", Icon: Album },
+  { href: "/cuidadores", label: "Cuidado compartido", Icon: Users },
   { href: "/perfil", label: "Perfil", Icon: UserRound },
   { href: "/configuracion", label: "Configuración", Icon: Settings },
 ] as const;

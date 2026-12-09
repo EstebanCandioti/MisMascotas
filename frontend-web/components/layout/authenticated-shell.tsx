@@ -88,13 +88,14 @@ function DatosAutenticados({ children }: PropsWithChildren) {
                 <Link className="side-user" href="/perfil"><span>{userInitials}</span><div><b>{userName}</b><small>{user?.esPremium ? "Plan Premium" : "Plan gratuito"}</small></div></Link>
                 <nav aria-label="Navegación principal">
                   {navigationItems.map(({ href, label, Icon }) => {
-                    const active = pathname === href || pathname.startsWith(`${href}/`);
+                    const active = pathname === href || pathname.startsWith(`${href}/`)
+                      || (href === "/cuidadores" && pathname === "/cuidado-compartido");
                     return <Link key={href} className={active ? "active" : ""} href={href} aria-current={active ? "page" : undefined}><Icon />{label}</Link>;
                   })}
                 </nav>
                 <div className="side-tip"><Database /><b>Datos sincronizados</b><p>Mascotas, recordatorios, historiales y álbumes se cargan desde tu cuenta.</p></div>
               </aside>
-              <section className="app-content"><EstadoPermisos />{children}</section>
+              <section className="app-content"><EstadoPermisos silencioso={cuidado.actualizacionSilenciosa} />{children}</section>
               <BottomNav />
             </main>
           </ClinicalEventsProvider>

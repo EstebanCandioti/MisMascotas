@@ -2,14 +2,16 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { consultarCuidadoCompartido } from "./api";
-import type { AccesoDetalle } from "./tipos";
+import type { AccesoDetalle, Bandeja } from "./tipos";
 import { normalizeApiError, type ApiError } from "@/lib/api/api-error";
 import { observarRechazosAcceso } from "@/lib/api/rechazos-acceso";
 
 type EstadoVinculos = "cargando" | "listo" | "error";
 export type CuidadoCompartido = {
   estado: EstadoVinculos; vinculos: readonly AccesoDetalle[]; error: ApiError | null;
-  consultado: boolean; revision: number; recargar: () => Promise<void>;
+  consultado: boolean; revision: number; bandeja: Bandeja | null; cupoActualizado: boolean; actualizacionSilenciosa: boolean;
+  recargar: () => Promise<void>;
+  confirmarCambio: (actualizar: (bandeja: Bandeja) => Bandeja) => void;
 };
 const Contexto = createContext<CuidadoCompartido | null>(null);
 
@@ -18,7 +20,7 @@ export function CuidadoCompartidoProvider({ usuarioId, ruta, children }: PropsWi
   return <VinculosDeUsuario key={usuarioId} usuarioId={usuarioId} ruta={ruta}>{children}</VinculosDeUsuario>;
 }
 function VinculosDeUsuario({ usuarioId, ruta, children }: PropsWithChildren<{ usuarioId: string; ruta: string }>) {
-  const [datos, setDatos] = useState<Omit<CuidadoCompartido, "recargar">>({ estado: "cargando", vinculos: [], error: null, consultado: false, revision: 0 });
+  const [datos, setDatos] = useState<Omit<CuidadoCompartido, "recargar" | "confirmarCambio">>({ estado: "cargando", vinculos: [], error: null, consultado: false, revision: 0, bandeja: null, cupoActualizado: false, actualizacionSilenciosa: false });
   const montado = useRef(false);
   const generacion = useRef(0);
   const enCurso = useRef<Promise<void> | null>(null);
@@ -33,7 +35,7 @@ function VinculosDeUsuario({ usuarioId, ruta, children }: PropsWithChildren<{ us
         const bandeja = await consultarCuidadoCompartido();
         if (!montado.current || ciclo !== generacion.current) return;
         const vinculos = bandeja.cuidadosRecibidos.filter((v) => v.activo && v.invitadoId === usuarioId);
-        setDatos((previo) => ({ estado: "listo", vinculos, error: null, consultado: true, revision: previo.revision + 1 }));
+        setDatos((previo) => ({ estado: "listo", vinculos, error: null, consultado: true, revision: previo.revision + 1, bandeja, cupoActualizado: true, actualizacionSilenciosa: false }));
       } catch (causa) {
         if (montado.current && ciclo === generacion.current) setDatos((previo) => ({ ...previo, estado: "error", error: normalizeApiError(causa) }));
       }
@@ -42,6 +44,19 @@ function VinculosDeUsuario({ usuarioId, ruta, children }: PropsWithChildren<{ us
     enCurso.current = operacion;
     return operacion;
   }, [usuarioId]);
+
+  const confirmarCambio = useCallback((actualizar: (bandeja: Bandeja) => Bandeja) => {
+    if (!montado.current) return;
+    // Una lectura anterior a la escritura no puede sobrescribir su resultado.
+    generacion.current += 1;
+    enCurso.current = null;
+    setDatos((previo) => {
+      const bandeja = previo.bandeja ? actualizar(previo.bandeja) : null;
+      return { ...previo, bandeja, cupoActualizado: false, actualizacionSilenciosa: true,
+        vinculos: bandeja ? bandeja.cuidadosRecibidos.filter((v) => v.activo && v.invitadoId === usuarioId) : previo.vinculos };
+    });
+    void recargar();
+  }, [recargar, usuarioId]);
 
   useEffect(() => {
     montado.current = true;
@@ -59,7 +74,7 @@ function VinculosDeUsuario({ usuarioId, ruta, children }: PropsWithChildren<{ us
     };
   }, [recargar]);
   useEffect(() => { void recargar(); }, [ruta, recargar]);
-  const valor = useMemo(() => ({ ...datos, recargar }), [datos, recargar]);
+  const valor = useMemo(() => ({ ...datos, recargar, confirmarCambio }), [datos, recargar, confirmarCambio]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 export function useCuidadoCompartido(): CuidadoCompartido {

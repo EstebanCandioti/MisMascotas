@@ -255,6 +255,43 @@
         "QA-CLI-01 U03: POST 403 conserva borrador y lista, permite reintentar sin refresh",
         "QA-CLI-01 U03: POST 500 conserva borrador y lista, permite reintentar sin refresh"
       ]
+    },
+    {
+      "archivo": "tests/cuidado-compartido/bandeja-formulario-http.test.tsx",
+      "casos": [
+        "CUI01: formulario envía Familia, muestra pendiente y actualiza el cupo",
+        "CUI01: formulario envía Cuidador, muestra pendiente y actualiza el cupo",
+        "CUI02: Free sin lugares bloquea Invitar y muestra activos más pendientes",
+        "CUI03: Premium respeta null como sin límite y permite invitar",
+        "CUI04: rechazo 404/RECURSO_NO_ENCONTRADO conserva email y perfil sin éxito ni fila nueva",
+        "CUI04: rechazo 409/LIMITE_INVITADOS_ALCANZADO conserva email y perfil sin éxito ni fila nueva",
+        "CUI04: rechazo 409/INVITACION_YA_PENDIENTE conserva email y perfil sin éxito ni fila nueva",
+        "CUI04: rechazo 500/ERROR_INTERNO conserva email y perfil sin éxito ni fila nueva",
+        "CUI05: email vacío o mal formado no sale del formulario",
+        "CUI06: envío lento bloquea doble clic, cancelación y Escape",
+        "CUI07: POST exitoso y GET fallido muestra un solo éxito y bloquea otro envío hasta actualizar",
+        "CUI08: recarga de pantalla conserva invitaciones y accesos sin conceder pendientes",
+        "CUI09: aceptar concede el perfil y salir lo retira incluso si falla el GET posterior",
+        "CUI10: confirmar rechazar usa endpoint sin body y actualiza el estado",
+        "CUI10: confirmar cancelar usa endpoint sin body y actualiza el estado",
+        "CUI10: confirmar quitar usa endpoint sin body y actualiza el estado",
+        "CUI11: administrar con error 403 mantiene el diálogo y no concede permisos",
+        "CUI11: administrar con error 410 mantiene el diálogo y no concede permisos",
+        "CUI11: administrar con error 500 mantiene el diálogo y no concede permisos",
+        "CUI12: actualizar el cupo durante el formulario bloquea el envío y conserva el borrador",
+        "CUI13: carga inicial fallida permite reintentar sin ejecutar escrituras",
+        "CUI14: lectura iniciada durante el POST no pisa su confirmación al llegar tarde",
+        "CUI15: error al quitar conserva el acceso confirmado y permite reintentar",
+        "CUI15: error al salir conserva el acceso confirmado y permite reintentar",
+        "CUI16: cancelar una confirmación no envía ninguna solicitud de cambio",
+        "CUI17: un envío de la cuenta anterior no aparece en la cuenta que inicia después"
+      ]
+    },
+    {
+      "archivo": "tests/permisos/contrato.test.ts",
+      "casos": [
+        "P01: Aceptacion mantiene campos, tipos y nulabilidad del contrato Java"
+      ]
     }
   ]
 }

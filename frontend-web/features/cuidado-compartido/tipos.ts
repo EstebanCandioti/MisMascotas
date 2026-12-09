@@ -17,3 +17,6 @@ export type Bandeja = {
   invitacionesEnviadas: InvitacionDetalle[]; invitacionesRecibidas: InvitacionDetalle[];
   accesosOtorgados: AccesoDetalle[]; cuidadosRecibidos: AccesoDetalle[]; cupo: Cupo;
 };
+
+export type NuevaInvitacion = { emailInvitado: string; perfil: PerfilCompartido };
+export type Aceptacion = { invitacion: InvitacionDetalle; acceso: AccesoDetalle };

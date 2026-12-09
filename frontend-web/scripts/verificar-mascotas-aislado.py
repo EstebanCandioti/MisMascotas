@@ -175,8 +175,8 @@ def verificar(opciones, ejecutar_casos=None):
         esperar(disponible, 90, "backend aislado")
         informe["apiTemporal"] = base
         informe["migraciones"] = sql("SELECT version || ':' || success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank").splitlines()
-        print("Entorno aislado listo; registrando cuatro cuentas por HTTP y 2FA real en Mailpit", flush=True)
-        for rol in ["free", "premium", "familia", "cuidador"]:
+        print("Entorno aislado listo; registrando cuentas por HTTP y 2FA real en Mailpit", flush=True)
+        for rol in ["free", "premium", "familia", "cuidador", *getattr(opciones, "cuentas_extra", [])]:
             registrar(rol)
         # Preparación exclusiva de la cuenta temporal: Premium manual, sin pagos externos.
         sql(f"UPDATE usuario SET es_premium=true WHERE id_usuario='{cuentas['premium']['id']}';")

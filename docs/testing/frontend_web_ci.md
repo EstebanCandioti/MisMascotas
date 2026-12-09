@@ -275,3 +275,9 @@ Para ejecutar localmente los contratos, configurar `FRONTEND_BACKEND_DIR` hacia 
 Se incorporan doce casos de `tests/eventos-clinicos/historial-formulario-http.test.tsx` al descubrimiento existente y al manifiesto obligatorio de regresiones. No se agrega un segundo job ni se repite la suite en CI. Cubren tres tipos por propietario/Familia, fecha argentina con cruce de día UTC, filtros y detalle, consulta Cuidador, errores 400/403/500 con reintento y edición/baja con recarga.
 
 Resultado local: 711 aprobadas, 9 omitidas previamente, 0 fallos; 170/170 regresiones obligatorias; tipos y lint aprobados. El control negativo rechaza un caso clínico omitido. La integración aislada con backend es un comando independiente: `python -B scripts/verificar-historial-aislado.py`; siete escenarios aprobados con 125 solicitudes reales. No se configura Docker automáticamente en el workflow web.
+
+
+## WEB-CUI-01 — Cuidado compartido (08/12/2026)
+Se incorpora `tests/cuidado-compartido/**/*.test.{ts,tsx}` al descubrimiento de Vitest web. El manifiesto suma 26 regresiones de pantalla/formulario/HTTP y la compatibilidad del DTO Aceptacion: 197 casos obligatorios en total. El workflow existente ejecuta la suite completa una vez y verifica el informe; no necesita otro job ni dependencias nuevas. El verificador debe rechazar también un caso CUI omitido o ausente.
+
+Los ocho escenarios HTTP reales se pueden repetir localmente con `python -B scripts/verificar-cuidado-aislado.py`; requieren las imágenes Docker locales indicadas por el script y no forman parte del job de frontend. Informe y alcance: [web-cui-01-2026-12-08.md](web-cui-01-2026-12-08.md).

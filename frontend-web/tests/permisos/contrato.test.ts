@@ -9,7 +9,7 @@ const programa = ts.createProgram([path.resolve("features/cuidado-compartido/tip
 const fuente = programa.getSourceFile(path.resolve("features/cuidado-compartido/tipos.ts"))!;
 const comprobador = programa.getTypeChecker();
 const primitivas: Record<string, string> = { UUID: "string", String: "string", Instant: "string", boolean: "boolean", Integer: "number", long: "number", Long: "number" };
-const registros = ["AccesoDetalle", "InvitacionDetalle", "Cupo", "Bandeja"];
+const registros = ["AccesoDetalle", "InvitacionDetalle", "Cupo", "Bandeja", "Aceptacion"];
 it.each(registros)("P01: %s mantiene campos, tipos y nulabilidad del contrato Java", (nombre) => {
   const componentes = new RegExp("record\\s+" + nombre + "\\s*\\(([^)]*)\\)").exec(java)?.[1];
   expect(componentes).toBeDefined();
