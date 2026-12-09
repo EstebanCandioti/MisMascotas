@@ -17,7 +17,7 @@ export function useGestionCuidado() {
   const montado = useRef(false);
   useEffect(() => { montado.current = true; return () => { montado.current = false; }; }, []);
 
-  async function ejecutar(operacion: () => Promise<(bandeja: Bandeja) => Bandeja>, mensaje: string) {
+  async function ejecutar(operacion: () => Promise<(bandeja: Bandeja) => Bandeja>, mensaje: string, recargarMascotas = false) {
     if (enCurso.current) return false;
     enCurso.current = true;
     setOcupado(true);
@@ -25,7 +25,7 @@ export function useGestionCuidado() {
     try {
       const actualizar = await operacion();
       // El contexto también comprueba su identidad y montaje antes de aplicar cambios.
-      cuidado.confirmarCambio(actualizar);
+      cuidado.confirmarCambio(actualizar, { recargarMascotas });
       if (montado.current) setAviso(mensaje);
       return true;
     } finally {
@@ -61,7 +61,7 @@ export function useGestionCuidado() {
       const campo = accion === "quitar" ? "accesosOtorgados" : "cuidadosRecibidos";
       return (bandeja) => ({ ...bandeja, [campo]: bandeja[campo].filter((v) => v.idAcceso !== acceso.idAcceso) });
     }, { aceptar: "Invitación aceptada", rechazar: "Invitación rechazada", cancelar: "Invitación cancelada",
-      quitar: "Acceso retirado", salir: "Dejaste de participar en este cuidado" }[accion]);
+      quitar: "Acceso retirado", salir: "Dejaste de participar en este cuidado" }[accion], accion === "aceptar" || accion === "rechazar");
   }
 
   return { cuidado, ocupado, aviso, puedeInvitar, invitar, administrar };

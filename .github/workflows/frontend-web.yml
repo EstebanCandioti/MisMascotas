@@ -2,7 +2,7 @@ name: Frontend web - contratos y pruebas
 
 on:
   push:
-    branches: [frontend]
+    branches: [frontend, correcciones/frontend-cuidado-compartido]
   workflow_dispatch:
 
 permissions:
@@ -77,7 +77,7 @@ jobs:
         if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
         run: npm run test:web:reporte 2>&1 | tee .vitest/web/vitest.log
 
-      - name: Verificar regresiones de interfaz y descarga PDF
+      - name: Verificar regresiones obligatorias de interfaz
         id: regresiones
         if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
         run: npm run test:web:verificar-regresiones 2>&1 | tee .vitest/web/regresiones-ci.log

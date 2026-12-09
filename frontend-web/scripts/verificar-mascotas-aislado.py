@@ -187,7 +187,11 @@ def verificar(opciones, ejecutar_casos=None):
             def fijar_fase(caso):
                 nonlocal fase
                 fase = caso
-            ejecutar_casos(http, alta, aprobar, cuentas, fijar_fase)
+            if getattr(opciones, "preparacion_sql", False):
+                # Solo la base creada por esta ejecución; permite preparar estados QA no públicos.
+                ejecutar_casos(http, alta, aprobar, cuentas, fijar_fase, sql)
+            else:
+                ejecutar_casos(http, alta, aprobar, cuentas, fijar_fase)
             informe["resultado"] = "aprobado"
             return informe
 

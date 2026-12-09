@@ -3,6 +3,7 @@
 import { type PropsWithChildren, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { construirRutaLogin } from "@/lib/auth/navegacion-auth";
 import { Database, PawPrint } from "lucide-react";
 
 import { CuidadoCompartidoProvider, useCuidadoCompartido } from "@/features/cuidado-compartido/cuidado-compartido-context";
@@ -25,7 +26,7 @@ export function AuthenticatedShell({ children }: PropsWithChildren) {
   const router = useRouter();
 
   useEffect(() => {
-    if (status !== "loading" && status !== "authenticated") router.replace("/login");
+    if (status !== "loading" && status !== "authenticated") router.replace(construirRutaLogin(window.location.pathname + window.location.search + window.location.hash));
   }, [router, status]);
 
   if (status !== "authenticated") return <AuthScreen />;
@@ -56,7 +57,7 @@ function DatosAutenticados({ children }: PropsWithChildren) {
     return originales.pets.filter((pet) => ids.has(pet.idMascota));
   }, [originales.pets, claveVisibles]);
   const petsController = { ...originales, pets: mascotasVisibles };
-  const firmaVinculos = JSON.stringify(cuidado.vinculos.map((v) => [v.propietarioId, v.perfil]).sort());
+  const firmaVinculos = JSON.stringify([cuidado.vinculos.map((v) => [v.propietarioId, v.perfil]).sort(), cuidado.revisionMascotas ?? 0]);
   const firmaAnterior = useRef<string | null>(null);
   useEffect(() => {
     if (!cuidado.consultado) return;

@@ -281,3 +281,15 @@ Resultado local: 711 aprobadas, 9 omitidas previamente, 0 fallos; 170/170 regres
 Se incorpora `tests/cuidado-compartido/**/*.test.{ts,tsx}` al descubrimiento de Vitest web. El manifiesto suma 26 regresiones de pantalla/formulario/HTTP y la compatibilidad del DTO Aceptacion: 197 casos obligatorios en total. El workflow existente ejecuta la suite completa una vez y verifica el informe; no necesita otro job ni dependencias nuevas. El verificador debe rechazar también un caso CUI omitido o ausente.
 
 Los ocho escenarios HTTP reales se pueden repetir localmente con `python -B scripts/verificar-cuidado-aislado.py`; requieren las imágenes Docker locales indicadas por el script y no forman parte del job de frontend. Informe y alcance: [web-cui-01-2026-12-08.md](web-cui-01-2026-12-08.md).
+
+
+## WEB-CUI-02 — Enlaces y autenticación (08/12/2026)
+Tres suites nuevas, descubiertas dentro del módulo existente: retorno-auth (23 casos), enlace-login-http (18) y lectura-invitacion (4). Se suman 45 regresiones obligatorias: 242 casos en 22 entradas del manifiesto. El workflow sigue ejecutando una vez la suite completa y luego contrasta el informe. No se agregan dependencias ni pasos de Docker al job del front.
+
+El ejecutor `python -B scripts/verificar-respuesta-invitaciones-aislado.py` complementa con backend real: seis escenarios que incluyen preautenticación rechazada, 409/410 e idempotencia tras revocación. Requiere las imágenes QA locales y crea/limpia sus propios recursos. No usar estados especiales de la base habitual.
+
+
+## Publicación de WEB-CUI-01/02 (09/12/2026)
+Entrega en `correcciones/frontend-cuidado-compartido`, sin merge a `frontend`. El workflow se ejecuta por push tanto en `frontend` como en esta rama de revisión. La suite incluye las cuatro suites de cuidado compartido (71 casos), junto al contraste del DTO Aceptacion; el manifiesto exige 242 regresiones en total. El resumen agrupa Cuidado compartido como módulo propio, de modo que sus fallos y aprobaciones figuren también en el artifact y resumen de GitHub.
+
+Se conserva el pin `f0503a4e41bf105a884c4205d014cad6e6132c2f` del backend. Las cuentas, credenciales QA y el diagnóstico exploratorio de foco/desconexión quedan en carpetas ignoradas por Git. El posible cierre de sesión ante una desconexión durante refresh se mantiene fuera de estos tickets; no se modificó esa lógica ni se incorporó el diagnóstico a la suite de esta entrega.

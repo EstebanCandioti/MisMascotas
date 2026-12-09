@@ -23,3 +23,7 @@ export function quitarAcceso(id: string): Promise<AccesoDetalle> {
 export function salirDelCuidado(id: string): Promise<AccesoDetalle> {
   return apiRequest(`${base}/accesos/${encodeURIComponent(id)}/salir`, { method: "POST", authenticated: true });
 }
+
+export function consultarInvitacion(id: string, signal?: AbortSignal): Promise<InvitacionDetalle> {
+  return apiRequest(`${base}/invitaciones/${encodeURIComponent(id)}`, { authenticated: true, ...(signal ? { signal } : {}) });
+}

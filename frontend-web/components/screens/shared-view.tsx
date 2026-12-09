@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "@/features/auth/auth-context";
+import { DetalleInvitacion } from "@/features/cuidado-compartido/detalle-invitacion";
 import { Header } from "@/components/layout/app-navigation";
 import { InvitacionFormDialog } from "@/features/cuidado-compartido/invitacion-form-dialog";
 import { ConfirmacionCuidadoDialog, type ConfirmacionCuidado } from "@/features/cuidado-compartido/confirmacion-cuidado-dialog";
@@ -16,7 +18,8 @@ function DatosInvitacion({ invitacion }: { invitacion: InvitacionDetalle }) {
   return <><span className="cuidado-perfil">{invitacion.perfil}</span><span className="cuidado-estado">{estados[invitacion.estado] ?? invitacion.estado}</span>
     <small>Vence: {vencimiento(invitacion.expiraEn)}</small></>;
 }
-export function SharedView() {
+export function SharedView({ invitacionId = null, cerrarInvitacion = () => {} }: { invitacionId?: string | null; cerrarInvitacion?: () => void }) {
+  const { user } = useAuth();
   const gestion = useGestionCuidado();
   const { cuidado, ocupado, aviso, puedeInvitar } = gestion;
   const [invitando, setInvitando] = useState(false);
@@ -26,6 +29,7 @@ export function SharedView() {
 
   return <>
     <Header title="Cuidado compartido" subtitle="Compartí el cuidado y administrá tus accesos" />
+    {invitacionId !== null && <DetalleInvitacion key={`${user?.idUsuario}:${invitacionId}`} id={invitacionId} ocupado={ocupado} responder={gestion.administrar} cerrar={cerrarInvitacion} />}
     {aviso && <p className="cuidado-aviso" role="status">{aviso}</p>}
     <div className="cuidado-toolbar"><button className="secondary-action" disabled={bloqueado} onClick={() => void cuidado.recargar()}>
       {cuidado.estado === "cargando" ? "Actualizando…" : "Actualizar"}</button></div>

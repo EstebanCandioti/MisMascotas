@@ -1,4 +1,6 @@
-import { SharedView } from "@/components/screens/shared-view";
+import type { Metadata } from "next";
+import { PantallaCuidadoCompartido } from "@/features/cuidado-compartido/pantalla-cuidado-compartido";
 
-// La URL del correo también llega a la bandeja; abrirla no acepta invitaciones.
-export default function CuidadoCompartidoPage() { return <SharedView />; }
+export const metadata: Metadata = { referrer: "no-referrer" };
+
+export default function CuidadoCompartidoPage() { return <PantallaCuidadoCompartido />; }

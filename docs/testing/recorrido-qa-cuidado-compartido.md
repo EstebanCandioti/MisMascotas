@@ -1,7 +1,7 @@
 # Recorrido QA manual — Cuidado compartido web
 
 ## Alcance y estado
-WEB-CUI-01 está implementado, incluida la administración acordada y el acceso en la barra lateral. Esta guía es un recorrido para ejecutar manualmente; no registra pruebas manuales realizadas. WEB-CUI-02 se encuentra en definición: las acciones de bandeja ya existen, pero todavía faltan la consulta individual del enlace, conservar su UUID durante login/2FA y completar sus regresiones.
+WEB-CUI-01 está implementado, incluida la administración acordada y el acceso en la barra lateral. Esta guía es un recorrido para ejecutar manualmente; no registra pruebas manuales realizadas. WEB-CUI-02 también está implementado: detalle individual del enlace, retorno durante login/2FA y cambio de cuenta. Los resultados manuales deben registrarse al ejecutar este recorrido; las comprobaciones automatizadas se documentan por separado.
 
 ## Preparación
 1. Frontend y backend QA levantados. Abrir Mailpit en http://localhost:8025 y tener acceso a sus correos ficticios. Usar el puerto de la web indicado por Vite.
@@ -46,8 +46,8 @@ Aplicar throttling en DevTools antes de enviar: hacer doble clic y comprobar un 
 
 Si se consigue cortar la conexión después del 201 y antes del GET /me, debe mantenerse un único aviso de invitación enviada y la invitación confirmada, sin otro cartel de error. Invitar queda bloqueado hasta Actualizar con conexión restablecida. No repetir el POST automáticamente. Si no se puede aislar ese intervalo con Network, registrar el caso como no reproducido manualmente; ya tiene cobertura automatizada mediante solicitudes diferidas.
 
-## 9. Recorrido previsto para WEB-CUI-02 — pendiente de implementación
-Estos pasos todavía no son criterios cumplidos por la versión actual:
+## 9. WEB-CUI-02 — Enlace, login y respuesta
+Para probar la configuración HTTP nueva, reiniciar el proceso de desarrollo del front. Usar la URL del correo con la cuenta destinataria; el enlace es un atajo y la bandeja sigue funcionando sin él.
 1. Desde Mailpit, abrir el enlace con ?invitacionId=UUID sin sesión. Iniciar sesión como destinataria, completar 2FA y verificar retorno a esa invitación. Recargar durante login/2FA y comprobar conservación del UUID.
 2. Comprobar GET /cuidado-compartido/invitaciones/{id} con sesión; abrir el enlace o consultar no debe enviar POST ni conceder acceso. Con sesión iniciada, el enlace debe abrir la misma invitación directamente.
 3. Usar dos invitaciones distintas para aceptar/rechazar y verificar GET /me y GET /mascotas después de cada respuesta confirmada. No pedir ni conceder un acceso usando idInvitacion como idAcceso.
@@ -56,5 +56,9 @@ Estos pasos todavía no son criterios cumplidos por la versión actual:
 6. Preparar un cambio incompatible desde otra sesión, por ejemplo cancelar mientras destinataria tiene abierta la confirmación: si llega a enviar, 409 y actualización del estado sin éxito falso. Una aceptación repetida puede ser idempotente y devolver 200; no esperar siempre 409 por repetir.
 7. Para vencimiento, esperar el plazo real o preparar una fixture QA en backend con Esteban. Cambiar el reloj del navegador no vence una invitación del servidor. No modificar la base habitual durante este recorrido.
 
+8. Aceptar con B, quitarle el acceso desde A y reabrir el correo con B. Debe mostrarse Aceptada, pero sin acceso compartido actual ni botones para volver a aceptar. Sus mascotas no deben reaparecer tras recargar o volver a iniciar sesión. La repetición HTTP idempotente con acceso inactivo se cubre además en el ejecutor aislado.
+9. Dejar vencer o revocar la sesión mientras se confirma una acción. Si falla también la renovación, completar el re-login/2FA: debe volver a esa invitación y pedir nuevamente la acción explícita, sin repetir el POST automáticamente.
+10. Revisar que el documento de login y el de ambas rutas de cuidado tengan Referrer-Policy: no-referrer en Network. Al navegar desde la barra lateral, comprobar también la metadata referrer=no-referrer del documento. El servidor de producción temporal ya se verificó por HTTP; esto no reemplaza la revisión visual manual.
+
 ## Registro de resultados
-Por cada caso: versión, alias de cuenta/perfil, pasos, UUID, HTTP esperado/obtenido, resultado visible, persistencia tras recarga y evidencia saneada. Un defecto por diferencia. Separar aprobado, fallido y no ejecutado; no dar por ejecutados los casos previstos de WEB-CUI-02 hasta completar su implementación.
+Por cada caso: versión, alias de cuenta/perfil, pasos, UUID, HTTP esperado/obtenido, resultado visible, persistencia tras recarga y evidencia saneada. Un defecto por diferencia. Separar aprobado, fallido y no ejecutado; no dar por ejecutados manualmente los casos por haber pasado las pruebas automatizadas.

@@ -1,0 +1,20 @@
+[
+  {
+    "ruta": "/login",
+    "http": 200,
+    "referrerPolicy": "no-referrer",
+    "metaReferrerNoReferrer": true
+  },
+  {
+    "ruta": "/cuidado-compartido",
+    "http": 200,
+    "referrerPolicy": "no-referrer",
+    "metaReferrerNoReferrer": true
+  },
+  {
+    "ruta": "/cuidadores",
+    "http": 200,
+    "referrerPolicy": "no-referrer",
+    "metaReferrerNoReferrer": true
+  }
+]

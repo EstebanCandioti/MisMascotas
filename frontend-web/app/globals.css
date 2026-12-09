@@ -2755,3 +2755,7 @@ p {
 .cuidado-dialogo h2 { margin: 0 0 18px; }
 .cuidado-dialogo p { line-height: 1.6; }
 @media (max-width: 950px) { .cuidado-columnas { grid-template-columns: 1fr; } .cuidado-panel { padding: 20px; } }
+
+.cuidado-detalle { margin-bottom: 24px; border-left: 4px solid var(--violet); }
+.cuidado-detalle .secondary-action { padding: 10px 18px; height: auto; min-height: 44px; }
+.cuidado-volver { margin-top: 18px; }

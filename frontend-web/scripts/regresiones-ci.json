@@ -292,6 +292,66 @@
       "casos": [
         "P01: Aceptacion mantiene campos, tipos y nulabilidad del contrato Java"
       ]
+    },
+    {
+      "archivo": "tests/cuidado-compartido/retorno-auth.test.ts",
+      "casos": [
+        "RET01: conserva el destino interno permitido /cuidado-compartido?invitacionId=10000000-0000-4000-8000-000000000001",
+        "RET01: conserva el destino interno permitido /cuidadores",
+        "RET01: conserva el destino interno permitido /mascotas/10000000-0000-4000-8000-000000000001",
+        "RET01: conserva el destino interno permitido /recordatorios",
+        "RET01: conserva el destino interno permitido /albumes?mascotaId=10000000-0000-4000-8000-000000000001",
+        "RET02: rechaza destino externo, ambiguo o no permitido undefined",
+        "RET02: rechaza destino externo, ambiguo o no permitido null",
+        "RET02: rechaza destino externo, ambiguo o no permitido ",
+        "RET02: rechaza destino externo, ambiguo o no permitido https://ajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido https://mismascotas.invalid/inicio",
+        "RET02: rechaza destino externo, ambiguo o no permitido //ajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido /\\ajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido javascript:alert(1)",
+        "RET02: rechaza destino externo, ambiguo o no permitido /login?returnTo=/login",
+        "RET02: rechaza destino externo, ambiguo o no permitido /auth/refresh",
+        "RET02: rechaza destino externo, ambiguo o no permitido /desconocida",
+        "RET02: rechaza destino externo, ambiguo o no permitido /%2f%2fajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido /%5cajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido /inicio\n",
+        "RET02: rechaza destino externo, ambiguo o no permitido  /inicio",
+        "RET02: rechaza destino externo, ambiguo o no permitido /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "RET03: normaliza el destino antes de usarlo y conserva el UUID sin doble codificación",
+        "RET04: login y ambas entradas envían Referrer-Policy no-referrer"
+      ]
+    },
+    {
+      "archivo": "tests/cuidado-compartido/enlace-login-http.test.tsx",
+      "casos": [
+        "ENL01: correo sin sesión conserva UUID durante login, 2FA y recarga sin aceptar",
+        "ENL02: aceptar explícitamente actualiza detalle, bandeja y mascotas",
+        "ENL02: rechazar explícitamente actualiza detalle, bandeja y mascotas",
+        "ENL03: otra cuenta recibe 403 y puede cerrar sesión e ingresar con la destinataria",
+        "ENL04: GET 200 con EXPIRADA informa el estado sin responder ni habilitar mascotas",
+        "ENL04: GET 200 con CANCELADA informa el estado sin responder ni habilitar mascotas",
+        "ENL04: GET 200 con RECHAZADA informa el estado sin responder ni habilitar mascotas",
+        "ENL04: GET 200 con ACEPTADA informa el estado sin responder ni habilitar mascotas",
+        "ENL05: 404 se distingue de 403 y no ofrece responder",
+        "ENL06: responder recibe 410, refresca el detalle sin éxito falso",
+        "ENL06: responder recibe 409, refresca el detalle sin éxito falso",
+        "ENL07: sesión vencida al responder conserva el destino y no reenvía el POST después del re-login",
+        "ENL08: doble clic mientras acepta produce un único POST y bloquea cerrar",
+        "ENL09: enlace inválido no consulta una invitación ni modifica permisos",
+        "ENL10: aceptación histórica devuelve acceso inactivo y no lo recupera al recargar",
+        "ENL11: propietario puede consultar el detalle, pero no responder como destinatario",
+        "ENL12: login ignora retorno externo o ambiguo /login?returnTo=https%3A%2F%2Fajeno.test",
+        "ENL12: login ignora retorno externo o ambiguo /login?returnTo=%2Fcuidadores&returnTo=%2Fcuidado-compartido"
+      ]
+    },
+    {
+      "archivo": "tests/cuidado-compartido/lectura-invitacion.test.tsx",
+      "casos": [
+        "LEC01: respuesta tardía 200 de A no reemplaza el detalle de B",
+        "LEC01: respuesta tardía 403 de A no reemplaza el detalle de B",
+        "LEC01: respuesta tardía 500 de A no reemplaza el detalle de B",
+        "LEC02: desmontar cancela la lectura de la identidad anterior"
+      ]
     }
   ]
 }
