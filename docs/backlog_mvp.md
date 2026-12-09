@@ -119,15 +119,17 @@ Verificación por flujo; no asumir que falta toda la implementación.
 | WEB-PAG-01 | P1 | Verificar la contratación de Premium. | Desde la web se obtiene el checkout y se completa un pago de prueba. El plan se actualiza desde el backend; volver del checkout no acredita Premium por sí solo. |
 | WEB-PAG-02 | P1 | Verificar consulta y cancelación de la suscripción. | La web muestra estado y cobertura pagada. Cancelar se refleja en Mercado Pago/backend y conserva la vigencia ya abonada. |
 
-### Cuidado compartido del front web
+### Cuidado compartido del front web — completado
+
+**Cierre confirmado por Esteban el 09/12/2026:** cuidado compartido terminado. WEB-CUI-01, WEB-CUI-02 y WEB-CUI-03 quedan completados. Este registro incorpora la confirmación del responsable; no corresponde a una nueva ejecución de pruebas del agente.
 
 La API ya está implementada. Estos tickets cierran la integración visible.
 
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
-| WEB-CUI-01 | P1 | Verificar invitación y bandeja del propietario. | Enviar una invitación por email muestra su estado y el cupo correcto. Una invitación pendiente no concede acceso. |
-| WEB-CUI-02 | P1 | Verificar aceptación y rechazo del destinatario. | Cada acción actualiza la invitación; aceptar habilita el acceso correspondiente y rechazar no lo concede. Probar con una cuenta destinataria distinta. |
-| WEB-CUI-03 | P1 | Verificar revocación y salida del cuidado compartido. | Al revocar o salir, el invitado pierde acceso usando su misma sesión. Las pantallas no siguen mostrando el acceso como vigente. |
+| WEB-CUI-01 | P1 | **Completado.** Verificar invitación y bandeja del propietario. | Enviar una invitación por email muestra su estado y el cupo correcto. Una invitación pendiente no concede acceso. |
+| WEB-CUI-02 | P1 | **Completado.** Verificar aceptación y rechazo del destinatario. | Cada acción actualiza la invitación; aceptar habilita el acceso correspondiente y rechazar no lo concede. Probar con una cuenta destinataria distinta. |
+| WEB-CUI-03 | P1 | **Completado.** Verificar revocación y salida del cuidado compartido. | Al revocar o salir, el invitado pierde acceso usando su misma sesión. Las pantallas no siguen mostrando el acceso como vigente. |
 
 ### Premium y multimedia del front web
 
