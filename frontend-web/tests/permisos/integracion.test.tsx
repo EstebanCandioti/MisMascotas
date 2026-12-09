@@ -162,6 +162,19 @@ it.each([false, true])("PR12: dueño Premium=%s ve gestión y eliminación corre
   expect(screen.queryAllByRole("button", { name: "Agregar foto" })).toHaveLength(premium ? 2 : 0);
   expect(screen.getByRole("button", { name: "Eliminar álbum" })).toBeDefined();
 });
+it("WEB-ALB-01: el propietario sin Premium vigente conserva lectura y puede eliminar el álbum", async () => {
+  const control = albumes();
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} pets={[propia]} />);
+
+  expect(screen.getByRole("heading", { name: recuerdo.nombre })).toBeDefined();
+  expect(screen.getByRole("note").textContent).toContain("consultar y eliminar");
+  expect(screen.queryByRole("button", { name: "Editar álbum" })).toBeNull();
+
+  await userEvent.click(screen.getByRole("button", { name: "Eliminar álbum" }));
+  await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Eliminar álbum" }));
+
+  expect(control.deleteAlbum).toHaveBeenCalledExactlyOnceWith(recuerdo.idAlbum);
+});
 it.each(["Familia", "Cuidador"] as const)("PR12: invitado Premium %s no modifica álbumes ni fotos ajenas", async (perfil) => {
   sesion.premium = true;
   vi.mocked(listPhotosByAlbum).mockResolvedValue([foto]);

@@ -24,6 +24,10 @@ export function AlbumsView() {
   const petsController = usePetsController();
   const { consultar } = useConsultaPermisos();
   const aptas = petsController.pets.filter((pet) => consultar(pet).puedeGestionarMultimedia);
+  const propietarioSinPremium = petsController.pets.some((pet) => {
+    const permisos = consultar(pet);
+    return permisos.perfil === "propietario" && !permisos.puedeGestionarMultimedia;
+  });
   const [selectedPetId, setSelectedPetId] = useState(requestedPetId);
   const [creating, setCreating] = useState(false);
   const [toast, setToast] = useState("");
@@ -64,6 +68,11 @@ export function AlbumsView() {
           </label>
           {aptas.length > 0 && <button className="secondary-action" onClick={() => setCreating(true)}><Plus /> Nuevo álbum</button>}
         </div>
+      )}
+      {propietarioSinPremium && (
+        <p className="pet-inline-status" role="note">
+          Con el plan Free o vencido podés consultar y eliminar álbumes existentes. Crear o editar requiere Premium vigente.
+        </p>
       )}
 
       {albumsController.status === "loading" && albumsController.albums.length === 0 && (

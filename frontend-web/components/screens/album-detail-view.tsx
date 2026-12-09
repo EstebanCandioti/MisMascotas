@@ -158,6 +158,11 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   return (
     <>
       <Header title={album.nombre} subtitle={pet ? `Álbum de ${pet.nombre}` : "Detalle del álbum"} onBack={() => router.back()} action={permisos.puedeGestionarMultimedia && <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Editar álbum"><Pencil /></button>} />
+      {permisos.perfil === "propietario" && !permisos.puedeGestionarMultimedia && (
+        <p className="pet-inline-status" role="note">
+          Podés consultar y eliminar este álbum. Editar o agregar fotos requiere Premium vigente.
+        </p>
+      )}
       {loading && <p className="pet-inline-status" role="status">Actualizando información…</p>}
       {error && <p className="auth-error album-inline-error" role="alert">{error} <button type="button" onClick={() => void load()}>Reintentar</button></p>}
       <Card className="album-detail-card">

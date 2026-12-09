@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { AlbumFormDialog } from "@/features/albums/album-form-dialog";
 import type { AlbumRequest } from "@/features/albums/types";
+import { ApiError } from "@/lib/api/api-error";
 import { album, mascota } from "../compartido/datos";
 
 function preparar(edicion = false, mascotas = [mascota()]) {
@@ -39,6 +40,21 @@ it("un rechazo conserva los datos y permite reintentar", async () => {
   await enviar(); expect(screen.getByRole("alert").textContent).toContain("No disponible");
   expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("Recuerdos");
   await enviar(); await waitFor(() => expect(guardar).toHaveBeenCalledTimes(2));
+});
+it("muestra el rechazo real de Premium y conserva el formulario sin simular el guardado", async () => {
+  const { guardar, cerrar } = preparar();
+  guardar.mockRejectedValueOnce(new ApiError("Se requiere Premium vigente.", {
+    kind: "backend",
+    status: 403,
+    code: "PREMIUM_REQUERIDO",
+  }));
+  nombre("Recuerdos");
+
+  await enviar();
+
+  expect(screen.getByRole("alert").textContent).toBe("Se requiere Premium vigente.");
+  expect(screen.getByRole("dialog")).toBeDefined();
+  expect(cerrar).not.toHaveBeenCalled();
 });
 it("cancelar no guarda", async () => {
   const { guardar, cerrar } = preparar(); nombre("Recuerdos");

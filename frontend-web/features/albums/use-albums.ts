@@ -100,17 +100,21 @@ export function useAlbums(enabled: boolean, petsController: PetsController): Alb
     const created = await createAlbumRequest(request.mascotaId, request);
     setAlbums((current) => sortAlbums([...current, created]));
     setStatus("success");
+    await reload();
     return created;
-  }, []);
+  }, [reload]);
 
-  const updateAlbum = useCallback(async (id: string, request: AlbumRequest) => (
-    replaceAlbum(await updateAlbumRequest(id, request))
-  ), [replaceAlbum]);
+  const updateAlbum = useCallback(async (id: string, request: AlbumRequest) => {
+    const updated = replaceAlbum(await updateAlbumRequest(id, request));
+    await reload();
+    return updated;
+  }, [reload, replaceAlbum]);
 
   const deleteAlbum = useCallback(async (id: string) => {
     await deleteAlbumRequest(id);
     setAlbums((current) => current.filter((album) => album.idAlbum !== id));
-  }, []);
+    await reload();
+  }, [reload]);
 
   const changePhotoCount = useCallback((id: string, delta: number) => {
     setAlbums((current) => current.map((album) => album.idAlbum === id
