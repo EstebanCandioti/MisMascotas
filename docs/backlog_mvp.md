@@ -148,14 +148,16 @@ El generador y el endpoint están terminados. La prueba de impresión física pe
 | --- | --- | --- | --- |
 | WEB-PDF-01 | P1 | Verificar la descarga del historial clínico desde la web. | Un usuario Free con acceso descarga y abre el PDF real. Una mascota sin registros muestra el error acordado y un acceso revocado no permite descargar. |
 
-### Regresión funcional de la web
+### Regresión funcional de la web — completado
+
+**Cierre confirmado por Esteban el 08/12/2026:** PDF 06 terminado. QA-MAS-01 y QA-CLI-01 quedan completados. Este registro incorpora la confirmación del responsable; no corresponde a una nueva ejecución de pruebas del agente.
 
 No implican que los módulos estén sin implementar. No agrupar la reparación de todos los defectos dentro del ticket de ejecución.
 
 | Ticket | Prioridad | Tarea | Criterio de cierre |
 | --- | --- | --- | --- |
-| QA-MAS-01 | P1 | Ejecutar el recorrido de mascotas incluido en la demo. | Registrar resultados de alta, consulta, edición y borrado propios; cupo Free y rechazo de escrituras del invitado. Abrir un defecto por fallo. |
-| QA-CLI-01 | P1 | Ejecutar el recorrido de historial clínico incluido en la demo. | Registrar resultados de consulta y alta según permisos, con Peso, Consulta y Vacuna. Comprobar lectura compartida y rechazo de escritura no autorizada. |
+| QA-MAS-01 | P1 | **Completado.** Ejecutar el recorrido de mascotas incluido en la demo. | Registrar resultados de alta, consulta, edición y borrado propios; cupo Free y rechazo de escrituras del invitado. Abrir un defecto por fallo. |
+| QA-CLI-01 | P1 | **Completado.** Ejecutar el recorrido de historial clínico incluido en la demo. | Registrar resultados de consulta y alta según permisos, con Peso, Consulta y Vacuna. Comprobar lectura compartida y rechazo de escritura no autorizada. |
 
 ### Publicación y distribución QA
 
