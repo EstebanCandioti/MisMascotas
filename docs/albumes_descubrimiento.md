@@ -96,3 +96,22 @@ Cambiar la lectura basada en mascotas activas por `GET /albumes`, usar los tres 
 Se corrigieron durante la preparación la zona horaria local para PostgreSQL (UTC como CI), una importación ambigua del test, el servletPath de MockMvc para autenticación y la comparación de precisión temporal Java/PostgreSQL. No se alteraron contratos de negocio para acomodar las pruebas.
 
 Evidencia de esta ejecución fuera del repositorio: `tmp/web_alb03/evidencia_regresion.json` y `regresion.log`, dentro del workspace del chat. Los informes de resultados no incluyen tokens ni contraseñas. No se ejecutó una prueba de interfaz web.
+
+
+## Álbumes de varias mascotas del mismo propietario
+
+Contrato incorporado el 10/12/2026. `POST /albumes` recibe `nombre`, `descripcion` opcional y `mascotaIds`, un arreglo no vacío de UUID no nulos, sin repetidos. Cada mascota debe estar activa y pertenecer al actor autenticado; ser Familia o Cuidador no permite crear álbumes ajenos. El actor debe tener Premium. No hay un límite adicional de cantidad de mascotas por álbum acordado en esta versión.
+
+Se validan todas las mascotas antes de insertar. La transacción bloquea las filas en orden estable de UUID para coordinarse con la edición/baja y evitar orden inverso entre solicitudes. Un fallo devuelve el error existente y revierte álbum, asociaciones y auditoría de éxito. No se crean asociaciones parciales. La tabla album_mascota ya admite varias relaciones; no se requiere migración.
+
+```json
+{"nombre":"Luna y Sol","descripcion":"Juntos","mascotaIds":["33333333-3333-4333-8333-333333333333","55555555-5555-4555-8555-555555555555"]}
+```
+
+`AlbumResponseDTO` agrega `mascotas`, arreglo de objetos `{mascotaId, nombreMascota, mascotaEliminada}`. Incluye todas las asociaciones vigentes y conserva las mascotas eliminadas como recuerdos. Los elementos se ordenan por UUID textual ascendente. El listado global devuelve cada álbum una vez y conserva el orden fecha/UUID de PostgreSQL, sin consultas adicionales por álbum.
+
+Se conservan temporalmente los campos singulares y el endpoint `POST /mascotas/{id}/albumes` para consumidores anteriores. El front-web nuevo utiliza la colección completa; los campos singulares no describen todas las asociaciones. No se habilitan álbumes de propietarios distintos. Las validaciones históricas de lectura/escritura para todas las asociaciones siguen activas.
+
+`PUT /albumes/{id}` edita exclusivamente `nombre` y `descripcion`; campos de asociación enviados por clientes anteriores o un campo mascotaIds no cambian las asociaciones. El cliente debe representar las mascotas como solo lectura al editar. Eliminar una mascota después de crear conserva el álbum y las demás asociaciones. Agregar fotos/editar requiere propietario Premium; eliminar contenido propio no requiere Premium. Familia/Cuidador conservan solo lectura mientras exista el vínculo.
+
+Pruebas nuevas en AlbumDescubrimientoPostgresIT: creación múltiple, colección completa y desaparición de ficha conservando recuerdos, seis variantes de colección inválida, seis rechazos atómicos por mascota/actor y edición con asociaciones fijas e invitados Premium sin escritura. La clase ya pertenece al grupo B de CI.

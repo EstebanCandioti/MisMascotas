@@ -2,6 +2,7 @@ package com.MisMascotas.backend.DTO;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 
 public record AlbumResponseDTO(
     UUID idAlbum,
@@ -13,5 +14,6 @@ public record AlbumResponseDTO(
     int cantidadFotos,
     String nombreMascota,
     boolean mascotaEliminada,
-    UUID propietarioId
+    UUID propietarioId,
+    List<AlbumMascotaResponseDTO> mascotas
 ) {}

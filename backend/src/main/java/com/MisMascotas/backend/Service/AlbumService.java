@@ -3,6 +3,10 @@ package com.MisMascotas.backend.Service;
 import com.MisMascotas.backend.Audit.Auditable;
 import com.MisMascotas.backend.DTO.AlbumRequestDTO;
 import com.MisMascotas.backend.DTO.AlbumResponseDTO;
+import com.MisMascotas.backend.DTO.CrearAlbumRequestDTO;
+import com.MisMascotas.backend.DTO.EditarAlbumRequestDTO;
+import com.MisMascotas.backend.DTO.AlbumMascotaResponseDTO;
+import com.MisMascotas.backend.Exception.ValidacionRequestException;
 import com.MisMascotas.backend.Entity.Album;
 import com.MisMascotas.backend.Entity.AlbumMascota;
 import com.MisMascotas.backend.Entity.Foto;
@@ -22,7 +26,6 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.UUID;
 
@@ -40,45 +43,47 @@ public class AlbumService {
     @Auditable(entidad = "album", accion = TipoAccionAuditoria.CREATE)
     @Transactional
     public AlbumResponseDTO crear(AlbumRequestDTO request, UUID creadoPorId) {
-        Mascota mascota = accesoMascotaService.verificarAcceso(request.mascotaId(), creadoPorId);
-        premiumService.exigirPremium(mascota.getPropietario().getIdUsuario());
+        return crearMultiple(new CrearAlbumRequestDTO(request.nombre(), request.descripcion(),
+                List.of(request.mascotaId())), creadoPorId);
+    }
 
-        Usuario usuarioRef = entityManager.getReference(Usuario.class, creadoPorId);
-
-        Album album = Album.builder()
-                .creadoPor(usuarioRef)
-                .nombre(request.nombre())
-                .descripcion(request.descripcion())
-                .build();
-
-        Album albumGuardado = albumRepository.save(album);
-
-        AlbumMascota albumMascota = AlbumMascota.builder()
-                .album(albumGuardado)
-                .mascota(mascota)
-                .build();
-
-        albumMascotaRepository.save(albumMascota);
-
-        return mapToResponse(albumGuardado, mascota, 0);
+    @Auditable(entidad = "album", accion = TipoAccionAuditoria.CREATE)
+    @Transactional
+    public AlbumResponseDTO crearMultiple(CrearAlbumRequestDTO request, UUID actorId) {
+        var ids = request.mascotaIds();
+        if (ids == null || ids.isEmpty() || ids.stream().anyMatch(java.util.Objects::isNull))
+            throw new ValidacionRequestException("Selecciona al menos una mascota y usa identificadores validos");
+        if (new java.util.HashSet<>(ids).size() != ids.size())
+            throw new ValidacionRequestException("No se puede repetir una mascota en el album");
+        // Se valida el conjunto completo antes de insertar cualquier fila.
+        var mascotas = ids.stream().sorted(Comparator.comparing(UUID::toString))
+                .map(id -> accesoMascotaService.verificarAccesoParaEdicion(id, actorId)).toList();
+        premiumService.exigirPremium(actorId);
+        Usuario usuarioRef = entityManager.getReference(Usuario.class, actorId);
+        Album guardado = albumRepository.save(Album.builder().creadoPor(usuarioRef)
+                .nombre(request.nombre()).descripcion(request.descripcion()).build());
+        albumMascotaRepository.saveAll(mascotas.stream().map(mascota ->
+                AlbumMascota.builder().album(guardado).mascota(mascota).build()).toList());
+        Mascota principal = mascotas.stream().min(Comparator.comparing(Mascota::getIdMascota)).orElseThrow();
+        return mapToResponse(guardado, principal, 0, mascotas);
     }
 
     @Transactional(readOnly = true)
     public List<AlbumResponseDTO> listarAccesibles(UUID actorId) {
         var relaciones = albumMascotaRepository.findRelacionesDeAlbumesAccesibles(actorId);
         // La misma elección por UUID se usa en el detalle, sin depender del orden de las filas.
-        var principales = relaciones.stream().collect(Collectors.toMap(
-                rel -> rel.getAlbum().getIdAlbum(), Function.identity(),
-                (izquierda, derecha) -> izquierda.getMascota().getIdMascota()
-                        .compareTo(derecha.getMascota().getIdMascota()) <= 0 ? izquierda : derecha,
-                LinkedHashMap::new));
-        if (principales.isEmpty()) return List.of();
-
-        var cantidades = fotoRepository.contarFotosActivasPorAlbumes(List.copyOf(principales.keySet()))
+        var agrupadas = relaciones.stream().collect(Collectors.groupingBy(
+                rel -> rel.getAlbum().getIdAlbum(), LinkedHashMap::new, Collectors.toList()));
+        if (agrupadas.isEmpty()) return List.of();
+        var cantidades = fotoRepository.contarFotosActivasPorAlbumes(List.copyOf(agrupadas.keySet()))
                 .stream().collect(Collectors.toMap(FotoRepository.ConteoFotosAlbum::getAlbumId,
                         conteo -> Math.toIntExact(conteo.getCantidad())));
-        return principales.values().stream().map(rel -> mapToResponse(rel.getAlbum(), rel.getMascota(),
-                cantidades.getOrDefault(rel.getAlbum().getIdAlbum(), 0))).toList();
+        return agrupadas.entrySet().stream().map(entrada -> {
+            var mascotas = entrada.getValue().stream().map(AlbumMascota::getMascota).toList();
+            var principal = mascotas.stream().min(Comparator.comparing(Mascota::getIdMascota)).orElseThrow();
+            return mapToResponse(entrada.getValue().getFirst().getAlbum(), principal,
+                    cantidades.getOrDefault(entrada.getKey(), 0), mascotas);
+        }).toList();
     }
 
     @Transactional(readOnly = true)
@@ -114,6 +119,12 @@ public class AlbumService {
     public AlbumResponseDTO obtenerPorId(UUID id) {
         Album album = buscarAlbumActivo(id);
         return mapToResponse(album, obtenerMascotaPrincipal(id), fotoRepository.countFotosActivasPorAlbum(id));
+    }
+
+    @Auditable(entidad = "album", accion = TipoAccionAuditoria.UPDATE)
+    @Transactional
+    public AlbumResponseDTO editarTexto(UUID id, EditarAlbumRequestDTO request, UUID actorId) {
+        return editar(id, new AlbumRequestDTO(request.nombre(), request.descripcion(), null), actorId);
     }
 
     @Auditable(entidad = "album", accion = TipoAccionAuditoria.UPDATE)
@@ -186,6 +197,12 @@ public class AlbumService {
     }
 
     private AlbumResponseDTO mapToResponse(Album album, Mascota mascota, int cantidadFotos) {
+        var mascotas = albumMascotaRepository.findAllByAlbumIdActivos(album.getIdAlbum()).stream()
+                .map(AlbumMascota::getMascota).toList();
+        return mapToResponse(album, mascota, cantidadFotos, mascotas);
+    }
+
+    private AlbumResponseDTO mapToResponse(Album album, Mascota mascota, int cantidadFotos, List<Mascota> mascotas) {
         return new AlbumResponseDTO(
                 album.getIdAlbum(),
                 album.getNombre(),
@@ -196,7 +213,10 @@ public class AlbumService {
                 cantidadFotos,
                 mascota != null ? mascota.getNombre() : null,
                 mascota != null && mascota.getFechaEliminacion() != null,
-                mascota != null ? mascota.getPropietario().getIdUsuario() : null
+                mascota != null ? mascota.getPropietario().getIdUsuario() : null,
+                mascotas.stream().sorted(Comparator.comparing(m -> m.getIdMascota().toString()))
+                        .map(m -> new AlbumMascotaResponseDTO(m.getIdMascota(), m.getNombre(),
+                                m.getFechaEliminacion() != null)).toList()
         );
     }
 }

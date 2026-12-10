@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.MisMascotas.backend.DTO.AlbumRequestDTO;
 import com.MisMascotas.backend.DTO.AlbumResponseDTO;
+import com.MisMascotas.backend.DTO.CrearAlbumRequestDTO;
+import com.MisMascotas.backend.DTO.EditarAlbumRequestDTO;
 import com.MisMascotas.backend.Service.AlbumService;
 import com.MisMascotas.backend.Service.UsuarioAutenticadoService;
 
@@ -28,6 +30,13 @@ public class AlbumController {
 
     private final AlbumService albumService;
     private final UsuarioAutenticadoService usuarioAutenticadoService;
+
+    @PostMapping("/albumes")
+    public ResponseEntity<AlbumResponseDTO> crearMultiple(@Valid @RequestBody CrearAlbumRequestDTO request,
+                                                         Principal principal) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(albumService.crearMultiple(
+                request, usuarioAutenticadoService.obtenerIdUsuario(principal)));
+    }
 
     @PostMapping("/mascotas/{mascotaId}/albumes")
     public ResponseEntity<AlbumResponseDTO> crear(@PathVariable UUID mascotaId,
@@ -65,10 +74,10 @@ public class AlbumController {
 
     @PutMapping("/albumes/{id}")
     public ResponseEntity<AlbumResponseDTO> editar(@PathVariable UUID id,
-                                                  @Valid @RequestBody AlbumRequestDTO request,
+                                                  @Valid @RequestBody EditarAlbumRequestDTO request,
                                                   Principal principal) {
         UUID usuarioAutenticadoId = usuarioAutenticadoService.obtenerIdUsuario(principal);
-        return ResponseEntity.ok(albumService.editar(id, request, usuarioAutenticadoId));
+        return ResponseEntity.ok(albumService.editarTexto(id, request, usuarioAutenticadoId));
     }
 
     @DeleteMapping("/albumes/{id}")

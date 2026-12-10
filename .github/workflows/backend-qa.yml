@@ -2,7 +2,7 @@ name: Backend - pruebas e imagen QA
 
 on:
   push:
-    branches: [backend]
+    branches: [backend, feature/albumes-multiples-mascotas]
     paths:
       - backend/**
       - DB/**

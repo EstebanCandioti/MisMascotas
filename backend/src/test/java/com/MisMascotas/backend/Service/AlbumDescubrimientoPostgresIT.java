@@ -265,6 +265,104 @@ class AlbumDescubrimientoPostgresIT {
         } finally { estadisticas.setStatisticsEnabled(habilitadas); }
     }
 
+    @Test void altaMultipleCreaTodasLasRelacionesYConservaRecuerdosAlEliminarUnaMascota() throws Exception {
+        propietario.setEsPremium(true); usuarios.saveAndFlush(propietario);
+        var otra = mascota(propietario, "Sol gato");
+        var pedido = Map.of("nombre", "Juntos 🐾", "mascotaIds", List.of(mascota.getIdMascota(), otra.getIdMascota()));
+        var creado = llamar(propietario, "POST", "/albumes", pedido, 201);
+        var id = creado.get("idAlbum").asText();
+        assertThat(creado.get("mascotas").size()).isEqualTo(2);
+        assertThat(sql.queryForObject("SELECT count(*) FROM album_mascota WHERE id_album=?", Integer.class, UUID.fromString(id))).isEqualTo(2);
+        llamar(propietario, "DELETE", "/mascotas/" + mascota.getIdMascota(), null, 204);
+        for (var actor : List.of(propietario, familia, cuidador)) {
+            var detalle = llamar(actor, "GET", "/albumes/" + id, null, 200);
+            assertThat(detalle.get("mascotas").size()).isEqualTo(2);
+            int eliminadas = 0;
+            for (var m : detalle.get("mascotas")) if (m.get("mascotaEliminada").asBoolean()) eliminadas++;
+            assertThat(eliminadas).isEqualTo(1);
+            var encontrados = new ArrayList<JsonNode>();
+            for (var a : listado(actor)) if (a.get("idAlbum").asText().equals(id)) encontrados.add(a);
+            assertThat(encontrados).hasSize(1);
+            assertThat(encontrados.getFirst()).isEqualTo(detalle);
+        }
+        var editado = llamar(propietario, "PUT", "/albumes/" + id, Map.of("nombre", "Nuevo nombre", "descripcion", "Juntos"), 200);
+        assertThat(editado.get("mascotas").size()).isEqualTo(2);
+        assertThat(editado.get("nombre").asText()).isEqualTo("Nuevo nombre");
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"vacia", "ausente", "nula", "elementoNulo", "repetida", "uuidInvalido"})
+    void altaMultipleRechazaColeccionesInvalidasSinGuardar(String caso) throws Exception {
+        propietario.setEsPremium(true); usuarios.saveAndFlush(propietario);
+        var pedido = new HashMap<String, Object>(); pedido.put("nombre", "No guardar");
+        switch (caso) {
+            case "vacia" -> pedido.put("mascotaIds", List.of());
+            case "nula" -> pedido.put("mascotaIds", null);
+            case "elementoNulo" -> pedido.put("mascotaIds", Arrays.asList(mascota.getIdMascota(), null));
+            case "repetida" -> pedido.put("mascotaIds", List.of(mascota.getIdMascota(), mascota.getIdMascota()));
+            case "uuidInvalido" -> pedido.put("mascotaIds", List.of("no-es-uuid"));
+            default -> { }
+        }
+        var antes = estado();
+        assertThat(llamar(propietario, "POST", "/albumes", pedido, 400).get("codigo").asText()).isEqualTo("ERROR_VALIDACION");
+        assertThat(estado()).isEqualTo(antes);
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"ajena", "inexistente", "eliminada", "free", "familiar", "cuidador"})
+    void altaMultipleNoGuardaParcialmenteSiAlgunaMascotaOActorNoEsApto(String caso) throws Exception {
+        propietario.setEsPremium(!caso.equals("free")); usuarios.saveAndFlush(propietario);
+        var segunda = mascota(caso.equals("ajena") ? ajeno : propietario, "Segunda");
+        if (caso.equals("eliminada")) { segunda.setFechaEliminacion(ahora); mascotas.saveAndFlush(segunda); }
+        var actor = caso.equals("familiar") ? familia : caso.equals("cuidador") ? cuidador : propietario;
+        UUID id = caso.equals("inexistente") ? UUID.randomUUID() : segunda.getIdMascota();
+        var antes = estado();
+        int esperado = List.of("inexistente", "eliminada").contains(caso) ? 404 : 403;
+        llamar(actor, "POST", "/albumes", Map.of("nombre", "No guardar", "mascotaIds", List.of(mascota.getIdMascota(), id)), esperado);
+        assertThat(estado()).isEqualTo(antes);
+    }
+
+    @Test void editarTextoNoReasignaMascotasNiHabilitaInvitados() throws Exception {
+        propietario.setEsPremium(true); usuarios.saveAndFlush(propietario);
+        var otra = mascota(propietario, "Otra");
+        var creado = llamar(propietario, "POST", "/albumes", Map.of("nombre", "Dos", "mascotaIds", List.of(mascota.getIdMascota(), otra.getIdMascota())), 201);
+        var ruta = "/albumes/" + creado.get("idAlbum").asText();
+        var actualizado = llamar(propietario, "PUT", ruta, Map.of("nombre", "Texto", "mascotaIds", List.of(UUID.randomUUID())), 200);
+        assertThat(actualizado.get("mascotas")).isEqualTo(creado.get("mascotas"));
+        for (var invitado : List.of(familia, cuidador)) {
+            invitado.setEsPremium(true); usuarios.saveAndFlush(invitado);
+            llamar(invitado, "PUT", ruta, Map.of("nombre", "No cambiar"), 403);
+            llamar(invitado, "DELETE", ruta, null, 403);
+        }
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"a", "á", "🐾"})
+    void altaYEdicionGlobalConservan150PuntosDeCodigoYRechazan151(String caracter) throws Exception {
+        propietario.setEsPremium(true); usuarios.saveAndFlush(propietario);
+        var otra = mascota(propietario, "Otra");
+        var ids = List.of(mascota.getIdMascota(), otra.getIdMascota());
+        var creado = llamar(propietario, "POST", "/albumes", Map.of("nombre", caracter.repeat(150), "mascotaIds", ids), 201);
+        assertThat(creado.get("nombre").asText()).isEqualTo(caracter.repeat(150));
+        var antes = estado();
+        llamar(propietario, "POST", "/albumes", Map.of("nombre", caracter.repeat(151), "mascotaIds", ids), 400);
+        assertThat(estado()).isEqualTo(antes);
+        String ruta = "/albumes/" + creado.get("idAlbum").asText();
+        var actualizado = llamar(propietario, "PUT", ruta, Map.of("nombre", caracter.repeat(150), "descripcion", "Conservar"), 200);
+        assertThat(actualizado.get("nombre").asText()).isEqualTo(caracter.repeat(150));
+        llamar(propietario, "PUT", ruta, Map.of("nombre", caracter.repeat(151)), 400);
+        assertThat(llamar(propietario, "GET", ruta, null, 200)).isEqualTo(actualizado);
+        var esperadas = ids.stream().map(UUID::toString).sorted().toList();
+        var obtenidas = new java.util.ArrayList<String>();
+        for (var m : actualizado.get("mascotas")) obtenidas.add(m.get("mascotaId").asText());
+        assertThat(obtenidas).isEqualTo(esperadas);
+        for (UUID id : ids) {
+            var porMascota = llamar(propietario, "GET", "/mascotas/" + id + "/albumes", null, 200);
+            boolean encontrada = false;
+            for (var dto : porMascota) if (dto.get("idAlbum").equals(creado.get("idAlbum"))) {
+                assertThat(dto.get("mascotas")).isEqualTo(actualizado.get("mascotas")); encontrada = true;
+            }
+            assertThat(encontrada).isTrue();
+        }
+    }
+
     private void comprobarMetadatos(JsonNode dto, Mascota m, boolean eliminada) {
         assertThat(dto.get("mascotaId").asText()).isEqualTo(m.getIdMascota().toString());
         assertThat(dto.get("nombreMascota").asText()).isEqualTo(m.getNombre());
