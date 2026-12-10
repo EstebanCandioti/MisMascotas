@@ -4,11 +4,11 @@ import path from "node:path";
 const carpeta = ".vitest/web";
 mkdirSync(carpeta, { recursive: true });
 const archivo = path.join(carpeta, "resultados.json");
-const nombres = { permisos: "Permisos por mascota", autenticacion: "Autenticación", cuenta: "Cuenta — WEB-AUT-04", mascotas: "Mascotas", "eventos-clinicos": "Eventos clínicos", recordatorios: "Recordatorios", albumes: "Álbumes", fotos: "Fotos" };
+const nombres = { "cuidado-compartido": "Cuidado compartido — WEB-CUI-01/02", permisos: "Permisos por mascota", autenticacion: "Autenticación", cuenta: "Cuenta — WEB-AUT-04", mascotas: "Mascotas", "eventos-clinicos": "Eventos clínicos", recordatorios: "Recordatorios", albumes: "Álbumes", fotos: "Fotos" };
 const escapar = (valor) => String(valor).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const lineas = ["# Resultados del frontend web", "", `Backend de referencia: \`${process.env.BACKEND_REF ?? "consultar FRONTEND_BACKEND_DIR"}\`.`, "",
   "## Comprobaciones de código", "", "| Comprobación | Resultado |", "|---|---|"];
-for (const [nombre, variable] of [["TypeScript (incluye null y ausencia)", "TYPECHECK_OUTCOME"], ["ESLint (elementos sin usar)", "LINT_OUTCOME"], ["Regresiones de interfaz y descarga PDF presentes y aprobadas", "REGRESIONES_OUTCOME"], ["Autenticación existente (node:test)", "AUTH_OUTCOME"], ["Build de producción", "BUILD_OUTCOME"]]) {
+for (const [nombre, variable] of [["TypeScript (incluye null y ausencia)", "TYPECHECK_OUTCOME"], ["ESLint (elementos sin usar)", "LINT_OUTCOME"], ["Regresiones obligatorias de interfaz presentes y aprobadas", "REGRESIONES_OUTCOME"], ["Autenticación existente (node:test)", "AUTH_OUTCOME"], ["Build de producción", "BUILD_OUTCOME"]]) {
   lineas.push(`| ${nombre} | ${process.env[variable] ?? "Ver salida de la ejecución local"} |`);
 }
 if (existsSync(archivo)) {

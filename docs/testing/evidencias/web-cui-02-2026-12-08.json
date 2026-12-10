@@ -1,0 +1,1141 @@
+{
+  "ticket": "WEB-CUI-02",
+  "ejecucion": "c1b4724ddff3",
+  "fechaUTC": "2026-12-09T01:47:59.663815+00:00",
+  "tipo": "HTTP real, Docker y PostgreSQL aislados; complementa las pruebas UI de Vitest",
+  "webCommit": "ff59480c5aae1744799771cf35b6889c3387d027",
+  "webCambiosLocales": [
+    "M app/(authenticated)/cuidado-compartido/page.tsx",
+    " M app/(authenticated)/cuidadores/page.tsx",
+    " M app/globals.css",
+    " M app/login/page.tsx",
+    " M components/layout/authenticated-shell.tsx",
+    " M components/screens/shared-view.tsx",
+    " M features/cuidado-compartido/api.ts",
+    " M features/cuidado-compartido/cuidado-compartido-context.tsx",
+    " M features/cuidado-compartido/use-gestion-cuidado.ts",
+    " M next.config.ts",
+    " M scripts/verificar-mascotas-aislado.py",
+    "?? ../docs/plan-web-cui-02.md",
+    "?? features/cuidado-compartido/detalle-invitacion.tsx",
+    "?? features/cuidado-compartido/pantalla-cuidado-compartido.tsx",
+    "?? features/cuidado-compartido/use-detalle-invitacion.ts",
+    "?? lib/auth/navegacion-auth.ts",
+    "?? scripts/verificar-respuesta-invitaciones-aislado.py",
+    "?? tests/cuidado-compartido/enlace-login-http.test.tsx",
+    "?? tests/cuidado-compartido/retorno-auth.test.ts"
+  ],
+  "casos": [
+    {
+      "id": "E01",
+      "resultado": "aprobado"
+    },
+    {
+      "id": "E02",
+      "resultado": "aprobado"
+    },
+    {
+      "id": "E03",
+      "resultado": "aprobado"
+    },
+    {
+      "id": "E04",
+      "resultado": "aprobado"
+    },
+    {
+      "id": "E05",
+      "resultado": "aprobado"
+    },
+    {
+      "id": "E06",
+      "resultado": "aprobado"
+    }
+  ],
+  "solicitudes": [
+    {
+      "caso": "preparacion",
+      "actor": null,
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "preparacion",
+      "actor": "free",
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "preparacion",
+      "actor": "free",
+      "metodo": "GET",
+      "ruta": "/usuario/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idUsuario": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombre": "QA MAS free",
+        "email": "free-c1b4724ddff3@qa-mas.test",
+        "esPremium": false
+      }
+    },
+    {
+      "caso": "preparacion",
+      "actor": null,
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "preparacion",
+      "actor": "premium",
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "preparacion",
+      "actor": "premium",
+      "metodo": "GET",
+      "ruta": "/usuario/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idUsuario": "03af7a86-9502-4a8d-a3ee-999090c98723",
+        "nombre": "QA MAS premium",
+        "email": "premium-c1b4724ddff3@qa-mas.test",
+        "esPremium": false
+      }
+    },
+    {
+      "caso": "preparacion",
+      "actor": null,
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "preparacion",
+      "actor": "familia",
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "preparacion",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/usuario/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idUsuario": "30a568bc-1dd1-4a81-a82a-a66077a6a6d6",
+        "nombre": "QA MAS familia",
+        "email": "familia-c1b4724ddff3@qa-mas.test",
+        "esPremium": false
+      }
+    },
+    {
+      "caso": "preparacion",
+      "actor": null,
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "preparacion",
+      "actor": "cuidador",
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "preparacion",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/usuario/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idUsuario": "cc01d791-e646-4420-9840-918bbede8079",
+        "nombre": "QA MAS cuidador",
+        "email": "cuidador-c1b4724ddff3@qa-mas.test",
+        "esPremium": false
+      }
+    },
+    {
+      "caso": "preparacion",
+      "actor": "premium",
+      "metodo": "GET",
+      "ruta": "/usuario/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idUsuario": "03af7a86-9502-4a8d-a3ee-999090c98723",
+        "nombre": "QA MAS premium",
+        "email": "premium-c1b4724ddff3@qa-mas.test",
+        "esPremium": true
+      }
+    },
+    {
+      "caso": "preparacion",
+      "actor": "free",
+      "metodo": "POST",
+      "ruta": "/mascotas",
+      "esperado": 201,
+      "obtenido": 201,
+      "pedido": {
+        "nombre": "Luna enlaces QA",
+        "especie": "Perro",
+        "fechaAproximada": false
+      },
+      "respuesta": {
+        "idMascota": "599032d2-5e4f-44e6-ae9d-2eccc642a6c1",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombre": "Luna enlaces QA",
+        "especie": "Perro",
+        "raza": null,
+        "fechaNacimiento": null,
+        "fechaAproximada": false,
+        "edadValor": null,
+        "edadUnidad": null,
+        "fotoPerfil": null,
+        "pesoActual": null,
+        "notas": null,
+        "creadoEn": "2026-12-09T01:48:18.096443225Z",
+        "avatarId": null
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "free",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones",
+      "esperado": 201,
+      "obtenido": 201,
+      "pedido": {
+        "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+        "perfil": "Familia"
+      },
+      "respuesta": {
+        "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+        "perfil": "Familia",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.150304647Z",
+        "expiraEn": "2026-12-11T01:48:18.150304647Z"
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "free",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones",
+      "esperado": 201,
+      "obtenido": 201,
+      "pedido": {
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador"
+      },
+      "respuesta": {
+        "idInvitacion": "55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.196646159Z",
+        "expiraEn": "2026-12-11T01:48:18.196646159Z"
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/694fb3e3-3958-4585-bf8f-51382aeee2e2",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+        "perfil": "Familia",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.150305Z",
+        "expiraEn": "2026-12-11T01:48:18.150305Z"
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "free",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/694fb3e3-3958-4585-bf8f-51382aeee2e2",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+        "perfil": "Familia",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.150305Z",
+        "expiraEn": "2026-12-11T01:48:18.150305Z"
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacionesEnviadas": [],
+        "invitacionesRecibidas": [
+          {
+            "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+            "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+            "nombrePropietario": "QA MAS free",
+            "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+            "perfil": "Familia",
+            "estado": "PENDIENTE",
+            "creadoEn": "2026-12-09T01:48:18.150305Z",
+            "expiraEn": "2026-12-11T01:48:18.150305Z"
+          }
+        ],
+        "accesosOtorgados": [],
+        "cuidadosRecibidos": [],
+        "cupo": {
+          "esPremium": false,
+          "limite": 3,
+          "accesosActivos": 0,
+          "invitacionesPendientes": 0,
+          "ocupados": 0,
+          "disponibles": 3
+        }
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/mascotas",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": []
+    },
+    {
+      "caso": "E01",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.196646Z",
+        "expiraEn": "2026-12-11T01:48:18.196646Z"
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "free",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.196646Z",
+        "expiraEn": "2026-12-11T01:48:18.196646Z"
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacionesEnviadas": [],
+        "invitacionesRecibidas": [
+          {
+            "idInvitacion": "55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+            "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+            "nombrePropietario": "QA MAS free",
+            "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+            "perfil": "Cuidador",
+            "estado": "PENDIENTE",
+            "creadoEn": "2026-12-09T01:48:18.196646Z",
+            "expiraEn": "2026-12-11T01:48:18.196646Z"
+          }
+        ],
+        "accesosOtorgados": [],
+        "cuidadosRecibidos": [],
+        "cupo": {
+          "esPremium": false,
+          "limite": 3,
+          "accesosActivos": 0,
+          "invitacionesPendientes": 0,
+          "ocupados": 0,
+          "disponibles": 3
+        }
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/mascotas",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": []
+    },
+    {
+      "caso": "E01",
+      "actor": "premium",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/694fb3e3-3958-4585-bf8f-51382aeee2e2",
+      "esperado": 403,
+      "obtenido": 403,
+      "pedido": null,
+      "respuesta": {
+        "codigo": "ACCESO_DENEGADO",
+        "mensaje": "No tienes acceso a esta invitacion",
+        "timestamp": "2026-12-09T01:48:18.351057529Z"
+      }
+    },
+    {
+      "caso": "E01",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/82b1cb43-3811-4904-8a41-87c124b3303f",
+      "esperado": 404,
+      "obtenido": 404,
+      "pedido": null,
+      "respuesta": {
+        "codigo": "RECURSO_NO_ENCONTRADO",
+        "mensaje": "Invitacion no encontrada",
+        "timestamp": "2026-12-09T01:48:18.361949078Z"
+      }
+    },
+    {
+      "caso": "E02",
+      "actor": "familia",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/694fb3e3-3958-4585-bf8f-51382aeee2e2/aceptar",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacion": {
+          "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+          "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+          "nombrePropietario": "QA MAS free",
+          "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+          "perfil": "Familia",
+          "estado": "ACEPTADA",
+          "creadoEn": "2026-12-09T01:48:18.150305Z",
+          "expiraEn": "2026-12-11T01:48:18.150305Z"
+        },
+        "acceso": {
+          "idAcceso": "e652c527-15a1-4071-8cc9-8ff888d923c7",
+          "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+          "nombrePropietario": "QA MAS free",
+          "invitadoId": "30a568bc-1dd1-4a81-a82a-a66077a6a6d6",
+          "nombreInvitado": "QA MAS familia",
+          "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+          "perfil": "Familia",
+          "activo": true,
+          "fechaIngreso": "2026-12-09T01:48:18.379258692Z"
+        }
+      }
+    },
+    {
+      "caso": "E02",
+      "actor": "familia",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/694fb3e3-3958-4585-bf8f-51382aeee2e2/aceptar",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacion": {
+          "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+          "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+          "nombrePropietario": "QA MAS free",
+          "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+          "perfil": "Familia",
+          "estado": "ACEPTADA",
+          "creadoEn": "2026-12-09T01:48:18.150305Z",
+          "expiraEn": "2026-12-11T01:48:18.150305Z"
+        },
+        "acceso": {
+          "idAcceso": "e652c527-15a1-4071-8cc9-8ff888d923c7",
+          "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+          "nombrePropietario": "QA MAS free",
+          "invitadoId": "30a568bc-1dd1-4a81-a82a-a66077a6a6d6",
+          "nombreInvitado": "QA MAS familia",
+          "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+          "perfil": "Familia",
+          "activo": true,
+          "fechaIngreso": "2026-12-09T01:48:18.379259Z"
+        }
+      }
+    },
+    {
+      "caso": "E02",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacionesEnviadas": [],
+        "invitacionesRecibidas": [
+          {
+            "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+            "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+            "nombrePropietario": "QA MAS free",
+            "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+            "perfil": "Familia",
+            "estado": "ACEPTADA",
+            "creadoEn": "2026-12-09T01:48:18.150305Z",
+            "expiraEn": "2026-12-11T01:48:18.150305Z"
+          }
+        ],
+        "accesosOtorgados": [],
+        "cuidadosRecibidos": [
+          {
+            "idAcceso": "e652c527-15a1-4071-8cc9-8ff888d923c7",
+            "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+            "nombrePropietario": "QA MAS free",
+            "invitadoId": "30a568bc-1dd1-4a81-a82a-a66077a6a6d6",
+            "nombreInvitado": "QA MAS familia",
+            "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+            "perfil": "Familia",
+            "activo": true,
+            "fechaIngreso": "2026-12-09T01:48:18.379259Z"
+          }
+        ],
+        "cupo": {
+          "esPremium": false,
+          "limite": 3,
+          "accesosActivos": 0,
+          "invitacionesPendientes": 0,
+          "ocupados": 0,
+          "disponibles": 3
+        }
+      }
+    },
+    {
+      "caso": "E02",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/mascotas",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": [
+        {
+          "idMascota": "599032d2-5e4f-44e6-ae9d-2eccc642a6c1",
+          "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+          "nombre": "Luna enlaces QA",
+          "especie": "Perro",
+          "raza": null,
+          "fechaNacimiento": null,
+          "fechaAproximada": false,
+          "edadValor": null,
+          "edadUnidad": null,
+          "fotoPerfil": null,
+          "pesoActual": null,
+          "notas": null,
+          "creadoEn": "2026-12-09T01:48:18.096443Z",
+          "avatarId": null
+        }
+      ]
+    },
+    {
+      "caso": "E02",
+      "actor": "cuidador",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/55d85e86-e67f-45fa-96c4-6f47f1e96d25/rechazar",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "RECHAZADA",
+        "creadoEn": "2026-12-09T01:48:18.196646Z",
+        "expiraEn": "2026-12-11T01:48:18.196646Z"
+      }
+    },
+    {
+      "caso": "E02",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "RECHAZADA",
+        "creadoEn": "2026-12-09T01:48:18.196646Z",
+        "expiraEn": "2026-12-11T01:48:18.196646Z"
+      }
+    },
+    {
+      "caso": "E02",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacionesEnviadas": [],
+        "invitacionesRecibidas": [
+          {
+            "idInvitacion": "55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+            "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+            "nombrePropietario": "QA MAS free",
+            "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+            "perfil": "Cuidador",
+            "estado": "RECHAZADA",
+            "creadoEn": "2026-12-09T01:48:18.196646Z",
+            "expiraEn": "2026-12-11T01:48:18.196646Z"
+          }
+        ],
+        "accesosOtorgados": [],
+        "cuidadosRecibidos": [],
+        "cupo": {
+          "esPremium": false,
+          "limite": 3,
+          "accesosActivos": 0,
+          "invitacionesPendientes": 0,
+          "ocupados": 0,
+          "disponibles": 3
+        }
+      }
+    },
+    {
+      "caso": "E02",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/mascotas",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": []
+    },
+    {
+      "caso": "E03",
+      "actor": "free",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones",
+      "esperado": 201,
+      "obtenido": 201,
+      "pedido": {
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador"
+      },
+      "respuesta": {
+        "idInvitacion": "a15de60e-392f-48fb-9007-2b22665ced3d",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.515748222Z",
+        "expiraEn": "2026-12-11T01:48:18.515748222Z"
+      }
+    },
+    {
+      "caso": "E03",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/a15de60e-392f-48fb-9007-2b22665ced3d",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "a15de60e-392f-48fb-9007-2b22665ced3d",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "EXPIRADA",
+        "creadoEn": "2026-12-07T00:48:18.640320Z",
+        "expiraEn": "2026-12-09T00:48:18.640320Z"
+      }
+    },
+    {
+      "caso": "E03",
+      "actor": "cuidador",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/a15de60e-392f-48fb-9007-2b22665ced3d/aceptar",
+      "esperado": 410,
+      "obtenido": 410,
+      "pedido": null,
+      "respuesta": {
+        "codigo": "INVITACION_EXPIRADA",
+        "mensaje": "La invitacion ya no esta vigente",
+        "timestamp": "2026-12-09T01:48:18.676373048Z"
+      }
+    },
+    {
+      "caso": "E03",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacionesEnviadas": [],
+        "invitacionesRecibidas": [
+          {
+            "idInvitacion": "55d85e86-e67f-45fa-96c4-6f47f1e96d25",
+            "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+            "nombrePropietario": "QA MAS free",
+            "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+            "perfil": "Cuidador",
+            "estado": "RECHAZADA",
+            "creadoEn": "2026-12-09T01:48:18.196646Z",
+            "expiraEn": "2026-12-11T01:48:18.196646Z"
+          },
+          {
+            "idInvitacion": "a15de60e-392f-48fb-9007-2b22665ced3d",
+            "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+            "nombrePropietario": "QA MAS free",
+            "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+            "perfil": "Cuidador",
+            "estado": "EXPIRADA",
+            "creadoEn": "2026-12-07T00:48:18.640320Z",
+            "expiraEn": "2026-12-09T00:48:18.640320Z"
+          }
+        ],
+        "accesosOtorgados": [],
+        "cuidadosRecibidos": [],
+        "cupo": {
+          "esPremium": false,
+          "limite": 3,
+          "accesosActivos": 0,
+          "invitacionesPendientes": 0,
+          "ocupados": 0,
+          "disponibles": 3
+        }
+      }
+    },
+    {
+      "caso": "E04",
+      "actor": "free",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones",
+      "esperado": 201,
+      "obtenido": 201,
+      "pedido": {
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador"
+      },
+      "respuesta": {
+        "idInvitacion": "f5db2407-79fc-4c1c-a043-b2b2240a069d",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.703955886Z",
+        "expiraEn": "2026-12-11T01:48:18.703955886Z"
+      }
+    },
+    {
+      "caso": "E04",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/f5db2407-79fc-4c1c-a043-b2b2240a069d",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "f5db2407-79fc-4c1c-a043-b2b2240a069d",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.703956Z",
+        "expiraEn": "2026-12-11T01:48:18.703956Z"
+      }
+    },
+    {
+      "caso": "E04",
+      "actor": "free",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/f5db2407-79fc-4c1c-a043-b2b2240a069d/cancelar",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "f5db2407-79fc-4c1c-a043-b2b2240a069d",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "CANCELADA",
+        "creadoEn": "2026-12-09T01:48:18.703956Z",
+        "expiraEn": "2026-12-11T01:48:18.703956Z"
+      }
+    },
+    {
+      "caso": "E04",
+      "actor": "cuidador",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/f5db2407-79fc-4c1c-a043-b2b2240a069d",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "f5db2407-79fc-4c1c-a043-b2b2240a069d",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "cuidador-c1b4724ddff3@qa-mas.test",
+        "perfil": "Cuidador",
+        "estado": "CANCELADA",
+        "creadoEn": "2026-12-09T01:48:18.703956Z",
+        "expiraEn": "2026-12-11T01:48:18.703956Z"
+      }
+    },
+    {
+      "caso": "E04",
+      "actor": "cuidador",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/f5db2407-79fc-4c1c-a043-b2b2240a069d/aceptar",
+      "esperado": 409,
+      "obtenido": 409,
+      "pedido": null,
+      "respuesta": {
+        "codigo": "INVITACION_NO_PENDIENTE",
+        "mensaje": "La invitacion ya fue resuelta",
+        "timestamp": "2026-12-09T01:48:18.766418163Z"
+      }
+    },
+    {
+      "caso": "E04",
+      "actor": "cuidador",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/55d85e86-e67f-45fa-96c4-6f47f1e96d25/aceptar",
+      "esperado": 409,
+      "obtenido": 409,
+      "pedido": null,
+      "respuesta": {
+        "codigo": "INVITACION_NO_PENDIENTE",
+        "mensaje": "La invitacion ya fue resuelta",
+        "timestamp": "2026-12-09T01:48:18.777508320Z"
+      }
+    },
+    {
+      "caso": "E05",
+      "actor": "free",
+      "metodo": "DELETE",
+      "ruta": "/cuidado-compartido/accesos/e652c527-15a1-4071-8cc9-8ff888d923c7",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idAcceso": "e652c527-15a1-4071-8cc9-8ff888d923c7",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "invitadoId": "30a568bc-1dd1-4a81-a82a-a66077a6a6d6",
+        "nombreInvitado": "QA MAS familia",
+        "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+        "perfil": "Familia",
+        "activo": false,
+        "fechaIngreso": "2026-12-09T01:48:18.379259Z"
+      }
+    },
+    {
+      "caso": "E05",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/694fb3e3-3958-4585-bf8f-51382aeee2e2",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+        "perfil": "Familia",
+        "estado": "ACEPTADA",
+        "creadoEn": "2026-12-09T01:48:18.150305Z",
+        "expiraEn": "2026-12-11T01:48:18.150305Z"
+      }
+    },
+    {
+      "caso": "E05",
+      "actor": "familia",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/694fb3e3-3958-4585-bf8f-51382aeee2e2/aceptar",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacion": {
+          "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+          "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+          "nombrePropietario": "QA MAS free",
+          "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+          "perfil": "Familia",
+          "estado": "ACEPTADA",
+          "creadoEn": "2026-12-09T01:48:18.150305Z",
+          "expiraEn": "2026-12-11T01:48:18.150305Z"
+        },
+        "acceso": {
+          "idAcceso": "e652c527-15a1-4071-8cc9-8ff888d923c7",
+          "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+          "nombrePropietario": "QA MAS free",
+          "invitadoId": "30a568bc-1dd1-4a81-a82a-a66077a6a6d6",
+          "nombreInvitado": "QA MAS familia",
+          "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+          "perfil": "Familia",
+          "activo": false,
+          "fechaIngreso": "2026-12-09T01:48:18.379259Z"
+        }
+      }
+    },
+    {
+      "caso": "E05",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/me",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "invitacionesEnviadas": [],
+        "invitacionesRecibidas": [
+          {
+            "idInvitacion": "694fb3e3-3958-4585-bf8f-51382aeee2e2",
+            "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+            "nombrePropietario": "QA MAS free",
+            "emailInvitado": "familia-c1b4724ddff3@qa-mas.test",
+            "perfil": "Familia",
+            "estado": "ACEPTADA",
+            "creadoEn": "2026-12-09T01:48:18.150305Z",
+            "expiraEn": "2026-12-11T01:48:18.150305Z"
+          }
+        ],
+        "accesosOtorgados": [],
+        "cuidadosRecibidos": [],
+        "cupo": {
+          "esPremium": false,
+          "limite": 3,
+          "accesosActivos": 0,
+          "invitacionesPendientes": 0,
+          "ocupados": 0,
+          "disponibles": 3
+        }
+      }
+    },
+    {
+      "caso": "E05",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/mascotas",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": []
+    },
+    {
+      "caso": "E05",
+      "actor": "familia",
+      "metodo": "GET",
+      "ruta": "/mascotas/599032d2-5e4f-44e6-ae9d-2eccc642a6c1",
+      "esperado": 403,
+      "obtenido": 403,
+      "pedido": null,
+      "respuesta": {
+        "codigo": "ACCESO_DENEGADO",
+        "mensaje": "No tienes acceso a esta mascota",
+        "timestamp": "2026-12-09T01:48:18.855591741Z"
+      }
+    },
+    {
+      "caso": "E06",
+      "actor": null,
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "caso": "E06",
+      "actor": "free",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones",
+      "esperado": 201,
+      "obtenido": 201,
+      "pedido": {
+        "emailInvitado": "sin-verificar-5a68fb83181d460ca28c745f38a428f4@example.test",
+        "perfil": "Familia"
+      },
+      "respuesta": {
+        "idInvitacion": "df0e0522-5512-4768-9e17-2270bae132ff",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "sin-verificar-5a68fb83181d460ca28c745f38a428f4@example.test",
+        "perfil": "Familia",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.945673457Z",
+        "expiraEn": "2026-12-11T01:48:18.945673457Z"
+      }
+    },
+    {
+      "caso": "E06",
+      "actor": "sin-verificar",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/df0e0522-5512-4768-9e17-2270bae132ff",
+      "esperado": 401,
+      "obtenido": 401,
+      "pedido": null,
+      "respuesta": {
+        "codigo": "NO_AUTENTICADO",
+        "mensaje": "Token de verificacion no valido para este endpoint",
+        "timestamp": "2026-12-09T01:48:18.958987907Z"
+      }
+    },
+    {
+      "caso": "E06",
+      "actor": "sin-verificar",
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/df0e0522-5512-4768-9e17-2270bae132ff/aceptar",
+      "esperado": 401,
+      "obtenido": 401,
+      "pedido": null,
+      "respuesta": {
+        "codigo": "NO_AUTENTICADO",
+        "mensaje": "Token de verificacion no valido para este endpoint",
+        "timestamp": "2026-12-09T01:48:18.962065834Z"
+      }
+    },
+    {
+      "caso": "E06",
+      "actor": "free",
+      "metodo": "GET",
+      "ruta": "/cuidado-compartido/invitaciones/df0e0522-5512-4768-9e17-2270bae132ff",
+      "esperado": 200,
+      "obtenido": 200,
+      "pedido": null,
+      "respuesta": {
+        "idInvitacion": "df0e0522-5512-4768-9e17-2270bae132ff",
+        "propietarioId": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+        "nombrePropietario": "QA MAS free",
+        "emailInvitado": "sin-verificar-5a68fb83181d460ca28c745f38a428f4@example.test",
+        "perfil": "Familia",
+        "estado": "PENDIENTE",
+        "creadoEn": "2026-12-09T01:48:18.945673Z",
+        "expiraEn": "2026-12-11T01:48:18.945673Z"
+      }
+    }
+  ],
+  "limpieza": true,
+  "contenedoresPrevios": [
+    "7f7580d68223|mismascotas-qa-backend-1|Up 5 hours (healthy)",
+    "b5ec309416ab|mismascotas-qa-db-1|Up 5 hours (healthy)",
+    "f8548f36f40d|mismascotas-qa-mailpit-1|Up 5 hours (healthy)"
+  ],
+  "imagenBackend": {
+    "etiqueta": "mismascotas-backend:local-f0503a4e41bf105a884c4205d014cad6e6132c2f",
+    "id": "sha256:4faeaf7cbe32e4193d6427e00b2b34dadc14abf5295bf47c33af1d541e2cda4c"
+  },
+  "imagenDb": {
+    "etiqueta": "mismascotas-db-qa:local-f0503a4e41bf105a884c4205d014cad6e6132c2f",
+    "id": "sha256:64573dd9d9a786b07bad5f3469fda0d90d9aed6950fdff7130b4ce79d3013b0e"
+  },
+  "imagenMailpit": {
+    "etiqueta": "axllent/mailpit:v1.31.5",
+    "id": "sha256:94f6b70c1436defae6799d9ac7ff0eeff9540465b842026d5cdb018f1c0234ea"
+  },
+  "apiTemporal": "http://127.0.0.1:65379",
+  "migraciones": [
+    "9:true",
+    "10:true",
+    "11:true",
+    "12:true",
+    "13:true",
+    "14:true",
+    "15:true",
+    "16:true"
+  ],
+  "cuentas": {
+    "free": {
+      "idUsuario": "458e6810-00b3-4801-82c7-c85aa5ccbae5",
+      "email": "free-c1b4724ddff3@qa-mas.test"
+    },
+    "premium": {
+      "idUsuario": "03af7a86-9502-4a8d-a3ee-999090c98723",
+      "email": "premium-c1b4724ddff3@qa-mas.test"
+    },
+    "familia": {
+      "idUsuario": "30a568bc-1dd1-4a81-a82a-a66077a6a6d6",
+      "email": "familia-c1b4724ddff3@qa-mas.test"
+    },
+    "cuidador": {
+      "idUsuario": "cc01d791-e646-4420-9840-918bbede8079",
+      "email": "cuidador-c1b4724ddff3@qa-mas.test"
+    }
+  },
+  "resultado": "aprobado",
+  "contenedoresPreviosConservados": true,
+  "erroresLimpieza": []
+}

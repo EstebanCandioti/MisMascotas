@@ -3,6 +3,7 @@
 import { type PropsWithChildren, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { construirRutaLogin } from "@/lib/auth/navegacion-auth";
 import { Database, PawPrint } from "lucide-react";
 
 import { CuidadoCompartidoProvider, useCuidadoCompartido } from "@/features/cuidado-compartido/cuidado-compartido-context";
@@ -25,7 +26,7 @@ export function AuthenticatedShell({ children }: PropsWithChildren) {
   const router = useRouter();
 
   useEffect(() => {
-    if (status !== "loading" && status !== "authenticated") router.replace("/login");
+    if (status !== "loading" && status !== "authenticated") router.replace(construirRutaLogin(window.location.pathname + window.location.search + window.location.hash));
   }, [router, status]);
 
   if (status !== "authenticated") return <AuthScreen />;
@@ -56,7 +57,7 @@ function DatosAutenticados({ children }: PropsWithChildren) {
     return originales.pets.filter((pet) => ids.has(pet.idMascota));
   }, [originales.pets, claveVisibles]);
   const petsController = { ...originales, pets: mascotasVisibles };
-  const firmaVinculos = JSON.stringify(cuidado.vinculos.map((v) => [v.propietarioId, v.perfil]).sort());
+  const firmaVinculos = JSON.stringify([cuidado.vinculos.map((v) => [v.propietarioId, v.perfil]).sort(), cuidado.revisionMascotas ?? 0]);
   const firmaAnterior = useRef<string | null>(null);
   useEffect(() => {
     if (!cuidado.consultado) return;
@@ -88,13 +89,14 @@ function DatosAutenticados({ children }: PropsWithChildren) {
                 <Link className="side-user" href="/perfil"><span>{userInitials}</span><div><b>{userName}</b><small>{user?.esPremium ? "Plan Premium" : "Plan gratuito"}</small></div></Link>
                 <nav aria-label="Navegación principal">
                   {navigationItems.map(({ href, label, Icon }) => {
-                    const active = pathname === href || pathname.startsWith(`${href}/`);
+                    const active = pathname === href || pathname.startsWith(`${href}/`)
+                      || (href === "/cuidadores" && pathname === "/cuidado-compartido");
                     return <Link key={href} className={active ? "active" : ""} href={href} aria-current={active ? "page" : undefined}><Icon />{label}</Link>;
                   })}
                 </nav>
                 <div className="side-tip"><Database /><b>Datos sincronizados</b><p>Mascotas, recordatorios, historiales y álbumes se cargan desde tu cuenta.</p></div>
               </aside>
-              <section className="app-content"><EstadoPermisos />{children}</section>
+              <section className="app-content"><EstadoPermisos silencioso={cuidado.actualizacionSilenciosa} />{children}</section>
               <BottomNav />
             </main>
           </ClinicalEventsProvider>

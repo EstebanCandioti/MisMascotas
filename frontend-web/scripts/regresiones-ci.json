@@ -197,6 +197,161 @@
         "2FA: Verificar código no envía el valor inválido \"12A456\"",
         "registro: submit directo sin nombre no se envía aunque las contraseñas coincidan"
       ]
+    },
+    {
+      "archivo": "tests/albumes/nombre-unicode.test.tsx",
+      "casos": [
+        "WEB-ALB-02 alta guarda 150 puntos de código de ASCII completos",
+        "WEB-ALB-02 alta guarda 150 puntos de código de tildes completos",
+        "WEB-ALB-02 alta guarda 150 puntos de código de emojis completos",
+        "WEB-ALB-02 alta rechaza 151 puntos de código de ASCII sin truncar y permite corregir",
+        "WEB-ALB-02 alta rechaza 151 puntos de código de tildes sin truncar y permite corregir",
+        "WEB-ALB-02 alta rechaza 151 puntos de código de emojis sin truncar y permite corregir",
+        "WEB-ALB-02 alta cuenta la tilde descompuesta sin normalizar el texto",
+        "WEB-ALB-02 alta muestra mensaje JSON del 400, conserva el borrador y permite reintentar",
+        "WEB-ALB-02 edición guarda 150 puntos de código de ASCII completos",
+        "WEB-ALB-02 edición guarda 150 puntos de código de tildes completos",
+        "WEB-ALB-02 edición guarda 150 puntos de código de emojis completos",
+        "WEB-ALB-02 edición rechaza 151 puntos de código de ASCII sin truncar y permite corregir",
+        "WEB-ALB-02 edición rechaza 151 puntos de código de tildes sin truncar y permite corregir",
+        "WEB-ALB-02 edición rechaza 151 puntos de código de emojis sin truncar y permite corregir",
+        "WEB-ALB-02 edición cuenta la tilde descompuesta sin normalizar el texto",
+        "WEB-ALB-02 edición muestra mensaje JSON del 400, conserva el borrador y permite reintentar",
+        "WEB-ALB-02 alta: un 400 conserva la lista anterior",
+        "WEB-ALB-02 edición: un 400 conserva la lista anterior"
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/gestion-formulario-http.test.tsx",
+      "casos": [
+        "QA-MAS-01: formulario, HTTP y estado real del front G01: alta mínima usa el UUID recibido y DELETE 204 se confirma en listado y detalle 404",
+        "QA-MAS-01: formulario, HTTP y estado real del front A01/A02: un 409 de cupo conserva borrador y cinco UUID, sin éxito, incluso tras recargar",
+        "QA-MAS-01: formulario, HTTP y estado real del front A03: renombrar conserva todos los datos y omite cambios de imagen",
+        "QA-MAS-01: formulario, HTTP y estado real del front A04: renombrar conserva todos los datos y omite cambios de imagen",
+        "QA-MAS-01: formulario, HTTP y estado real del front A05: listado HTTP conserva propias y compartidas homónimas por UUID",
+        "QA-MAS-01: formulario, HTTP y estado real del front A06: GET 404 en montaje nuevo no inventa ficha ni ofrece acciones ni repite consultas",
+        "QA-MAS-01: formulario, HTTP y estado real del front A07: PUT 403 conserva formulario y datos confirmados, sin éxito ni refresh",
+        "QA-MAS-01: formulario, HTTP y estado real del front A08: DELETE 403 conserva diálogo y mascota, sin navegación de éxito ni refresh",
+        "QA-MAS-01: formulario, HTTP y estado real del front G02: Familia consulta compartida sin acciones de editar/eliminar ni escrituras HTTP",
+        "QA-MAS-01: formulario, HTTP y estado real del front G02: Cuidador consulta compartida sin acciones de editar/eliminar ni escrituras HTTP",
+        "QA-MAS-01: formulario, HTTP y estado real del front G03: alta con más de cinco visibles respeta un 201 del servidor (Premium=false)",
+        "QA-MAS-01: formulario, HTTP y estado real del front G03: alta con más de cinco visibles respeta un 201 del servidor (Premium=true)",
+        "QA-MAS-01: formulario, HTTP y estado real del front G04: tras un DELETE 204 se puede crear el reemplazo y recargar el listado"
+      ]
+    },
+    {
+      "archivo": "tests/eventos-clinicos/historial-formulario-http.test.tsx",
+      "casos": [
+        "QA-CLI-01 propietario U01 PESO: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 propietario U01 VACUNA: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 propietario U01 CONSULTA_VETERINARIA: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 propietario U04: editar con PUT 200 y eliminar con DELETE 204 se conserva al recargar",
+        "QA-CLI-01 Familia U01 PESO: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 Familia U01 VACUNA: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 Familia U01 CONSULTA_VETERINARIA: alta, filtro y detalle conservan fecha argentina y datos",
+        "QA-CLI-01 Familia U04: editar con PUT 200 y eliminar con DELETE 204 se conserva al recargar",
+        "QA-CLI-01 U02: Cuidador consulta tipos y detalles sin acciones de escritura",
+        "QA-CLI-01 U03: POST 400 conserva borrador y lista, permite reintentar sin refresh",
+        "QA-CLI-01 U03: POST 403 conserva borrador y lista, permite reintentar sin refresh",
+        "QA-CLI-01 U03: POST 500 conserva borrador y lista, permite reintentar sin refresh"
+      ]
+    },
+    {
+      "archivo": "tests/cuidado-compartido/bandeja-formulario-http.test.tsx",
+      "casos": [
+        "CUI01: formulario envía Familia, muestra pendiente y actualiza el cupo",
+        "CUI01: formulario envía Cuidador, muestra pendiente y actualiza el cupo",
+        "CUI02: Free sin lugares bloquea Invitar y muestra activos más pendientes",
+        "CUI03: Premium respeta null como sin límite y permite invitar",
+        "CUI04: rechazo 404/RECURSO_NO_ENCONTRADO conserva email y perfil sin éxito ni fila nueva",
+        "CUI04: rechazo 409/LIMITE_INVITADOS_ALCANZADO conserva email y perfil sin éxito ni fila nueva",
+        "CUI04: rechazo 409/INVITACION_YA_PENDIENTE conserva email y perfil sin éxito ni fila nueva",
+        "CUI04: rechazo 500/ERROR_INTERNO conserva email y perfil sin éxito ni fila nueva",
+        "CUI05: email vacío o mal formado no sale del formulario",
+        "CUI06: envío lento bloquea doble clic, cancelación y Escape",
+        "CUI07: POST exitoso y GET fallido muestra un solo éxito y bloquea otro envío hasta actualizar",
+        "CUI08: recarga de pantalla conserva invitaciones y accesos sin conceder pendientes",
+        "CUI09: aceptar concede el perfil y salir lo retira incluso si falla el GET posterior",
+        "CUI10: confirmar rechazar usa endpoint sin body y actualiza el estado",
+        "CUI10: confirmar cancelar usa endpoint sin body y actualiza el estado",
+        "CUI10: confirmar quitar usa endpoint sin body y actualiza el estado",
+        "CUI11: administrar con error 403 mantiene el diálogo y no concede permisos",
+        "CUI11: administrar con error 410 mantiene el diálogo y no concede permisos",
+        "CUI11: administrar con error 500 mantiene el diálogo y no concede permisos",
+        "CUI12: actualizar el cupo durante el formulario bloquea el envío y conserva el borrador",
+        "CUI13: carga inicial fallida permite reintentar sin ejecutar escrituras",
+        "CUI14: lectura iniciada durante el POST no pisa su confirmación al llegar tarde",
+        "CUI15: error al quitar conserva el acceso confirmado y permite reintentar",
+        "CUI15: error al salir conserva el acceso confirmado y permite reintentar",
+        "CUI16: cancelar una confirmación no envía ninguna solicitud de cambio",
+        "CUI17: un envío de la cuenta anterior no aparece en la cuenta que inicia después"
+      ]
+    },
+    {
+      "archivo": "tests/permisos/contrato.test.ts",
+      "casos": [
+        "P01: Aceptacion mantiene campos, tipos y nulabilidad del contrato Java"
+      ]
+    },
+    {
+      "archivo": "tests/cuidado-compartido/retorno-auth.test.ts",
+      "casos": [
+        "RET01: conserva el destino interno permitido /cuidado-compartido?invitacionId=10000000-0000-4000-8000-000000000001",
+        "RET01: conserva el destino interno permitido /cuidadores",
+        "RET01: conserva el destino interno permitido /mascotas/10000000-0000-4000-8000-000000000001",
+        "RET01: conserva el destino interno permitido /recordatorios",
+        "RET01: conserva el destino interno permitido /albumes?mascotaId=10000000-0000-4000-8000-000000000001",
+        "RET02: rechaza destino externo, ambiguo o no permitido undefined",
+        "RET02: rechaza destino externo, ambiguo o no permitido null",
+        "RET02: rechaza destino externo, ambiguo o no permitido ",
+        "RET02: rechaza destino externo, ambiguo o no permitido https://ajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido https://mismascotas.invalid/inicio",
+        "RET02: rechaza destino externo, ambiguo o no permitido //ajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido /\\ajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido javascript:alert(1)",
+        "RET02: rechaza destino externo, ambiguo o no permitido /login?returnTo=/login",
+        "RET02: rechaza destino externo, ambiguo o no permitido /auth/refresh",
+        "RET02: rechaza destino externo, ambiguo o no permitido /desconocida",
+        "RET02: rechaza destino externo, ambiguo o no permitido /%2f%2fajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido /%5cajeno.test",
+        "RET02: rechaza destino externo, ambiguo o no permitido /inicio\n",
+        "RET02: rechaza destino externo, ambiguo o no permitido  /inicio",
+        "RET02: rechaza destino externo, ambiguo o no permitido /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "RET03: normaliza el destino antes de usarlo y conserva el UUID sin doble codificación",
+        "RET04: login y ambas entradas envían Referrer-Policy no-referrer"
+      ]
+    },
+    {
+      "archivo": "tests/cuidado-compartido/enlace-login-http.test.tsx",
+      "casos": [
+        "ENL01: correo sin sesión conserva UUID durante login, 2FA y recarga sin aceptar",
+        "ENL02: aceptar explícitamente actualiza detalle, bandeja y mascotas",
+        "ENL02: rechazar explícitamente actualiza detalle, bandeja y mascotas",
+        "ENL03: otra cuenta recibe 403 y puede cerrar sesión e ingresar con la destinataria",
+        "ENL04: GET 200 con EXPIRADA informa el estado sin responder ni habilitar mascotas",
+        "ENL04: GET 200 con CANCELADA informa el estado sin responder ni habilitar mascotas",
+        "ENL04: GET 200 con RECHAZADA informa el estado sin responder ni habilitar mascotas",
+        "ENL04: GET 200 con ACEPTADA informa el estado sin responder ni habilitar mascotas",
+        "ENL05: 404 se distingue de 403 y no ofrece responder",
+        "ENL06: responder recibe 410, refresca el detalle sin éxito falso",
+        "ENL06: responder recibe 409, refresca el detalle sin éxito falso",
+        "ENL07: sesión vencida al responder conserva el destino y no reenvía el POST después del re-login",
+        "ENL08: doble clic mientras acepta produce un único POST y bloquea cerrar",
+        "ENL09: enlace inválido no consulta una invitación ni modifica permisos",
+        "ENL10: aceptación histórica devuelve acceso inactivo y no lo recupera al recargar",
+        "ENL11: propietario puede consultar el detalle, pero no responder como destinatario",
+        "ENL12: login ignora retorno externo o ambiguo /login?returnTo=https%3A%2F%2Fajeno.test",
+        "ENL12: login ignora retorno externo o ambiguo /login?returnTo=%2Fcuidadores&returnTo=%2Fcuidado-compartido"
+      ]
+    },
+    {
+      "archivo": "tests/cuidado-compartido/lectura-invitacion.test.tsx",
+      "casos": [
+        "LEC01: respuesta tardía 200 de A no reemplaza el detalle de B",
+        "LEC01: respuesta tardía 403 de A no reemplaza el detalle de B",
+        "LEC01: respuesta tardía 500 de A no reemplaza el detalle de B",
+        "LEC02: desmontar cancela la lectura de la identidad anterior"
+      ]
     }
   ]
 }

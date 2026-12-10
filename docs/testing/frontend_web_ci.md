@@ -232,3 +232,64 @@ La primera ejecución detectó siete rechazos faltantes ante submit directo en a
 Las 52 pruebas se suman a las 75 regresiones previas: el manifiesto requiere ahora 127 casos aprobados en 14 archivos. Una omisión nueva de autenticación se comprobó como rechazo del verificador. Se mantiene una sola ejecución de Vitest, sin agregar jobs, instalación ni build adicionales al workflow.
 
 Validación local: 52/52 casos nuevos aprobados; tipos y lint aprobados; autenticación previa 27/27; compilación Windows aprobada; suite web completa con 668 aprobadas, 0 fallidas y 9 omitidas previas sobre 677 casos y 55 archivos. No se ejecutaron peticiones contra cuentas reales, QA manual ni workflows remotos.
+
+
+## WEB-ALB-02 — Nombre Unicode (8 de diciembre de 2026)
+
+Se incorporan 18 casos obligatorios en `tests/albumes/nombre-unicode.test.tsx` al manifiesto `scripts/regresiones-ci.json`. La ejecución completa existente los descubre automáticamente, sin otro job ni una segunda ejecución en CI.
+
+- Alta y edición con 150 y 151 puntos de código: ASCII, tildes y emojis, sin truncamiento.
+- Unicode descompuesto conservado sin normalización.
+- Método, ruta, Bearer y `mascotaId` en el JSON verificados mediante formulario y cliente API reales, con HTTP simulado.
+- `400 / ERROR_VALIDACION` sin `detalles`: mensaje del servidor, conservación de nombre y descripción, reintento y lista anterior intacta.
+- Se reemplaza la prueba anterior de truncamiento por rechazo conservando el texto. Los permisos Premium/Familia/Cuidador se verifican con las pruebas existentes.
+
+Para ejecutar localmente los contratos, configurar `FRONTEND_BACKEND_DIR` hacia el backend actualizado: en este entorno `D:\AAAIES\PP 2\backend`. El valor por defecto `../backend` pertenece a otra copia desactualizada. CI ya configura su referencia explícitamente.
+
+## Resultado automatizado
+- Suite web con `FRONTEND_BACKEND_DIR` correcto: 686 aprobadas, 9 omisiones previas, 0 fallos (56 archivos).
+- 18 regresiones nuevas aprobadas; manifiesto obligatorio de CI: 145/145 en 15 archivos.
+- `npm run check:web`: tipos y lint aprobados.
+- `git diff --check`: aprobado.
+- La primera ejecución completa usó por defecto otra copia antigua del backend; se corrigió la variable de entorno y se repitió la suite completa. No se cambian los contratos para acomodar esa copia.
+- QA con backend real pendiente. No se hicieron commit ni publicación.
+
+
+## QA-MAS-01 — Formularios y HTTP simulado
+
+
+## Resultado de implementación automatizada — 8 de diciembre de 2026
+- T01 adaptada: fixtures de cuentas y mascotas ficticias; ninguna cuenta o base QA modificada.
+- T02-T05 con alcance automatizado: 13 casos nuevos aprobados en `tests/mascotas/gestion-formulario-http.test.tsx`, cubriendo A01-A08 y G01-G04 (incluidas variantes Familia/Cuidador y Free/Premium).
+- No se detectaron defectos funcionales en los recorridos ejecutados; no se modifica código de producción de mascotas.
+- Suite completa con `FRONTEND_BACKEND_DIR=D:\AAAIES\PP 2\backend`: 699 aprobadas, 9 omisiones previas, 0 fallos, 57 archivos.
+- Tipos y lint aprobados con `npm run check:web`.
+- T06: manifiesto de CI ampliado, 158/158 regresiones obligatorias en 16 archivos. No se agrega otro job ni se repite la suite en la pipeline.
+- Control negativo del verificador: un informe ficticio con un caso nuevo en estado pending es rechazado. La evidencia local vive bajo `.vitest/validacion-qa-mas-ci`, ignorada por Git.
+- Se mantienen intactos los cambios locales previos de WEB-ALB-02 y la postergación de WEB-ALB-03.
+- No se realizaron commit, push ni QA contra backend real. Las reglas efectivas del servidor siguen pendientes de su propia verificación; QA-MAS-01 no se declara cerrado como recorrido con backend real.
+
+
+## QA-CLI-01 — Historial clínico (8 de diciembre de 2026)
+
+Se incorporan doce casos de `tests/eventos-clinicos/historial-formulario-http.test.tsx` al descubrimiento existente y al manifiesto obligatorio de regresiones. No se agrega un segundo job ni se repite la suite en CI. Cubren tres tipos por propietario/Familia, fecha argentina con cruce de día UTC, filtros y detalle, consulta Cuidador, errores 400/403/500 con reintento y edición/baja con recarga.
+
+Resultado local: 711 aprobadas, 9 omitidas previamente, 0 fallos; 170/170 regresiones obligatorias; tipos y lint aprobados. El control negativo rechaza un caso clínico omitido. La integración aislada con backend es un comando independiente: `python -B scripts/verificar-historial-aislado.py`; siete escenarios aprobados con 125 solicitudes reales. No se configura Docker automáticamente en el workflow web.
+
+
+## WEB-CUI-01 — Cuidado compartido (08/12/2026)
+Se incorpora `tests/cuidado-compartido/**/*.test.{ts,tsx}` al descubrimiento de Vitest web. El manifiesto suma 26 regresiones de pantalla/formulario/HTTP y la compatibilidad del DTO Aceptacion: 197 casos obligatorios en total. El workflow existente ejecuta la suite completa una vez y verifica el informe; no necesita otro job ni dependencias nuevas. El verificador debe rechazar también un caso CUI omitido o ausente.
+
+Los ocho escenarios HTTP reales se pueden repetir localmente con `python -B scripts/verificar-cuidado-aislado.py`; requieren las imágenes Docker locales indicadas por el script y no forman parte del job de frontend. Informe y alcance: [web-cui-01-2026-12-08.md](web-cui-01-2026-12-08.md).
+
+
+## WEB-CUI-02 — Enlaces y autenticación (08/12/2026)
+Tres suites nuevas, descubiertas dentro del módulo existente: retorno-auth (23 casos), enlace-login-http (18) y lectura-invitacion (4). Se suman 45 regresiones obligatorias: 242 casos en 22 entradas del manifiesto. El workflow sigue ejecutando una vez la suite completa y luego contrasta el informe. No se agregan dependencias ni pasos de Docker al job del front.
+
+El ejecutor `python -B scripts/verificar-respuesta-invitaciones-aislado.py` complementa con backend real: seis escenarios que incluyen preautenticación rechazada, 409/410 e idempotencia tras revocación. Requiere las imágenes QA locales y crea/limpia sus propios recursos. No usar estados especiales de la base habitual.
+
+
+## Publicación de WEB-CUI-01/02 (09/12/2026)
+Entrega en `correcciones/frontend-cuidado-compartido`, sin merge a `frontend`. El workflow se ejecuta por push tanto en `frontend` como en esta rama de revisión. La suite incluye las cuatro suites de cuidado compartido (71 casos), junto al contraste del DTO Aceptacion; el manifiesto exige 242 regresiones en total. El resumen agrupa Cuidado compartido como módulo propio, de modo que sus fallos y aprobaciones figuren también en el artifact y resumen de GitHub.
+
+Se conserva el pin `f0503a4e41bf105a884c4205d014cad6e6132c2f` del backend. Las cuentas, credenciales QA y el diagnóstico exploratorio de foco/desconexión quedan en carpetas ignoradas por Git. El posible cierre de sesión ante una desconexión durante refresh se mantiene fuera de estos tickets; no se modificó esa lógica ni se incorporó el diagnóstico a la suite de esta entrega.

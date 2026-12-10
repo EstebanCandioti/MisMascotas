@@ -2731,3 +2731,31 @@ p {
 .modal-form .pet-image-mode input { width: auto; accent-color: var(--violet); }
 .pet-image-selector:disabled { opacity: 0.65; }
 @media (max-width: 420px) { .pet-avatar-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Cuidado compartido: cada columna representa una dirección del vínculo. */
+.cuidado-toolbar { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+.cuidado-columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.cuidado-panel { min-width: 0; padding: 24px; background: #fff; border: 1px solid var(--line); border-radius: 22px; }
+.cuidado-panel h2 { font-size: 21px; margin: 0 0 12px; }
+.cuidado-panel h3 { margin: 26px 0 14px; font-size: 17px; }
+.cuidado-panel p { color: var(--muted); line-height: 1.6; }
+.cuidado-cupo { display: grid; gap: 8px; padding: 18px; margin: 18px 0; background: var(--violet-soft); border-radius: 14px; }
+.cuidado-cupo strong { color: var(--violet); }
+.cuidado-cupo small { color: var(--muted); }
+.cuidado-lista { display: grid; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.cuidado-lista li { display: flex; align-items: flex-start; flex-direction: column; gap: 9px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; overflow-wrap: anywhere; }
+.cuidado-lista small { color: var(--muted); }
+.cuidado-perfil, .cuidado-estado { padding: 4px 10px; border-radius: 8px; background: var(--violet-soft); color: var(--violet); font-size: 13px; }
+.cuidado-estado { background: #f3f3f6; color: var(--muted); }
+.cuidado-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.cuidado-panel .secondary-action, .cuidado-toolbar .secondary-action { height: auto; min-height: 44px; padding: 10px 18px; }
+.cuidado-aviso { padding: 14px 18px; border-radius: 12px; background: var(--violet-soft); color: var(--violet); }
+.cuidado-dialogo { border: 1px solid var(--line); position: fixed; margin: auto; max-height: calc(100dvh - 40px); overflow-y: auto; color: inherit; }
+.cuidado-dialogo::backdrop { background: rgb(24 17 47 / 55%); backdrop-filter: blur(4px); }
+.cuidado-dialogo h2 { margin: 0 0 18px; }
+.cuidado-dialogo p { line-height: 1.6; }
+@media (max-width: 950px) { .cuidado-columnas { grid-template-columns: 1fr; } .cuidado-panel { padding: 20px; } }
+
+.cuidado-detalle { margin-bottom: 24px; border-left: 4px solid var(--violet); }
+.cuidado-detalle .secondary-action { padding: 10px 18px; height: auto; min-height: 44px; }
+.cuidado-volver { margin-top: 18px; }
