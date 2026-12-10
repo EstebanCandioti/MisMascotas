@@ -337,6 +337,10 @@ class AlbumPremiumPostgresIT {
     }
 
     private void comprobarLectura(Usuario actor) throws Exception {
+        boolean descubierto = false;
+        for (var dto : llamar(actor, "GET", "/albumes", null, 200))
+            if (dto.get("idAlbum").asText().equals(album.getIdAlbum().toString())) descubierto = true;
+        assertThat(descubierto).as("El listado global conserva el álbum accesible").isTrue();
         llamar(actor, "GET", rutaAlta(), null, 200);
         llamar(actor, "GET", rutaAlbum(), null, 200);
         llamar(actor, "GET", rutaFotos(), null, 200);

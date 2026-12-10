@@ -10,5 +10,8 @@ public record AlbumResponseDTO(
     UUID mascotaId,
     UUID creadoPorId,
     Instant creadoEn,
-    int cantidadFotos
+    int cantidadFotos,
+    String nombreMascota,
+    boolean mascotaEliminada,
+    UUID propietarioId
 ) {}

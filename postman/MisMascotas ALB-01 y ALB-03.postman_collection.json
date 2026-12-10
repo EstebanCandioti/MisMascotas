@@ -2,7 +2,8 @@
   "info": {
     "name": "MisMascotas — ALB-01 y ALB-03",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Ejecutar en orden sobre QA actualizado. Requiere cuatro cuentas exclusivas: propietario Premium, Familia y Cuidador con acceso vigente hacia ese propietario, y una cuenta ajena. Completar albTokenPropietario, albTokenFamilia, albTokenCuidador, albTokenAjeno y albAccesoFamiliaId. Usa baseUrl del entorno MisMascotas Local. Crea y elimina lógicamente sus propios recursos y revoca el acceso Familia indicado; no usar vínculos reales. No modifica Premium ni reactiva la mascota."
+    "description": "Ejecutar en orden sobre QA actualizado. Requiere cuatro cuentas exclusivas: propietario Premium, Familia y Cuidador con acceso vigente hacia ese propietario, y una cuenta ajena. Completar albTokenPropietario, albTokenFamilia, albTokenCuidador, albTokenAjeno y albAccesoFamiliaId. Usa baseUrl del entorno MisMascotas Local. Crea y elimina lógicamente sus propios recursos y revoca el acceso Familia indicado; no usar vínculos reales. No modifica Premium ni reactiva la mascota. WEB-ALB-03: agrega descubrimiento mediante GET /albumes, metadatos, exclusión de acceso revocado y conteos de fotos activas. No requiere conocer el UUID de mascota para realizar el listado global. La nueva sesión se prueba automáticamente con login/2FA en AlbumDescubrimientoPostgresIT; manualmente se puede repetir el listado usando una sesión nueva.",
+    "version": "2.0.0"
   },
   "variable": [
     {
@@ -52,6 +53,11 @@
     },
     {
       "key": "albFotoNuevaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "albPropietarioId",
       "value": "",
       "type": "string"
     }
@@ -180,7 +186,47 @@
               "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
               "if (pm.response.code !== 201) pm.execution.setNextRequest(null);",
               "const datos = pm.response.json();",
-              "pm.test(\"Guardar identificador de esta corrida\", () => { pm.expect(datos.idAlbum).to.match(/^[0-9a-f-]{36}$/i); pm.collectionVariables.set(\"albAlbumId\", datos.idAlbum); });"
+              "pm.test(\"Guardar identificador de esta corrida\", () => { pm.expect(datos.idAlbum).to.match(/^[0-9a-f-]{36}$/i); pm.collectionVariables.set(\"albAlbumId\", datos.idAlbum); });",
+              "pm.collectionVariables.set(\"albPropietarioId\", pm.response.json().propietarioId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02a — Descubrir álbum activo sin UUID de entrada",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"Descubre el álbum de esta corrida con metadatos reales\", () => {",
+              "  pm.expect(album).to.be.an(\"object\");",
+              "  pm.expect(album.mascotaId).to.equal(pm.variables.get(\"albMascotaId\"));",
+              "  pm.expect(album.nombreMascota).to.equal(\"Recuerdos ALB QA\");",
+              "  pm.expect(album.propietarioId).to.equal(pm.collectionVariables.get(\"albPropietarioId\"));",
+              "  pm.expect(album.mascotaEliminada).to.equal(false);",
+              "  pm.expect(album.cantidadFotos).to.equal(0);",
+              "});"
             ]
           }
         }
@@ -521,6 +567,177 @@
             "exec": [
               "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
               "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09a — Propietario descubre recuerdos después de eliminar mascota",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"Descubre el álbum de esta corrida con metadatos reales\", () => {",
+              "  pm.expect(album).to.be.an(\"object\");",
+              "  pm.expect(album.mascotaId).to.equal(pm.variables.get(\"albMascotaId\"));",
+              "  pm.expect(album.nombreMascota).to.equal(\"Recuerdos ALB QA\");",
+              "  pm.expect(album.propietarioId).to.equal(pm.collectionVariables.get(\"albPropietarioId\"));",
+              "  pm.expect(album.mascotaEliminada).to.equal(true);",
+              "  pm.expect(album.cantidadFotos).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09b — Familia descubre los recuerdos compartidos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenFamilia}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"Descubre el álbum de esta corrida con metadatos reales\", () => {",
+              "  pm.expect(album).to.be.an(\"object\");",
+              "  pm.expect(album.mascotaId).to.equal(pm.variables.get(\"albMascotaId\"));",
+              "  pm.expect(album.nombreMascota).to.equal(\"Recuerdos ALB QA\");",
+              "  pm.expect(album.propietarioId).to.equal(pm.collectionVariables.get(\"albPropietarioId\"));",
+              "  pm.expect(album.mascotaEliminada).to.equal(true);",
+              "  pm.expect(album.cantidadFotos).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09c — Cuidador descubre los recuerdos compartidos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenCuidador}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"Descubre el álbum de esta corrida con metadatos reales\", () => {",
+              "  pm.expect(album).to.be.an(\"object\");",
+              "  pm.expect(album.mascotaId).to.equal(pm.variables.get(\"albMascotaId\"));",
+              "  pm.expect(album.nombreMascota).to.equal(\"Recuerdos ALB QA\");",
+              "  pm.expect(album.propietarioId).to.equal(pm.collectionVariables.get(\"albPropietarioId\"));",
+              "  pm.expect(album.mascotaEliminada).to.equal(true);",
+              "  pm.expect(album.cantidadFotos).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09d — Una cuenta ajena no descubre el álbum",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenAjeno}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"No incluye el álbum sin acceso o eliminado\", () => pm.expect(album).to.equal(undefined));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09e — El descubrimiento exige autenticación",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Conserva NO_AUTENTICADO\", () => pm.expect(pm.response.json().codigo).to.equal(\"NO_AUTENTICADO\"));"
             ]
           }
         }
@@ -1316,6 +1533,77 @@
       ]
     },
     {
+      "name": "27a — Familia deja de descubrir el álbum tras la revocación",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenFamilia}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"No incluye el álbum sin acceso o eliminado\", () => pm.expect(album).to.equal(undefined));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27b — Cuidador todavía descubre el álbum y ambas fotos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenCuidador}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"Descubre el álbum de esta corrida con metadatos reales\", () => {",
+              "  pm.expect(album).to.be.an(\"object\");",
+              "  pm.expect(album.mascotaId).to.equal(pm.variables.get(\"albMascotaId\"));",
+              "  pm.expect(album.nombreMascota).to.equal(\"Recuerdos ALB QA\");",
+              "  pm.expect(album.propietarioId).to.equal(pm.collectionVariables.get(\"albPropietarioId\"));",
+              "  pm.expect(album.mascotaEliminada).to.equal(true);",
+              "  pm.expect(album.cantidadFotos).to.equal(2);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "28 — Familia pierde acceso al revocar",
       "request": {
         "method": "GET",
@@ -1436,6 +1724,45 @@
       ]
     },
     {
+      "name": "30a — El conteo global excluye la foto eliminada",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"Descubre el álbum de esta corrida con metadatos reales\", () => {",
+              "  pm.expect(album).to.be.an(\"object\");",
+              "  pm.expect(album.mascotaId).to.equal(pm.variables.get(\"albMascotaId\"));",
+              "  pm.expect(album.nombreMascota).to.equal(\"Recuerdos ALB QA\");",
+              "  pm.expect(album.propietarioId).to.equal(pm.collectionVariables.get(\"albPropietarioId\"));",
+              "  pm.expect(album.mascotaEliminada).to.equal(true);",
+              "  pm.expect(album.cantidadFotos).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "31 — La foto eliminada deja de consultarse",
       "request": {
         "method": "GET",
@@ -1510,6 +1837,38 @@
             "exec": [
               "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
               "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "32a — El álbum eliminado deja de descubrirse",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/albumes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{albTokenPropietario}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "pm.test(\"Listado de álbumes sin duplicados\", () => { pm.expect(datos).to.be.an(\"array\"); pm.expect(new Set(datos.map(a => a.idAlbum)).size).to.equal(datos.length); });",
+              "const album = datos.find(a => a.idAlbum === pm.variables.get(\"albAlbumId\"));",
+              "pm.test(\"No incluye el álbum sin acceso o eliminado\", () => pm.expect(album).to.equal(undefined));"
             ]
           }
         }

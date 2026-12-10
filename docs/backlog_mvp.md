@@ -1,6 +1,6 @@
 # Backlog MVP por módulo
 
-Fecha de revisión: 3 de diciembre de 2026.
+Fecha de revisión: 10 de diciembre de 2026. Se conservan las fechas de los cierres históricos.
 
 Cada ticket define un cambio o una comprobación concreta y un resultado verificable. Las pruebas necesarias para un cambio forman parte de ese ticket; no se considera terminado solo por tener código escrito.
 
@@ -73,6 +73,20 @@ sus tickets de entrega; este cierre corresponde al desarrollo del backend.
 - SES-10: regresión completa aprobada (1007 pruebas, sin omisiones) y colección Postman ejecutada en QA (27 solicitudes, 47 aserciones). Comprobación SQL de revocaciones y auditoría. Resultados por tipo en `control_sesiones.md`.
 - SES, API y REC integrados mediante la PR #10 en `674ec9d`. ALB-01/03 y su evidencia (`1f50441` y `83adafd`) se publicaron en `backend` junto con el cierre del backlog (`6da369d`); REL-01 completada con CI aprobado.
 - Se integró el ajuste remoto `257090b` de CI: se conserva la ejecución en grupos aislados y se incluyen las integraciones locales de cuentas, sesiones, validaciones y recordatorios. REL-01 quedó completada con el push y el CI aprobado de `6da369d`; los pasos de distribución continúan en REL-02/03.
+
+## Soporte backend de WEB-ALB-03 — retomado por pedido de Esteban
+
+El 10/12/2026 se autorizó una excepción acotada al cierre del backend: descubrir
+álbumes accesibles de mascotas activas o eliminadas mediante `GET /albumes` y
+devolver nombre, estado de eliminación y propietario real de la mascota.
+El cambio no reactiva mascotas ni modifica Premium, pagos, JWT o esquema.
+
+Implementación y contrato: [albumes_descubrimiento.md](albumes_descubrimiento.md).
+La integración web de WEB-ALB-03 continúa pendiente y requiere adoptar este
+contrato; terminar el soporte del backend no cierra el ticket de interfaz.
+WEB-ALB-02 está cerrado por confirmación de Esteban. Los PDF del equipo no se editan.
+
+Soporte backend completado: HTTP/PostgreSQL y regresión de CI aprobados; Postman pendiente de la actualización automática de QA. Resultados por tipo en el contrato.
 
 ## Tickets pendientes
 

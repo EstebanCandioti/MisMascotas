@@ -43,6 +43,12 @@ public class AlbumController {
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevoAlbum);
     }
 
+    @GetMapping("/albumes")
+    public ResponseEntity<List<AlbumResponseDTO>> listarAccesibles(Principal principal) {
+        UUID actorId = usuarioAutenticadoService.obtenerIdUsuario(principal);
+        return ResponseEntity.ok(albumService.listarAccesibles(actorId));
+    }
+
     @GetMapping("/mascotas/{mascotaId}/albumes")
     public ResponseEntity<List<AlbumResponseDTO>> listarPorMascota(@PathVariable UUID mascotaId,
                                                                    Principal principal) {

@@ -57,7 +57,7 @@ sus relaciones, fotos ni auditoría. Se conserva la validación de nombre obliga
 | Cargar foto por URL | `POST /albumes/{albumId}/fotos` | `201`, `FotoResponseDTO` | Propietario Premium de todas las mascotas |
 | Consultar álbumes/fotos | GET existentes | `200`, DTO o listado vigente | Acceso propio o vínculo activo; sin exigir Premium |
 
-Los cuerpos y DTO existentes se conservan. `AlbumRequestDTO` recibe `nombre`, `descripcion` opcional y `mascotaId`. En el alta prevalece la mascota de la ruta; la edición no reasigna mascotas mediante el DTO. El alta de foto recibe `urlArchivo` y `formato`.
+Los cuerpos de solicitud y los campos anteriores de respuesta se conservan. WEB-ALB-03 agrega `nombreMascota`, `mascotaEliminada` y `propietarioId` al DTO común y el listado `GET /albumes`; contrato y pruebas en [albumes_descubrimiento.md](albumes_descubrimiento.md). `AlbumRequestDTO` recibe `nombre`, `descripcion` opcional y `mascotaId`. En el alta prevalece la mascota de la ruta; la edición no reasigna mascotas mediante el DTO. El alta de foto recibe `urlArchivo` y `formato`.
 
 Sin Premium, crear/editar álbumes y cargar fotos devuelven `403`, con el formato global existente:
 

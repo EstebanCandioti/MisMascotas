@@ -41,7 +41,7 @@ jobs:
           - grupo: A
             seleccion: '*Tests,LimitesDosFactoresPostgresIT,ReenvioCodigoPostgresIT,CuidadoCorreoPostgresIT,SuscripcionCicloPostgresIT,FotoPerfilPremiumPostgresIT,ImagenMascotaPostgresIT,SuscripcionPrimerCobroPostgresIT,SuscripcionConsultaPostgresIT,MigracionesPostgresIT,SesionSeguridadPostgresIT,DesactivacionCuentaPostgresIT,EstadoRecordatorioPostgresIT'
           - grupo: B
-            seleccion: 'VerificacionDosFactoresPostgresIT,CuidadoPermisosPostgresIT,AlbumPremiumPostgresIT,CuidadoCompartidoPostgresIT,UsuarioPremiumPostgresIT,BadgePremiumPostgresIT,ExportacionPdfPostgresIT,MascotaPremiumPostgresIT,SuscripcionCancelacionPostgresIT,CuidadoCompartidoBasePostgresIT,CicloCuentaPostgresIT,DesactivacionPropiaPostgresIT,ValidacionesEntradaPostgresIT'
+            seleccion: 'VerificacionDosFactoresPostgresIT,CuidadoPermisosPostgresIT,AlbumPremiumPostgresIT,AlbumDescubrimientoPostgresIT,CuidadoCompartidoPostgresIT,UsuarioPremiumPostgresIT,BadgePremiumPostgresIT,ExportacionPdfPostgresIT,MascotaPremiumPostgresIT,SuscripcionCancelacionPostgresIT,CuidadoCompartidoBasePostgresIT,CicloCuentaPostgresIT,DesactivacionPropiaPostgresIT,ValidacionesEntradaPostgresIT'
     # Cada elemento de la matriz tiene un runner, PostgreSQL y volúmenes propios.
     # El mismo puerto y nombre de Compose no se comparten entre runners.
     env:

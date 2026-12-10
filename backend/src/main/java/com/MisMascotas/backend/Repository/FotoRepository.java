@@ -14,6 +14,18 @@ import com.MisMascotas.backend.Entity.Foto;
 @Repository
 public interface FotoRepository extends JpaRepository<Foto, UUID> {
 
+    interface ConteoFotosAlbum {
+        UUID getAlbumId();
+        long getCantidad();
+    }
+
+    @Query("""
+        select f.album.idAlbum as albumId, count(f) as cantidad
+        from Foto f where f.album.idAlbum in :albumIds and f.fechaEliminacion is null
+        group by f.album.idAlbum
+        """)
+    List<ConteoFotosAlbum> contarFotosActivasPorAlbumes(@Param("albumIds") List<UUID> albumIds);
+
     @Query("SELECT COUNT(f) FROM Foto f WHERE f.album.idAlbum = :albumId AND f.fechaEliminacion IS NULL")
     int countFotosActivasPorAlbum(@Param("albumId") UUID albumId);
 

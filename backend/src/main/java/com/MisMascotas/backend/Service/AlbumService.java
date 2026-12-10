@@ -19,7 +19,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -56,7 +60,25 @@ public class AlbumService {
 
         albumMascotaRepository.save(albumMascota);
 
-        return mapToResponse(albumGuardado, request.mascotaId(), 0);
+        return mapToResponse(albumGuardado, mascota, 0);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AlbumResponseDTO> listarAccesibles(UUID actorId) {
+        var relaciones = albumMascotaRepository.findRelacionesDeAlbumesAccesibles(actorId);
+        // La misma elección por UUID se usa en el detalle, sin depender del orden de las filas.
+        var principales = relaciones.stream().collect(Collectors.toMap(
+                rel -> rel.getAlbum().getIdAlbum(), Function.identity(),
+                (izquierda, derecha) -> izquierda.getMascota().getIdMascota()
+                        .compareTo(derecha.getMascota().getIdMascota()) <= 0 ? izquierda : derecha,
+                LinkedHashMap::new));
+        if (principales.isEmpty()) return List.of();
+
+        var cantidades = fotoRepository.contarFotosActivasPorAlbumes(List.copyOf(principales.keySet()))
+                .stream().collect(Collectors.toMap(FotoRepository.ConteoFotosAlbum::getAlbumId,
+                        conteo -> Math.toIntExact(conteo.getCantidad())));
+        return principales.values().stream().map(rel -> mapToResponse(rel.getAlbum(), rel.getMascota(),
+                cantidades.getOrDefault(rel.getAlbum().getIdAlbum(), 0))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -71,7 +93,7 @@ public class AlbumService {
                     Album album = rel.getAlbum();
                     validarAccesoAlbum(album, usuarioAutenticadoId, false);
                     int fotosCount = fotoRepository.countFotosActivasPorAlbum(album.getIdAlbum());
-                    return mapToResponse(album, mascotaId, fotosCount);
+                    return mapToResponse(album, rel.getMascota(), fotosCount);
                 })
                 .toList();
     }
@@ -80,7 +102,7 @@ public class AlbumService {
     public AlbumResponseDTO obtenerPorId(UUID id, UUID usuarioAutenticadoId) {
         Album album = buscarAlbumActivo(id);
         validarAccesoAlbum(album, usuarioAutenticadoId, false);
-        return mapToResponse(album, obtenerMascotaPrincipalId(id), fotoRepository.countFotosActivasPorAlbum(id));
+        return mapToResponse(album, obtenerMascotaPrincipal(id), fotoRepository.countFotosActivasPorAlbum(id));
     }
 
     /**
@@ -91,7 +113,7 @@ public class AlbumService {
     @Transactional(readOnly = true)
     public AlbumResponseDTO obtenerPorId(UUID id) {
         Album album = buscarAlbumActivo(id);
-        return mapToResponse(album, obtenerMascotaPrincipalId(id), fotoRepository.countFotosActivasPorAlbum(id));
+        return mapToResponse(album, obtenerMascotaPrincipal(id), fotoRepository.countFotosActivasPorAlbum(id));
     }
 
     @Auditable(entidad = "album", accion = TipoAccionAuditoria.UPDATE)
@@ -105,7 +127,7 @@ public class AlbumService {
         album.setDescripcion(request.descripcion());
 
         Album actualizado = albumRepository.save(album);
-        return mapToResponse(actualizado, obtenerMascotaPrincipalId(id), fotoRepository.countFotosActivasPorAlbum(id));
+        return mapToResponse(actualizado, obtenerMascotaPrincipal(id), fotoRepository.countFotosActivasPorAlbum(id));
     }
 
     @Auditable(entidad = "album", accion = TipoAccionAuditoria.DELETE)
@@ -156,21 +178,25 @@ public class AlbumService {
     }
 
 
-    private UUID obtenerMascotaPrincipalId(UUID albumId) {
+    private Mascota obtenerMascotaPrincipal(UUID albumId) {
         return albumMascotaRepository.findAllByAlbumIdActivos(albumId).stream()
-                .map(rel -> rel.getMascota().getIdMascota()).sorted().findFirst()
+                .map(AlbumMascota::getMascota)
+                .min(Comparator.comparing(Mascota::getIdMascota))
                 .orElse(null);
     }
 
-    private AlbumResponseDTO mapToResponse(Album album, UUID mascotaId, int cantidadFotos) {
+    private AlbumResponseDTO mapToResponse(Album album, Mascota mascota, int cantidadFotos) {
         return new AlbumResponseDTO(
                 album.getIdAlbum(),
                 album.getNombre(),
                 album.getDescripcion(),
-                mascotaId,
+                mascota != null ? mascota.getIdMascota() : null,
                 album.getCreadoPor() != null ? album.getCreadoPor().getIdUsuario() : null,
                 album.getCreadoEn(),
-                cantidadFotos
+                cantidadFotos,
+                mascota != null ? mascota.getNombre() : null,
+                mascota != null && mascota.getFechaEliminacion() != null,
+                mascota != null ? mascota.getPropietario().getIdUsuario() : null
         );
     }
 }
