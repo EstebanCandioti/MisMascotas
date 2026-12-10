@@ -91,7 +91,7 @@ Cambiar la lectura basada en mascotas activas por `GET /albumes`, usar los tres 
 - Consultas: verificado el conteo de dos sentencias para relaciones y cantidades con varios álbumes, sin consultas por álbum.
 - Regresión: selección completa de CI aprobada, incluidas las unitarias y las integraciones existentes, sin fallos ni omisiones. Se amplió la comprobación de lectura de AlbumPremiumPostgresIT al listado global para Free, vigente y vencido.
 - CI: nueva clase incluida en el grupo B; configuración empaquetada y sintaxis de colección verificadas.
-- Postman/Newman: pendiente de ejecutar contra QA después de la actualización automática del commit local.
+- Postman/Newman: colección completa aprobada contra `mismascotas-qa` actualizado automáticamente. Registro y 2FA reales con Mailpit para propietario, Familia, Cuidador y cuenta ajena exclusivos; preparación de invitaciones por API. Verificados descubrimiento tras borrado, metadatos, autenticación, lectura propia/compartida, revocación, gestión Premium, conteos y exclusión tras eliminar el álbum. Cuentas y datos exclusivos retirados al terminar; sin modificar cuentas QA existentes. Evidencia: `tmp/web_alb03/postman_resultado.json`.
 
 Se corrigieron durante la preparación la zona horaria local para PostgreSQL (UTC como CI), una importación ambigua del test, el servletPath de MockMvc para autenticación y la comparación de precisión temporal Java/PostgreSQL. No se alteraron contratos de negocio para acomodar las pruebas.
 

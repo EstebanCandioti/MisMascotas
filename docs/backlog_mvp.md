@@ -86,7 +86,7 @@ La integración web de WEB-ALB-03 continúa pendiente y requiere adoptar este
 contrato; terminar el soporte del backend no cierra el ticket de interfaz.
 WEB-ALB-02 está cerrado por confirmación de Esteban. Los PDF del equipo no se editan.
 
-Soporte backend completado: HTTP/PostgreSQL y regresión de CI aprobados; Postman pendiente de la actualización automática de QA. Resultados por tipo en el contrato.
+Soporte backend completado: HTTP/PostgreSQL, regresión de CI y Postman/Newman contra QA actualizado aprobados. Resultados por tipo en el contrato. La integración web sigue pendiente.
 
 ## Tickets pendientes
 
