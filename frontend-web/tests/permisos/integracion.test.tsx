@@ -33,7 +33,7 @@ vi.mock("@/features/photos/api", () => ({ listPhotosByAlbum: vi.fn(), getPhoto: 
 const propia = mascota();
 const compartida = mascota({ propietarioId: "otro", nombre: "Compartida" });
 const aviso: Reminder = { ...recordatorio, mascotaId: propia.idMascota, mascotaNombre: propia.nombre };
-const recuerdo = { ...album, mascotaId: propia.idMascota };
+const recuerdo = { ...album, mascotaId: propia.idMascota, mascotas: [{ mascotaId: propia.idMascota, nombreMascota: propia.nombre, mascotaEliminada: false }] };
 const clinico = { ...evento, mascotaId: propia.idMascota, mascotaNombre: propia.nombre };
 function recordatorios(cambios: Partial<RemindersController> = {}): RemindersController {
   return { reminders: [aviso], status: "success", error: null, reload: vi.fn(async () => {}),
@@ -156,7 +156,7 @@ it.each([403, 500] as const)("PR15: confirmación rechazada %s informa error y n
 it.each([false, true])("PR12: dueño Premium=%s ve gestión y eliminación correctas en álbum", async (premium) => {
   sesion.premium = premium;
   const control = albumes();
-  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} pets={[propia]} />);
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} />);
   await screen.findByText("Este álbum todavía no tiene fotos");
   expect(screen.queryAllByRole("button", { name: "Editar álbum" })).toHaveLength(premium ? 2 : 0);
   expect(screen.queryAllByRole("button", { name: "Agregar foto" })).toHaveLength(premium ? 2 : 0);
@@ -164,7 +164,7 @@ it.each([false, true])("PR12: dueño Premium=%s ve gestión y eliminación corre
 });
 it("WEB-ALB-01: el propietario sin Premium vigente conserva lectura y puede eliminar el álbum", async () => {
   const control = albumes();
-  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} pets={[propia]} />);
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} />);
 
   expect(screen.getByRole("heading", { name: recuerdo.nombre })).toBeDefined();
   expect(screen.getByRole("note").textContent).toContain("consultar y eliminar");
@@ -178,7 +178,10 @@ it("WEB-ALB-01: el propietario sin Premium vigente conserva lectura y puede elim
 it.each(["Familia", "Cuidador"] as const)("PR12: invitado Premium %s no modifica álbumes ni fotos ajenas", async (perfil) => {
   sesion.premium = true;
   vi.mocked(listPhotosByAlbum).mockResolvedValue([foto]);
-  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={albumes()} pets={[compartida]} />, perfil);
+  const control = albumes();
+  const ajeno = { ...recuerdo, propietarioId: compartida.propietarioId };
+  control.albums = [ajeno]; control.getAlbum = vi.fn(async () => ajeno);
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} />, perfil);
   await userEvent.click(await screen.findByRole("button", { name: "Ver detalle de la foto" }));
   expect(screen.queryByRole("button", { name: "Editar álbum" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Eliminar álbum" })).toBeNull();
@@ -187,22 +190,24 @@ it.each(["Familia", "Cuidador"] as const)("PR12: invitado Premium %s no modifica
 });
 it("PR12: dueño Free puede borrar una foto sin Premium", async () => {
   vi.mocked(listPhotosByAlbum).mockResolvedValue([foto]);
-  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={albumes()} pets={[propia]} />);
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={albumes()} />);
   await userEvent.click(await screen.findByRole("button", { name: "Ver detalle de la foto" }));
   await userEvent.click(screen.getByRole("button", { name: "Eliminar foto" }));
   await userEvent.click(screen.getByRole("button", { name: "Confirmar eliminación" }));
   expect(deletePhoto).toHaveBeenCalledExactlyOnceWith(foto.idFoto);
 });
 it("PR12: álbum sin mascota resoluble conserva lectura, sin inferir dueño por creadoPorId", async () => {
-  const control = albumes(); control.albums = [{ ...recuerdo, creadoPorId: USUARIO }];
-  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} pets={[]} />);
+  const control = albumes();
+  const ajeno = { ...recuerdo, propietarioId: "otro", creadoPorId: USUARIO };
+  control.albums = [ajeno]; control.getAlbum = vi.fn(async () => ajeno);
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} />);
   expect(screen.queryByRole("button", { name: "Eliminar álbum" })).toBeNull();
 });
 it("PR13: selector de nuevo álbum solo incluye mascotas propias aptas", async () => {
   sesion.premium = true;
   await mostrar(<PetsProvider value={controlador({ pets: [propia, { ...compartida, idMascota: "compartida" }] })}><AlbumsProvider value={albumes()}><AlbumsView /></AlbumsProvider></PetsProvider>, "Familia");
   await userEvent.click(screen.getByRole("button", { name: "Nuevo álbum" }));
-  expect(within(screen.getByRole("dialog")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Seleccioná una mascota", "Luna"]);
+  expect(within(screen.getByRole("dialog")).getAllByRole("checkbox").map((o) => o.getAttribute("value"))).toEqual([propia.idMascota]);
 });
 it.each([500, "red"] as const)("PR15: error %s al guardar conserva formulario y permite reintentar", async (caso) => {
   const fallo = caso === "red" ? new Error("Sin red") : new ApiError("No se guardó", { kind: "backend", status: caso });
@@ -240,7 +245,10 @@ it("PR14: un borrador clínico cerrado por pérdida de permisos no se reabre al 
 });
 it("PR14: revocación retira fotos y detalles de un álbum ya abierto", async () => {
   vi.mocked(listPhotosByAlbum).mockResolvedValue([foto]);
-  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={albumes()} pets={[compartida]} />, "Familia");
+  const control = albumes();
+  const ajeno = { ...recuerdo, propietarioId: compartida.propietarioId };
+  control.albums = [ajeno]; control.getAlbum = vi.fn(async () => ajeno);
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} />, "Familia");
   await userEvent.click(await screen.findByRole("button", { name: "Ver detalle de la foto" }));
   vi.mocked(consultarCuidadoCompartido).mockResolvedValue(bandeja());
   await act(async () => window.dispatchEvent(new Event("focus")));

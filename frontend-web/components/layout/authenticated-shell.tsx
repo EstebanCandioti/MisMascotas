@@ -64,7 +64,7 @@ function DatosAutenticados({ children }: PropsWithChildren) {
     if (firmaAnterior.current !== null && firmaAnterior.current !== firmaVinculos) void originales.reload();
     firmaAnterior.current = firmaVinculos;
   }, [cuidado.consultado, firmaVinculos, originales.reload]);
-  const albumsOriginales = useAlbums(true, petsController);
+  const albumsOriginales = useAlbums(true, `${user?.idUsuario}:${firmaVinculos}`);
   const remindersOriginales = useReminders(true, petsController);
   const clinicosOriginales = useClinicalEvents(true, petsController);
   const visible = (mascotaId: string) => {
@@ -72,7 +72,7 @@ function DatosAutenticados({ children }: PropsWithChildren) {
     // Un álbum histórico puede referirse a una mascota eliminada y seguir siendo consultable.
     return !cuidado.consultado || !propietarioId || obtenerPerfilSobreMascota(user?.idUsuario, { idMascota: mascotaId, propietarioId }, cuidado.vinculos) !== "sinAcceso";
   };
-  const albumsController = { ...albumsOriginales, albums: albumsOriginales.albums.filter((a) => visible(a.mascotaId)) };
+  const albumsController = { ...albumsOriginales, albums: albumsOriginales.albums.filter((a) => !cuidado.consultado || obtenerPerfilSobreMascota(user?.idUsuario, { idMascota: a.mascotaId, propietarioId: a.propietarioId }, cuidado.vinculos) !== "sinAcceso") };
   const remindersController = { ...remindersOriginales, reminders: remindersOriginales.reminders.filter((a) => visible(a.mascotaId)) };
   const clinicalEventsController = { ...clinicosOriginales, events: clinicosOriginales.events.filter((a) => visible(a.mascotaId)) };
   const userName = user?.nombre ?? "Usuario";

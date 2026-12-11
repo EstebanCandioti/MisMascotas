@@ -293,3 +293,17 @@ El ejecutor `python -B scripts/verificar-respuesta-invitaciones-aislado.py` comp
 Entrega en `correcciones/frontend-cuidado-compartido`, sin merge a `frontend`. El workflow se ejecuta por push tanto en `frontend` como en esta rama de revisión. La suite incluye las cuatro suites de cuidado compartido (71 casos), junto al contraste del DTO Aceptacion; el manifiesto exige 242 regresiones en total. El resumen agrupa Cuidado compartido como módulo propio, de modo que sus fallos y aprobaciones figuren también en el artifact y resumen de GitHub.
 
 Se conserva el pin `f0503a4e41bf105a884c4205d014cad6e6132c2f` del backend. Las cuentas, credenciales QA y el diagnóstico exploratorio de foco/desconexión quedan en carpetas ignoradas por Git. El posible cierre de sesión ante una desconexión durante refresh se mantiene fuera de estos tickets; no se modificó esa lógica ni se incorporó el diagnóstico a la suite de esta entrega.
+
+
+## WEB-ALB-02/03 — Varias mascotas y recuerdos (cierre 11/12/2026)
+El contrato nuevo se fija en `0a650d7bdda2913e20f807f319ea74de4f02460c`, rama backend `feature/albumes-multiples-mascotas`. La web usa `GET /albumes`, `POST /albumes` con `mascotaIds` y `PUT /albumes/{id}` solo de texto. El lector estático compara tanto arreglos de UUID como los campos de cada `AlbumMascotaResponseDTO`, sin omitir controles de null/ausencia.
+
+La rama `correcciones/frontend-albumes-multiples` se agrega al workflow. El manifiesto exige **306 regresiones en 27 archivos**, incluidas selección múltiple, mascota retirada, homónimos, alta pendiente, respuestas lentas, recuerdos sin fichas activas, nueva sesión, permisos y prioridad de 403/404 sobre fotos paralelas. Se ejecuta la suite completa una vez y se contrasta su informe; no se agrega Docker al job del front.
+
+Resultado local final: **819 aprobadas, 9 omisiones anteriores, 0 fallos, 65 archivos**. TypeScript y ESLint aprobados; 27 pruebas de autenticación aprobadas; `npm run build:windows` aprobado. El verificador exige 306/306 y rechaza un informe al que le falte ALB-M01.
+
+Backend: regresión acumulada de 1.332 casos, con 1.312 aprobados y 20 omitidos de integraciones opcionales de pagos/auditoría que no se habilitaron; cero fallos/errores. La clase modificada `AlbumDescubrimientoPostgresIT` pasó sus 36 casos y ya pertenece al grupo B de la CI backend. No se debilitaron comprobaciones por los errores iniciales de preparación del entorno; se corrigieron perfil y nombre de base y se repitieron esas clases.
+
+Complemento HTTP real: 75 respuestas esperadas con JAR/PostgreSQL exclusivos, registros y 2FA reales. Incluye las dos mascotas eliminadas, login nuevo, Free/Premium, lectura Familia/Cuidador, revocación y abandono. [Evidencia sin tokens](evidencias/web-alb-02-03-2026-12-10.json). [Recorrido manual](../qa-web-alb-02-03.md). No equivale a QA visual ejecutado en navegador.
+
+Los commits permanecen locales. Publicar primero el commit backend y luego la rama web: la CI remota debe poder descargar `BACKEND_REF`. El hook local preexistente de post-commit actualizó el QA habitual del backend con respaldo y preservando el volumen; esa actualización fue posterior a las pruebas aisladas.

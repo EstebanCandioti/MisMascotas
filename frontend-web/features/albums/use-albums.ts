@@ -1,16 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-
-import {
-  createAlbum as createAlbumRequest,
-  deleteAlbum as deleteAlbumRequest,
-  getAlbum as getAlbumRequest,
-  listAlbumsByPet,
-  updateAlbum as updateAlbumRequest,
-} from "@/features/albums/api";
-import type { Album, AlbumRequest, AlbumsStatus } from "@/features/albums/types";
-import type { PetsController } from "@/features/pets/use-pets";
+import { createAlbum as createAlbumRequest, deleteAlbum as deleteAlbumRequest,
+  getAlbum as getAlbumRequest, listAlbums, updateAlbum as updateAlbumRequest } from "./api";
+import type { Album, AlbumRequest, AlbumEditRequest, AlbumsStatus } from "./types";
 import { type ApiError, normalizeApiError } from "@/lib/api/api-error";
 
 export type AlbumsController = {
@@ -18,109 +11,111 @@ export type AlbumsController = {
   status: AlbumsStatus;
   error: ApiError | null;
   reload: () => Promise<void>;
-  getAlbum: (id: string) => Promise<Album>;
+  getAlbum: (id: string, signal?: AbortSignal) => Promise<Album>;
   createAlbum: (request: AlbumRequest) => Promise<Album>;
-  updateAlbum: (id: string, request: AlbumRequest) => Promise<Album>;
+  updateAlbum: (id: string, request: AlbumEditRequest) => Promise<Album>;
   deleteAlbum: (id: string) => Promise<void>;
   changePhotoCount: (id: string, delta: number) => void;
 };
 
-function sortAlbums(albums: Album[]): Album[] {
-  return [...albums].sort((left, right) => right.creadoEn.localeCompare(left.creadoEn));
-}
-
-export function useAlbums(enabled: boolean, petsController: PetsController): AlbumsController {
-  const { pets, status: petsStatus, error: petsError } = petsController;
+/** El listado global conserva recuerdos aunque ya no existan mascotas activas. */
+export function useAlbums(enabled: boolean, claveAcceso = ""): AlbumsController {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [status, setStatus] = useState<AlbumsStatus>("idle");
   const [error, setError] = useState<ApiError | null>(null);
-  const enabledRef = useRef(enabled);
-  const petsRef = useRef(pets);
-  const petIdsKey = pets.map((pet) => pet.idMascota).sort().join(",");
+  const vigente = useRef(false);
+  const generacion = useRef(0);
+  const cicloAcceso = useRef(0);
+  const consulta = useRef<{ abortar: AbortController; promesa: Promise<void> } | null>(null);
 
-  useEffect(() => {
-    petsRef.current = pets;
-  }, [pets]);
+  const invalidar = useCallback(() => {
+    generacion.current++;
+    consulta.current?.abortar.abort();
+    consulta.current = null;
+  }, []);
 
-  const reload = useCallback(async () => {
-    if (!enabledRef.current) return;
-    if (petsStatus === "error") {
-      setError(petsError);
-      setStatus("error");
-      return;
-    }
-    if (petsStatus !== "success") {
-      setStatus("loading");
-      return;
-    }
-    if (!petIdsKey) {
-      setAlbums([]);
-      setError(null);
-      setStatus("success");
-      return;
-    }
-
+  const reload = useCallback((): Promise<void> => {
+    if (!vigente.current) return Promise.resolve();
+    if (consulta.current) return consulta.current.promesa;
+    const ciclo = generacion.current;
+    const abortar = new AbortController();
     setStatus("loading");
     setError(null);
-    try {
-      const result = await Promise.all(petsRef.current.map((pet) => listAlbumsByPet(pet.idMascota)));
-      if (!enabledRef.current) return;
-      setAlbums(sortAlbums(result.flat()));
-      setStatus("success");
-    } catch (caught) {
-      if (!enabledRef.current) return;
-      setError(normalizeApiError(caught));
-      setStatus("error");
-    }
-  }, [petIdsKey, petsError, petsStatus]);
+    const promesa = (async () => {
+      try {
+        const resultado = await listAlbums(abortar.signal);
+        if (!vigente.current || ciclo !== generacion.current) return;
+        // El servidor define también el desempate entre fechas iguales.
+        setAlbums(resultado);
+        setStatus("success");
+      } catch (caught) {
+        if (!vigente.current || ciclo !== generacion.current) return;
+        setError(normalizeApiError(caught));
+        setStatus("error");
+      } finally {
+        if (ciclo === generacion.current) consulta.current = null;
+      }
+    })();
+    consulta.current = { abortar, promesa };
+    return promesa;
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    enabledRef.current = enabled;
+    vigente.current = enabled;
+    let activo = true;
     queueMicrotask(() => {
-      if (!active) return;
+      if (!activo) return;
       if (enabled) void reload();
-      else {
-        setAlbums([]);
-        setError(null);
-        setStatus("idle");
-      }
+      else { setAlbums([]); setError(null); setStatus("idle"); }
     });
-    return () => { active = false; };
-  }, [enabled, reload]);
+    const foco = () => { void reload(); };
+    const visibilidad = () => { if (document.visibilityState === "visible") foco(); };
+    window.addEventListener("focus", foco);
+    document.addEventListener("visibilitychange", visibilidad);
+    return () => {
+      activo = false;
+      vigente.current = false;
+      cicloAcceso.current++;
+      invalidar();
+      window.removeEventListener("focus", foco);
+      document.removeEventListener("visibilitychange", visibilidad);
+    };
+  }, [enabled, claveAcceso, reload, invalidar]);
 
-  const replaceAlbum = useCallback((updated: Album) => {
-    setAlbums((current) => sortAlbums(current.map((album) => album.idAlbum === updated.idAlbum ? updated : album)));
-    return updated;
-  }, []);
-
-  const getAlbum = useCallback(async (id: string) => replaceAlbum(await getAlbumRequest(id)), [replaceAlbum]);
-
+  const refrescarConfirmado = useCallback(async () => {
+    invalidar();
+    await reload();
+  }, [invalidar, reload]);
   const createAlbum = useCallback(async (request: AlbumRequest) => {
-    const created = await createAlbumRequest(request.mascotaId, request);
-    setAlbums((current) => sortAlbums([...current, created]));
-    setStatus("success");
-    await reload();
+    const ciclo = cicloAcceso.current;
+    const created = await createAlbumRequest(request);
+    if (vigente.current && ciclo === cicloAcceso.current) {
+      setAlbums((current) => [created, ...current]);
+      await refrescarConfirmado();
+    }
     return created;
-  }, [reload]);
-
-  const updateAlbum = useCallback(async (id: string, request: AlbumRequest) => {
-    const updated = replaceAlbum(await updateAlbumRequest(id, request));
-    await reload();
+  }, [refrescarConfirmado]);
+  const updateAlbum = useCallback(async (id: string, request: AlbumEditRequest) => {
+    const ciclo = cicloAcceso.current;
+    const updated = await updateAlbumRequest(id, request);
+    if (vigente.current && ciclo === cicloAcceso.current) {
+      setAlbums((current) => current.map((album) => album.idAlbum === id ? updated : album));
+      await refrescarConfirmado();
+    }
     return updated;
-  }, [reload, replaceAlbum]);
-
+  }, [refrescarConfirmado]);
   const deleteAlbum = useCallback(async (id: string) => {
+    const ciclo = cicloAcceso.current;
     await deleteAlbumRequest(id);
-    setAlbums((current) => current.filter((album) => album.idAlbum !== id));
-    await reload();
-  }, [reload]);
-
+    if (vigente.current && ciclo === cicloAcceso.current) {
+      setAlbums((current) => current.filter((album) => album.idAlbum !== id));
+      await refrescarConfirmado();
+    }
+  }, [refrescarConfirmado]);
   const changePhotoCount = useCallback((id: string, delta: number) => {
     setAlbums((current) => current.map((album) => album.idAlbum === id
-      ? { ...album, cantidadFotos: Math.max(0, album.cantidadFotos + delta) }
-      : album));
+      ? { ...album, cantidadFotos: Math.max(0, album.cantidadFotos + delta) } : album));
   }, []);
-
-  return { albums, status, error, reload, getAlbum, createAlbum, updateAlbum, deleteAlbum, changePhotoCount };
+  // El detalle pertenece a su pantalla: una respuesta tardía no modifica el listado.
+  return { albums, status, error, reload, getAlbum: getAlbumRequest, createAlbum, updateAlbum, deleteAlbum, changePhotoCount };
 }

@@ -64,7 +64,7 @@ it("una respuesta tardía de una foto cerrada no sustituye la segunda foto elegi
     albums: [recuerdo], status: "success", error: null, reload: vi.fn(async () => {}), getAlbum: vi.fn(async () => recuerdo),
     createAlbum: vi.fn(async () => recuerdo), updateAlbum: vi.fn(async () => recuerdo), deleteAlbum: vi.fn(async () => {}), changePhotoCount: vi.fn(),
   };
-  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} pets={[propia]} />);
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} />);
   const usuario = userEvent.setup();
   await waitFor(() => expect(screen.getAllByRole("button", { name: "Ver detalle de la foto" })).toHaveLength(2));
   await usuario.click(screen.getAllByRole("button", { name: "Ver detalle de la foto" })[0]!);
@@ -83,7 +83,7 @@ it("cerrar el visor cancela su GET y no lo reabre aunque el transporte ignore ab
   const recuerdo = { ...album, mascotaId: ID_MASCOTA };
   const control: AlbumsController = { albums: [recuerdo], status: "success", error: null, reload: vi.fn(async () => {}),
     getAlbum: vi.fn(async () => recuerdo), createAlbum: vi.fn(async () => recuerdo), updateAlbum: vi.fn(async () => recuerdo), deleteAlbum: vi.fn(async () => {}), changePhotoCount: vi.fn() };
-  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} pets={[propia]} />);
+  await mostrar(<AlbumDetailView id={recuerdo.idAlbum} controller={control} />);
   await userEvent.click(await screen.findByRole("button", { name: "Ver detalle de la foto" }));
   const signal = vi.mocked(getPhoto).mock.calls[0]![1]!;
   await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cerrar" }));

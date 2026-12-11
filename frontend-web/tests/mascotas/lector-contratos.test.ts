@@ -18,7 +18,7 @@ describe("El lector de contratos falla ante cambios incompatibles", () => {
   });
   it("no tolera una clase o estructura Java desconocida", () => {
     expect(() => analizarRecordJava("class Ejemplo {}", "Ejemplo", {})).toThrow(/record/);
-    expect(() => analizarRecordJava("record Ejemplo(List<String> nombre) {}", "Ejemplo", {})).toThrow(/no soportado/);
+    expect(() => analizarRecordJava("record Ejemplo(Map<String> nombre) {}", "Ejemplo", {})).toThrow(/no soportado/);
   });
   it("no omite un creador delegado ni una inclusión de null sin revisión", () => {
     expect(() => analizarRecordJava("record Ejemplo(String nombre) { @JsonCreator(mode = JsonCreator.Mode.DELEGATING) static Ejemplo crear() {} }", "Ejemplo", {})).toThrow(/delegado/);
@@ -44,4 +44,19 @@ describe("El lector de contratos falla ante cambios incompatibles", () => {
     const invalido: Campo = { ...objeto, variantes: [[{ ...texto, nombre: "otro" }]] };
     expect(() => validarCampo(objeto, invalido, politica)).toThrow();
   });
+});
+
+it("lee colecciones de UUID y detecta elementos incompatibles", () => {
+  const [lista] = analizarRecordJava("record Ejemplo(@NotEmpty List<@NotNull UUID> mascotaIds) {}", "Ejemplo", { solicitud: true });
+  expect(lista?.tipos).toEqual(["array"]);
+  expect(lista?.elemento?.tipos).toEqual(["string"]);
+  expect(() => validarCampo(lista!, { ...lista!, elemento: { ...lista!.elemento!, tipos: ["number"] } }, { solicitud: true })).toThrow();
+  expect(() => validarCampo(lista!, { ...lista!, elemento: { ...lista!.elemento!, nullable: true } }, { solicitud: true })).toThrow();
+});
+it("compara campos de cada objeto de una colección", () => {
+  const opciones: Politica = { objetos: { mascotas: { dto: "MascotaDTO" } } };
+  const [lista] = analizarRecordJava("record Ejemplo(List<MascotaDTO> mascotas) {}", "Ejemplo", opciones, () => [texto]);
+  expect(() => validarCampo(lista!, lista!, opciones)).not.toThrow();
+  const elemento = { ...lista!.elemento!, variantes: [[{ ...texto, tipos: ["number"] }]] };
+  expect(() => validarCampo(lista!, { ...lista!, elemento }, opciones)).toThrow();
 });

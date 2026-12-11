@@ -3,7 +3,7 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-export type Campo = { nombre: string; tipos: string[]; nullable: boolean; opcional: boolean; admiteUndefined?: boolean; variantes?: Campo[][] };
+export type Campo = { nombre: string; tipos: string[]; nullable: boolean; opcional: boolean; admiteUndefined?: boolean; variantes?: Campo[][]; elemento?: Campo };
 export type Politica = {
   nulos?: string[]; locales?: string[]; solicitud?: boolean; directorio?: "DTO" | "Exception";
   sinNull?: string[]; obligatorios?: string[];
@@ -74,9 +74,11 @@ export function analizarRecordJava(texto: string, dto: string, politica: Politic
     boolean: "boolean", Boolean: "boolean", int: "number", Integer: "number", long: "number", Long: "number",
     BigDecimal: "number", Double: "number", double: "number" };
   const campos = componentes.filter((componente) => !/@JsonIgnore\b/.test(componente)).map((componente) => {
-    const partes = /^(\w+)\s+(\w+)$/.exec(sinAnotaciones(componente));
+    const partes = /^(\w+(?:<\s*\w+\s*>)?)\s+(\w+)$/.exec(sinAnotaciones(componente));
     if (!partes) throw new Error(`Componente Java no soportado: ${componente}`);
-    const tipo = partes[1]!;
+    const declaracionTipo = partes[1]!;
+    const lista = /^List<\s*(\w+)\s*>$/.exec(declaracionTipo);
+    const tipo = lista?.[1] ?? declaracionTipo;
     const nombre = partes[2]!;
     const objeto = politica.objetos?.[nombre];
     if (!tipos[tipo] && (!objeto || objeto.dto !== tipo || !resolver)) {
@@ -86,10 +88,11 @@ export function analizarRecordJava(texto: string, dto: string, politica: Politic
     const omiteNull = /@JsonInclude\(JsonInclude.Include.NON_NULL\)/.test(componente);
     if (/@JsonInclude/.test(componente) && !omiteNull) throw new Error("Política JsonInclude no soportada: " + nombre);
     const obligatorio = /@Not(?:Null|Blank|Empty)\b/.test(componente) || /^(boolean|int|long|double)$/.test(tipo) || Boolean(politica.obligatorios?.includes(nombre));
-    return { nombre, tipos: [tipos[tipo] ?? "object"],
+    const elemento: Campo = { nombre: "elemento", tipos: [tipos[tipo] ?? "object"], nullable: false, opcional: false, ...(objeto ? { variantes: [resolver!(objeto.dto, objeto)] } : {}) };
+    return { nombre, tipos: [lista ? "array" : tipos[tipo] ?? "object"],
       nullable: politica.solicitud ? !obligatorio && !politica.sinNull?.includes(nombre) : !omiteNull && Boolean(politica.nulos?.includes(nombre)),
       opcional: politica.solicitud ? !obligatorio : omiteNull,
-      ...(objeto ? { variantes: [resolver!(objeto.dto, objeto)] } : {}) };
+      ...(lista ? { elemento } : objeto ? { variantes: [resolver!(objeto.dto, objeto)] } : {}) };
   });
   const propiedades = [...fuente.matchAll(/@JsonProperty\("([^"]+)"\)/g)].map((m) => m[1]).sort();
   if (propiedades.length && JSON.stringify(propiedades) !== JSON.stringify(campos.map((c) => c.nombre).sort())) {
@@ -120,16 +123,37 @@ function camposTs(tipo: ts.Type, declaracion: ts.Node, locales: string[] = [], n
       const tipoCampo = comprobador.getTypeOfSymbolAtLocation(propiedad, declaracion);
       const partes = tipoCampo.isUnion() ? tipoCampo.types : [tipoCampo];
       const noNulas = partes.filter((p) => !(p.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Never)));
-      const objetos = noNulas.filter((p) => Boolean(p.flags & ts.TypeFlags.Object));
+      const arreglos = noNulas.filter((p) => comprobador.isArrayType(p));
+      const objetos = noNulas.filter((p) => Boolean(p.flags & ts.TypeFlags.Object) && !comprobador.isArrayType(p));
       const tipos = noNulas.map((p) => {
         if (p.flags & ts.TypeFlags.StringLike) return "string";
         if (p.flags & ts.TypeFlags.NumberLike) return "number";
         if (p.flags & ts.TypeFlags.BooleanLike) return "boolean";
+        if (comprobador.isArrayType(p)) return "array";
         if (p.flags & ts.TypeFlags.Object) return "object";
         throw new Error(`Tipo TS no soportado en ${propiedad.name}: ${comprobador.typeToString(p)}`);
       });
+      const arreglo = arreglos[0];
+      let elemento: Campo | undefined;
+      if (arreglo) {
+        const tipoElemento = comprobador.getTypeArguments(arreglo as ts.TypeReference)[0];
+        if (!tipoElemento) throw new Error("Arreglo sin elemento: " + propiedad.name);
+        const partesElemento = tipoElemento.isUnion() ? tipoElemento.types : [tipoElemento];
+        const valores = partesElemento.filter((p) => !(p.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)));
+        const tiposElemento = valores.map((p) => {
+          if (p.flags & ts.TypeFlags.StringLike) return "string";
+          if (p.flags & ts.TypeFlags.NumberLike) return "number";
+          if (p.flags & ts.TypeFlags.BooleanLike) return "boolean";
+          if (p.flags & ts.TypeFlags.Object) return "object";
+          throw new Error("Elemento no soportado: " + comprobador.typeToString(p));
+        });
+        elemento = { nombre: "elemento", tipos: [...new Set(tiposElemento)], nullable: partesElemento.some((p) => Boolean(p.flags & ts.TypeFlags.Null)),
+          opcional: false, admiteUndefined: partesElemento.some((p) => Boolean(p.flags & ts.TypeFlags.Undefined)),
+          ...(tiposElemento.includes("object") ? { variantes: valores.flatMap((p) => camposTs(p, declaracion, [], nivel + 1)) } : {}) };
+      }
       return { nombre: propiedad.name, tipos: [...new Set(tipos)], nullable: partes.some((p) => Boolean(p.flags & ts.TypeFlags.Null)),
         opcional: Boolean(propiedad.flags & ts.SymbolFlags.Optional), admiteUndefined: partes.some((p) => Boolean(p.flags & ts.TypeFlags.Undefined)),
+        ...(elemento ? { elemento } : {}),
         ...(objetos.length ? { variantes: objetos.flatMap((objeto) => camposTs(objeto, declaracion, [], nivel + 1)) } : {}) };
     }));
 }
@@ -145,6 +169,15 @@ export function validarCampo(esperado: Campo, campo: Campo | undefined, politica
     expect(campo.tipos).toEqual(esperado.tipos);
     expect(campo.nullable).toBe(esperado.nullable);
     expect(campo.opcional).toBe(esperado.opcional);
+  }
+  if (campo.tipos.includes("array")) {
+    if (!esperado.elemento || !campo.elemento) throw new Error("Arreglo no soportado: " + esperado.nombre);
+    // La política del DTO describe los objetos que contiene la colección.
+    const politicaElemento = politica.objetos?.[esperado.nombre];
+    validarCampo(esperado.elemento, campo.elemento, {
+      ...politica,
+      ...(politicaElemento ? { objetos: { elemento: politicaElemento } } : {}),
+    });
   }
   if (campo.tipos.includes("object")) {
     if (!esperado.variantes || !campo.variantes) throw new Error("Objeto no soportado: " + esperado.nombre);

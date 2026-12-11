@@ -1,8 +1,8 @@
 import type { Photo, PhotoRequest } from "@/features/photos/types";
 import { apiRequest } from "@/lib/api/api-client";
 
-export function listPhotosByAlbum(albumId: string): Promise<Photo[]> {
-  return apiRequest(`/albumes/${encodeURIComponent(albumId)}/fotos`, { authenticated: true });
+export function listPhotosByAlbum(albumId: string, signal?: AbortSignal): Promise<Photo[]> {
+  return apiRequest(`/albumes/${encodeURIComponent(albumId)}/fotos`, { authenticated: true, ...(signal ? { signal } : {}) });
 }
 
 export function getPhoto(id: string, signal?: AbortSignal): Promise<Photo> {

@@ -18,7 +18,7 @@ async function enviar() { await userEvent.click(screen.getByRole("button", { nam
 it("convierte descripción vacía a null y conserva mascota y Unicode", async () => {
   const { guardar } = preparar(); nombre("  Recuerdos 🐾  ");
   await enviar();
-  expect(guardar).toHaveBeenCalledExactlyOnceWith({ nombre: "Recuerdos 🐾", descripcion: null, mascotaId: mascota().idMascota });
+  expect(guardar).toHaveBeenCalledExactlyOnceWith({ nombre: "Recuerdos 🐾", descripcion: null, mascotaIds: [mascota().idMascota] });
 });
 it.each(["", "   "])("nombre vacío o espacios (%j) no guarda", async (valor) => {
   const { guardar } = preparar(); nombre(valor); await enviar(); expect(guardar).not.toHaveBeenCalled();
@@ -34,9 +34,10 @@ it("rechaza 151 caracteres sin truncar el nombre ingresado", async () => {
   expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("a".repeat(151));
   expect(screen.getByRole("alert").textContent).toContain("150");
 });
-it("edición conserva la asociación aunque el select esté deshabilitado", async () => {
+it("edición conserva las asociaciones sin ofrecer cambiarlas", async () => {
   const { guardar } = preparar(true); nombre("Renombrado"); await enviar();
-  expect(guardar.mock.calls[0]?.[0].mascotaId).toBe(album.mascotaId);
+  expect(guardar.mock.calls[0]?.[0].mascotaIds).toEqual(album.mascotas.map((m) => m.mascotaId));
+  expect(screen.queryByRole("checkbox")).toBeNull();
 });
 it("un rechazo conserva los datos y permite reintentar", async () => {
   const { guardar } = preparar(); guardar.mockRejectedValueOnce(new Error("No disponible")); nombre("Recuerdos");

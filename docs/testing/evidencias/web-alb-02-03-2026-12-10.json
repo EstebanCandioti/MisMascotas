@@ -1,0 +1,481 @@
+{
+  "casos": 75,
+  "resultados": [
+    {
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/register",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/mascotas",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/mascotas",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/mascotas",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 400,
+      "obtenido": 400
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 400,
+      "obtenido": 400
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 400,
+      "obtenido": 400
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 404,
+      "obtenido": 404
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 400,
+      "obtenido": 400
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/albumes/b4544e19-d562-4d04-be66-a60bab6989c9",
+      "esperado": 204,
+      "obtenido": 204
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 400,
+      "obtenido": 400
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/albumes/32f7b171-2b37-42c0-bf99-8db888efece9",
+      "esperado": 204,
+      "obtenido": 204
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes",
+      "esperado": 400,
+      "obtenido": 400
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/albumes/44bd3659-7220-4899-9171-f64db62df82a",
+      "esperado": 204,
+      "obtenido": 204
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8/fotos",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/5715a62a-2ca8-49c3-ae9d-7f5a88928d3e/aceptar",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones",
+      "esperado": 201,
+      "obtenido": 201
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/invitaciones/21aefe05-8359-445d-962b-5008dc35a250/aceptar",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/mascotas/0613f280-e8c9-4203-bff8-f8a14117ce30",
+      "esperado": 204,
+      "obtenido": 204
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/mascotas/0613f280-e8c9-4203-bff8-f8a14117ce30",
+      "esperado": 404,
+      "obtenido": 404
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8/fotos",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8/fotos",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8/fotos",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/mascotas/1b463ea2-e1a7-48ae-a5da-ba366b2ee247",
+      "esperado": 204,
+      "obtenido": 204
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/mascotas",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/login",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/auth/verificar-codigo",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/cuidado-compartido/accesos/17a93d50-6020-4631-8cdb-ba4e35e6a514",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/cuidado-compartido/accesos/d154b613-4c11-422d-8554-fe6894b6dcd4/salir",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/fotos/e67b7ccb-3cc8-4cb1-a64d-e83b9c37d46d",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/fotos/e67b7ccb-3cc8-4cb1-a64d-e83b9c37d46d",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 200,
+      "obtenido": 200
+    },
+    {
+      "metodo": "PUT",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8/fotos",
+      "esperado": 403,
+      "obtenido": 403
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/fotos/e67b7ccb-3cc8-4cb1-a64d-e83b9c37d46d",
+      "esperado": 204,
+      "obtenido": 204
+    },
+    {
+      "metodo": "DELETE",
+      "ruta": "/albumes/407a085e-b49d-4935-821d-02de6590dce8",
+      "esperado": 204,
+      "obtenido": 204
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/albumes",
+      "esperado": 200,
+      "obtenido": 200
+    }
+  ],
+  "backendCommit": "0a650d7bdda2913e20f807f319ea74de4f02460c",
+  "entorno": "JAR y PostgreSQL exclusivos, puertos locales dinámicos, sin servicios de pago externos",
+  "fechaEjecucion": "2026-12-10",
+  "alcance": "HTTP real; los formularios y contextos se verifican por separado con Vitest y Testing Library",
+  "backend": {
+    "total": 1332,
+    "aprobadas": 1312,
+    "omitidasOpcionales": 20,
+    "fallos": 0,
+    "errores": 0
+  },
+  "web": {
+    "archivos": 65,
+    "total": 828,
+    "aprobadas": 819,
+    "omitidasPrevias": 9,
+    "fallos": 0
+  },
+  "auth": {
+    "aprobadas": 27,
+    "fallos": 0
+  },
+  "regresionesObligatorias": 306,
+  "typescript": "aprobado",
+  "eslint": "aprobado",
+  "buildWindows": "aprobado"
+}

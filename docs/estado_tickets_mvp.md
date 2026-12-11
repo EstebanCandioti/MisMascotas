@@ -35,7 +35,7 @@ Actualizado el 10 de diciembre de 2026. Este listado actualiza el estado de los 
 | 08 — Presentación y demo | DEM-01 | Por confirmar | Confirmar cuentas, roles y datos de la demostración. |
 | 08 — Presentación y demo | DEM-02 | Por confirmar | Confirmar ensayo y alternativa para pagos sin conexión al proveedor. |
 | 09 — Nombre y recuerdos | WEB-ALB-02 | Implementado; falta QA | Validación de 150 puntos de código Unicode sin truncamiento integrada; falta el recorrido con backend real indicado en el plan. |
-| 09 — Nombre y recuerdos | WEB-ALB-03 | Pendiente | Permitir encontrar y mostrar los álbumes de mascotas eliminadas después de recargar o iniciar otra sesión, conservando accesos. |
+| 09 — Nombre y recuerdos | WEB-ALB-03 | Implementado y probado automáticamente; QA visual pendiente | Descubrimiento global, varias mascotas propias y recuerdos tras borrar, recargar o iniciar otra sesión. Ver `qa-web-alb-02-03.md`; publicación de ambas ramas pendiente. |
 | 10 — Desactivación | WEB-AUT-03 | Cerrado | Decisión de alcance confirmada por Esteban. |
 | 10 — Desactivación | WEB-AUT-04 | Cerrado | Integración confirmada por Esteban. |
 

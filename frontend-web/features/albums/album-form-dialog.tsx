@@ -1,7 +1,8 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 
+import { etiquetarMascotas } from "./etiquetas-mascotas";
 import type { Album, AlbumRequest } from "@/features/albums/types";
 import type { Pet } from "@/features/pets/types";
 import { getApiErrorMessage } from "@/lib/api/api-error";
@@ -18,18 +19,26 @@ export function AlbumFormDialog({ pets, album, initialPetId, onClose, onSave }: 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const editing = Boolean(album);
-  const selectedPetId = album?.mascotaId ?? (pets.some((p) => p.idMascota === initialPetId) ? initialPetId : pets[0]?.idMascota) ?? "";
+  const [seleccionadas, setSeleccionadas] = useState<string[]>(() => album
+    ? album.mascotas.map((mascota) => mascota.mascotaId)
+    : [pets.some((p) => p.idMascota === initialPetId) ? initialPetId! : pets[0]?.idMascota ?? ""].filter(Boolean));
+  const enviando = useRef(false);
+  const nombresMascotas = useRef(new Map<string, string>());
+  for (const pet of pets) nombresMascotas.current.set(pet.idMascota, pet.nombre);
+  const opciones = etiquetarMascotas(pets.map((pet) => ({ mascotaId: pet.idMascota, nombreMascota: pet.nombre })));
+  const noDisponibles = seleccionadas.filter((id) => !pets.some((pet) => pet.idMascota === id));
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (enviando.current) return;
     const values = new FormData(event.currentTarget);
     const nombre = String(values.get("nombre") ?? "");
     const request: AlbumRequest = {
       nombre: nombre.trim(),
       descripcion: String(values.get("descripcion") ?? "").trim() || null,
-      mascotaId: album?.mascotaId ?? String(values.get("mascotaId") ?? ""),
+      mascotaIds: seleccionadas,
     };
-    if (!request.nombre || !request.mascotaId || (!album && !pets.some((p) => p.idMascota === request.mascotaId))) {
+    if (!request.nombre || !request.mascotaIds.length || (!album && !request.mascotaIds.every((id) => pets.some((p) => p.idMascota === id)))) {
       setError("Completá el nombre y seleccioná una mascota.");
       return;
     }
@@ -40,12 +49,14 @@ export function AlbumFormDialog({ pets, album, initialPetId, onClose, onSave }: 
       return;
     }
 
+    enviando.current = true;
     setSubmitting(true);
     setError("");
     try {
       await onSave(request);
     } catch (caught) {
       setError(getApiErrorMessage(caught));
+      enviando.current = false;
       setSubmitting(false);
     }
   };
@@ -60,13 +71,22 @@ export function AlbumFormDialog({ pets, album, initialPetId, onClose, onSave }: 
           </div>
         </header>
         <form className="modal-form" onSubmit={(event) => void submit(event)}>
-          <label>Mascota
-            <select name="mascotaId" defaultValue={selectedPetId} disabled={editing || submitting} required>
-              <option value="" disabled>Seleccioná una mascota</option>
-              {pets.map((pet) => <option key={pet.idMascota} value={pet.idMascota}>{pet.nombre}</option>)}
-            </select>
-          </label>
-          {editing && <p className="form-hint">La asociación con la mascota no se puede cambiar.</p>}
+          <fieldset className="album-pets-fieldset" disabled={submitting}>
+            <legend>Mascotas del álbum</legend>
+            {album ? <>
+              {etiquetarMascotas(album.mascotas).map((mascota) => <p key={mascota.mascotaId}>{mascota.etiqueta}{mascota.mascotaEliminada ? " · Recuerdos" : ""}</p>)}
+              <p className="form-hint">Las mascotas asociadas no se pueden cambiar.</p>
+            </> : opciones.map((pet) => <label className="pet-checkbox-row" key={pet.mascotaId}>
+              <input type="checkbox" name="mascotaIds" value={pet.mascotaId} checked={seleccionadas.includes(pet.mascotaId)}
+                onChange={(event) => setSeleccionadas((actuales) => event.target.checked ? [...actuales, pet.mascotaId] : actuales.filter((id) => id !== pet.mascotaId))} />
+              {pet.etiqueta}
+            </label>)}
+            {!album && noDisponibles.map((id) => <label className="pet-checkbox-row" key={id}>
+              <input type="checkbox" checked onChange={() => setSeleccionadas((actuales) => actuales.filter((actual) => actual !== id))} />
+              {nombresMascotas.current.get(id) ?? "Mascota seleccionada"} · No disponible
+            </label>)}
+            {!album && <p className="form-hint">Elegí una o varias mascotas propias. La selección queda fija al crear el álbum.</p>}
+          </fieldset>
           <label>Nombre
             <input name="nombre" defaultValue={album?.nombre ?? ""} disabled={submitting} required autoFocus />
           </label>

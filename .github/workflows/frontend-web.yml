@@ -2,7 +2,7 @@ name: Frontend web - contratos y pruebas
 
 on:
   push:
-    branches: [frontend, correcciones/frontend-cuidado-compartido]
+    branches: [frontend, correcciones/frontend-cuidado-compartido, correcciones/frontend-albumes-multiples]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # Actualizar deliberadamente al adoptar un nuevo contrato del backend.
-  BACKEND_REF: f0503a4e41bf105a884c4205d014cad6e6132c2f
+  BACKEND_REF: 0a650d7bdda2913e20f807f319ea74de4f02460c
 
 jobs:
   validar:

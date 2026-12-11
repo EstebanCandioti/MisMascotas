@@ -17,6 +17,6 @@ it("submit álbum: sin mascota no se guarda aunque se saltee required", () => {
 });
 it("submit álbum: corregir nombre conserva mascota y permite guardar", () => {
   const guardar = preparar(); enviar(); nombre("  Recuerdos QA  "); enviar();
-  expect(guardar).toHaveBeenCalledExactlyOnceWith({ nombre: "Recuerdos QA", descripcion: null, mascotaId: mascota().idMascota });
+  expect(guardar).toHaveBeenCalledExactlyOnceWith({ nombre: "Recuerdos QA", descripcion: null, mascotaIds: [mascota().idMascota] });
   expect(screen.queryByRole("alert")).toBeNull();
 });

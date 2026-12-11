@@ -352,6 +352,95 @@
         "LEC01: respuesta tardía 500 de A no reemplaza el detalle de B",
         "LEC02: desmontar cancela la lectura de la identidad anterior"
       ]
+    },
+    {
+      "archivo": "tests/albumes/multiples.test.tsx",
+      "casos": [
+        "ALB-M01: selecciona dos mascotas propias en el formulario y conserva ambas al reintentar",
+        "ALB-M02: exige al menos una mascota y permite corregir desde las casillas",
+        "ALB-M03: editar recuerdos conserva las dos asociaciones sin depender de mascotas activas",
+        "ALB-M04: evita duplicar el alta mientras responde el servidor",
+        "ALB-M05: el listado global funciona sin mascotas activas y conserva el orden del servidor",
+        "ALB-M06: foco y visibilidad comparten la misma consulta en curso",
+        "ALB-M07: una respuesta anterior a la revocación no restaura recuerdos retirados",
+        "ALB-M08: un alta confirmada no se anuncia fallida si falla la recarga",
+        "ALB-M09: perder una mascota conserva la selección y permite retirarla explícitamente",
+        "ALB-M10: una lectura previa a la eliminación no vuelve a insertar el álbum",
+        "ALB-M11: dos mascotas homónimas tienen etiquetas distintas y conservan sus UUID"
+      ]
+    },
+    {
+      "archivo": "tests/albumes/recuerdos.test.tsx",
+      "casos": [
+        "ALB-R01: descubre recuerdos con cero mascotas activas y los filtra por cualquiera de las dos",
+        "ALB-R02: un montaje nuevo descubre los mismos recuerdos sin IDs persistidos",
+        "ALB-R03: dueño Premium=true abre detalle eliminado sin consultar la ficha",
+        "ALB-R03: dueño Premium=false abre detalle eliminado sin consultar la ficha",
+        "ALB-R04: Familia consulta recuerdos y pierde acceso al revocar",
+        "ALB-R04: Cuidador consulta recuerdos y pierde acceso al revocar",
+        "ALB-R05: rechazo 403 del detalle prevalece sobre fotos concurrentes exitosas",
+        "ALB-R05: rechazo 404 del detalle prevalece sobre fotos concurrentes exitosas",
+        "ALB-R06: cambiar de álbum descarta la respuesta lenta del anterior"
+      ]
+    },
+    {
+      "archivo": "tests/albumes/api.test.ts",
+      "casos": [
+        "listado vacío conserva []",
+        "detalle conserva descripción null y cantidad de fotos cero",
+        "alta conserva Unicode, mascota y descripción null",
+        "edición conserva cada campo del request",
+        "borrado 204 sin intentar interpretar un JSON",
+        "el identificador no altera la ruta",
+        "HTTP 400 conserva código y mensaje, sin devolver éxito",
+        "HTTP 403 conserva código y mensaje, sin devolver éxito",
+        "HTTP 404 conserva código y mensaje, sin devolver éxito",
+        "HTTP 409 conserva código y mensaje, sin devolver éxito",
+        "HTTP 500 conserva código y mensaje, sin devolver éxito",
+        "una desconexión informa un error de red",
+        "listado global descubre recuerdos sin mascotas activas"
+      ]
+    },
+    {
+      "archivo": "tests/albumes/contrato.test.ts",
+      "casos": [
+        "Contrato declarado AlbumResponseDTO / Album conserva los campos públicos JSON, sin internos ni metadatos locales",
+        "Contrato declarado AlbumResponseDTO / Album idAlbum: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album nombre: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album descripcion: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album mascotaId: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album creadoPorId: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album creadoEn: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album cantidadFotos: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album nombreMascota: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album mascotaEliminada: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album propietarioId: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado AlbumResponseDTO / Album mascotas: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado CrearAlbumRequestDTO / AlbumRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+        "Contrato declarado CrearAlbumRequestDTO / AlbumRequest nombre: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado CrearAlbumRequestDTO / AlbumRequest descripcion: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado CrearAlbumRequestDTO / AlbumRequest mascotaIds: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado EditarAlbumRequestDTO / AlbumEditRequest conserva los campos públicos JSON, sin internos ni metadatos locales",
+        "Contrato declarado EditarAlbumRequestDTO / AlbumEditRequest nombre: tipo JSON, null y ausencia compatibles",
+        "Contrato declarado EditarAlbumRequestDTO / AlbumEditRequest descripcion: tipo JSON, null y ausencia compatibles"
+      ]
+    },
+    {
+      "archivo": "tests/mascotas/lector-contratos.test.ts",
+      "casos": [
+        "El lector de contratos falla ante cambios incompatibles lee el campo requerido y excluye metadatos internos",
+        "El lector de contratos falla ante cambios incompatibles requiere una política explícita y el resolver para objetos Java",
+        "El lector de contratos falla ante cambios incompatibles no tolera una clase o estructura Java desconocida",
+        "El lector de contratos falla ante cambios incompatibles no omite un creador delegado ni una inclusión de null sin revisión",
+        "El lector de contratos falla ante cambios incompatibles detecta falta, tipo, null o ausencia incompatible: undefined",
+        "El lector de contratos falla ante cambios incompatibles detecta falta, tipo, null o ausencia incompatible: {\"nombre\":\"nombre\",\"tipos\":[\"number\"],\"nullable\":false,\"opcional\":false}",
+        "El lector de contratos falla ante cambios incompatibles detecta falta, tipo, null o ausencia incompatible: {\"nombre\":\"nombre\",\"tipos\":[\"string\"],\"nullable\":true,\"opcional\":false}",
+        "El lector de contratos falla ante cambios incompatibles detecta falta, tipo, null o ausencia incompatible: {\"nombre\":\"nombre\",\"tipos\":[\"string\"],\"nullable\":false,\"opcional\":true}",
+        "El lector de contratos falla ante cambios incompatibles detecta campos borrados y agregados, incluidos los objetos",
+        "El lector de contratos falla ante cambios incompatibles compara las variantes reales del campo, no un alias desconectado",
+        "lee colecciones de UUID y detecta elementos incompatibles",
+        "compara campos de cada objeto de una colección"
+      ]
     }
   ]
 }

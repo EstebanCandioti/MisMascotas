@@ -2759,3 +2759,13 @@ p {
 .cuidado-detalle { margin-bottom: 24px; border-left: 4px solid var(--violet); }
 .cuidado-detalle .secondary-action { padding: 10px 18px; height: auto; min-height: 44px; }
 .cuidado-volver { margin-top: 18px; }
+
+/* Selección múltiple de mascotas del mismo propietario. */
+.album-pets-fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.album-pets-fieldset legend { padding: 0 6px; font-size: 12px; font-weight: 750; }
+.album-pets-fieldset .pet-checkbox-row { padding: 6px 0; }

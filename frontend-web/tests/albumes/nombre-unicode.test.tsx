@@ -5,7 +5,6 @@ import { createAlbum, updateAlbum } from "@/features/albums/api";
 import { AlbumFormDialog } from "@/features/albums/album-form-dialog";
 import type { AlbumRequest } from "@/features/albums/types";
 import { useAlbums } from "@/features/albums/use-albums";
-import { controlador } from "../mascotas/datos";
 import { configureApiAuth } from "@/lib/api/api-client";
 import { album, mascota } from "../compartido/datos";
 vi.mock("@/lib/config/api-config", () => ({ API_URL: "https://api.prueba" }));
@@ -19,7 +18,7 @@ describe.each(["alta", "edición"] as const)("WEB-ALB-02 %s", (modo) => {
   function preparar() {
     const cerrar = vi.fn();
     const guardar = vi.fn(async (request: AlbumRequest) => {
-      if (modo === "alta") await createAlbum(request.mascotaId, request);
+      if (modo === "alta") await createAlbum(request);
       else await updateAlbum(album.idAlbum, request);
     });
     render(<AlbumFormDialog pets={[mascota()]} {...(modo === "edición" ? { album } : {})} onSave={guardar} onClose={cerrar} />);
@@ -35,13 +34,13 @@ describe.each(["alta", "edición"] as const)("WEB-ALB-02 %s", (modo) => {
     nombre(valor);
     expect(screen.getByLabelText("Nombre").hasAttribute("maxlength")).toBe(false);
     await enviar();
-    const mascotaId = modo === "alta" ? mascota().idMascota : album.mascotaId;
-    expect(guardar).toHaveBeenCalledExactlyOnceWith({ nombre: valor, descripcion: null, mascotaId });
+    const mascotaIds = modo === "alta" ? [mascota().idMascota] : album.mascotas.map((m) => m.mascotaId);
+    expect(guardar).toHaveBeenCalledExactlyOnceWith({ nombre: valor, descripcion: null, mascotaIds });
     expect(servidor).toHaveBeenCalledTimes(1);
     const [url, opciones] = servidor.mock.calls[0]!;
-    expect(url).toBe(modo === "alta" ? `https://api.prueba/mascotas/${mascotaId}/albumes` : `https://api.prueba/albumes/${album.idAlbum}`);
+    expect(url).toBe(modo === "alta" ? "https://api.prueba/albumes" : `https://api.prueba/albumes/${album.idAlbum}`);
     expect(opciones?.method).toBe(modo === "alta" ? "POST" : "PUT");
-    expect(JSON.parse(String(opciones?.body))).toEqual({ nombre: valor, descripcion: null, mascotaId });
+    expect(JSON.parse(String(opciones?.body))).toEqual({ nombre: valor, descripcion: null, ...(modo === "alta" ? { mascotaIds } : {}) });
     expect(new Headers(opciones?.headers).get("Authorization")).toBe("Bearer acceso-qa");
   });
   it.each(variantes)("rechaza 151 puntos de código de $etiqueta sin truncar y permite corregir", async ({ caracter }) => {
@@ -89,15 +88,14 @@ describe.each(["alta", "edición"] as const)("WEB-ALB-02 %s", (modo) => {
 });
 
 it.each(["alta", "edición"] as const)("WEB-ALB-02 %s: un 400 conserva la lista anterior", async (modo) => {
-  const mascotas = controlador({ pets: [mascota()] });
   const servidor = vi.fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json([album]))
     .mockResolvedValueOnce(Response.json({ codigo: "ERROR_VALIDACION", mensaje: "Nombre rechazado", timestamp: "2026-12-08T12:00:00Z" }, { status: 400 }));
   vi.stubGlobal("fetch", servidor);
-  const { result } = renderHook(() => useAlbums(true, mascotas));
+  const { result } = renderHook(() => useAlbums(true));
   await waitFor(() => expect(result.current.status).toBe("success"));
   const listaAnterior = result.current.albums;
-  const solicitud = { nombre: "Nuevo nombre", descripcion: "Nueva descripción", mascotaId: album.mascotaId };
+  const solicitud = { nombre: "Nuevo nombre", descripcion: "Nueva descripción", mascotaIds: [album.mascotaId] };
   await act(async () => {
     await expect(modo === "alta" ? result.current.createAlbum(solicitud) : result.current.updateAlbum(album.idAlbum, solicitud))
       .rejects.toMatchObject({ status: 400, code: "ERROR_VALIDACION", message: "Nombre rechazado" });

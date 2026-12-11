@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/configuracion", useRout
 vi.mock("next/link", () => ({ default: ({ children, ...propiedades }: ComponentProps<"a">) => <a {...propiedades}>{children}</a> }));
 vi.mock("@/features/auth/api", () => ({ getCurrentUser: vi.fn(), login: vi.fn(), register: vi.fn(), verifyCode: vi.fn(), refreshAuthSession: vi.fn(), logoutSession: vi.fn(), reenviarCodigo: vi.fn(), obtenerEstadoCodigo: vi.fn() }));
 vi.mock("@/features/pets/api", () => ({ listPets: vi.fn() }));
-vi.mock("@/features/albums/api", () => ({ listAlbumsByPet: vi.fn() }));
+vi.mock("@/features/albums/api", () => ({ getAlbum: vi.fn(async () => album), listAlbums: vi.fn() }));
 vi.mock("@/features/reminders/api", () => ({ listRemindersByPet: vi.fn(async () => [recordatorio]) }));
 vi.mock("@/features/clinical-events/api", () => ({ listClinicalEventsByPet: vi.fn(async () => [evento]) }));
 
@@ -28,7 +28,7 @@ it("el 204 descarta los contextos privados y una respuesta antigua no se filtra 
   vi.mocked(autenticacion.getCurrentUser).mockResolvedValue({ idUsuario: "a", nombre: "Cuenta A", email: "a@prueba.local", esPremium: false });
   vi.mocked(mascotasApi.listPets).mockResolvedValueOnce([mascota({ propietarioId: "a" })]).mockResolvedValue([]);
   let completarAlbumes!: (valor: typeof album[]) => void;
-  vi.mocked(albumesApi.listAlbumsByPet).mockReturnValue(new Promise((resolve) => { completarAlbumes = resolve; }));
+  vi.mocked(albumesApi.listAlbums).mockReturnValueOnce(new Promise((resolve) => { completarAlbumes = resolve; })).mockResolvedValue([]);
   let acciones!: ReturnType<typeof useAuth>;
 
   function DatosPrivados() {
@@ -50,7 +50,7 @@ it("el 204 descarta los contextos privados y una respuesta antigua no se filtra 
   await waitFor(() => expect(screen.getByText("Mascotas: 1")).toBeTruthy());
   await waitFor(() => expect(screen.getByText("Recordatorios: 1")).toBeTruthy());
   await waitFor(() => expect(screen.getByText("Eventos: 1")).toBeTruthy());
-  await waitFor(() => expect(albumesApi.listAlbumsByPet).toHaveBeenCalledOnce());
+  await waitFor(() => expect(albumesApi.listAlbums).toHaveBeenCalledOnce());
 
   // La API ya confirmó el 204: se ejecuta su finalización local.
   act(() => acciones.finalizarSesionPorDesactivacion());

@@ -8,10 +8,10 @@ import { Image as ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
 import { usePermisosMascota } from "@/features/permissions/use-permisos-mascota";
 import { ApiError } from "@/lib/api/api-error";
 import { Card, EmptyState, Header } from "@/components/layout/app-navigation";
+import { etiquetarMascotas } from "@/features/albums/etiquetas-mascotas";
 import { AlbumFormDialog } from "@/features/albums/album-form-dialog";
 import type { Album, AlbumRequest } from "@/features/albums/types";
 import type { AlbumsController } from "@/features/albums/use-albums";
-import type { Pet } from "@/features/pets/types";
 import { createPhoto, deletePhoto, listPhotosByAlbum } from "@/features/photos/api";
 import { useDetalleFoto } from "@/features/photos/use-detalle-foto";
 import { PhotoFormDialog } from "@/features/photos/photo-form-dialog";
@@ -25,15 +25,14 @@ function formatDate(value: string): string {
     : new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-export function AlbumDetailView({ id, controller, pets }: { id: string; controller: AlbumsController; pets: Pet[] }) {
+export function AlbumDetailView({ id, controller }: { id: string; controller: AlbumsController }) {
   const router = useRouter();
   const requestAlbum = controller.getAlbum;
   const [album, setAlbum] = useState<Album | null>(() => controller.albums.find((item) => item.idAlbum === id) ?? null);
-  const mascotaAnterior = useRef<Pet | undefined>(undefined);
-  const mascotaActual = pets.find((item) => item.idMascota === album?.mascotaId);
-  if (mascotaActual) mascotaAnterior.current = mascotaActual;
-  const pet = mascotaActual ?? (mascotaAnterior.current?.idMascota === album?.mascotaId ? mascotaAnterior.current : undefined);
-  const permisos = usePermisosMascota(album?.idAlbum === id ? pet : undefined);
+  const permisos = usePermisosMascota(album?.idAlbum === id
+    ? { idMascota: album.mascotas[0]?.mascotaId ?? album.mascotaId, propietarioId: album.propietarioId }
+    : undefined);
+  const lectura = useRef<{ generacion: number; abortar: AbortController | null; pendiente: boolean }>({ generacion: 0, abortar: null, pendiente: false });
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -54,29 +53,50 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   }, [permisos.puedeGestionarMultimedia, permisos.puedeEliminarMultimedia, permisos.accesoRevocado, cerrarLecturaFoto]);
 
   const load = useCallback(async () => {
+    if (lectura.current.pendiente || permisos.accesoRevocado) return;
+    const generacion = ++lectura.current.generacion;
+    const abortar = new AbortController();
+    lectura.current.abortar = abortar;
+    lectura.current.pendiente = true;
     setLoading(true);
     setError("");
     setPhotosError("");
     const [albumResult, photosResult] = await Promise.allSettled([
-      requestAlbum(id),
-      listPhotosByAlbum(id),
+      requestAlbum(id, abortar.signal), listPhotosByAlbum(id, abortar.signal),
     ]);
-    if (albumResult.status === "fulfilled") setAlbum(albumResult.value);
-    else {
-      if (albumResult.reason instanceof ApiError && [403, 404].includes(albumResult.reason.status ?? 0)) { setAlbum(null); setPhotos([]); cerrarLecturaFoto(); }
-      setError(getApiErrorMessage(albumResult.reason));
+    if (abortar.signal.aborted || generacion !== lectura.current.generacion) return;
+    lectura.current.pendiente = false;
+    // Un rechazo del detalle prevalece sobre fotos que hayan respondido en paralelo.
+    const rechazado = [albumResult, photosResult].some((resultado) => resultado.status === "rejected"
+      && resultado.reason instanceof ApiError && [403, 404].includes(resultado.reason.status ?? 0));
+    if (rechazado) {
+      setAlbum(null); setPhotos([]); cerrarLecturaFoto();
+      const rechazo = albumResult.status === "rejected" ? albumResult : photosResult;
+      if (rechazo.status === "rejected") setError(getApiErrorMessage(rechazo.reason));
+    } else {
+      if (albumResult.status === "fulfilled") setAlbum(albumResult.value);
+      else setError(getApiErrorMessage(albumResult.reason));
+      if (photosResult.status === "fulfilled") setPhotos(photosResult.value);
+      else { setPhotos([]); cerrarLecturaFoto(); setPhotosError(getApiErrorMessage(photosResult.reason)); }
     }
-    if (photosResult.status === "fulfilled") setPhotos(photosResult.value);
-    else { setPhotos([]); cerrarLecturaFoto(); setPhotosError(getApiErrorMessage(photosResult.reason)); }
     setLoading(false);
-  }, [id, requestAlbum, cerrarLecturaFoto]);
+  }, [id, requestAlbum, cerrarLecturaFoto, permisos.accesoRevocado]);
 
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => {
-      if (active) void load();
-    });
-    return () => { active = false; };
+    queueMicrotask(() => { if (active) void load(); });
+    const foco = () => { void load(); };
+    const visible = () => { if (document.visibilityState === "visible") foco(); };
+    window.addEventListener("focus", foco);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      active = false;
+      lectura.current.generacion++;
+      lectura.current.abortar?.abort();
+      lectura.current.pendiente = false;
+      window.removeEventListener("focus", foco);
+      document.removeEventListener("visibilitychange", visible);
+    };
   }, [load]);
 
   const notify = (message: string) => {
@@ -85,7 +105,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
   };
 
   const updateAlbum = async (request: AlbumRequest) => {
-    if (!permisos.puedeGestionarMultimedia || request.mascotaId !== album?.mascotaId) throw new Error("No tenés permiso para editar este álbum.");
+    if (!permisos.puedeGestionarMultimedia || !album || request.mascotaIds.length !== album.mascotas.length || !request.mascotaIds.every((mascotaId) => album.mascotas.some((mascota) => mascota.mascotaId === mascotaId))) throw new Error("No tenés permiso para editar este álbum.");
     const updated = await controller.updateAlbum(id, request);
     setAlbum(updated);
     setEditing(false);
@@ -141,11 +161,11 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
 
   if (permisos.accesoRevocado) return <EmptyState icon={<span>!</span>} title="Acceso no disponible" description="Ya no tenés acceso compartido a este álbum." action={<Link href="/albumes">Volver a álbumes</Link>} />;
 
-  if (loading && !album) {
+  if (loading && (!album || album.idAlbum !== id)) {
     return <><Header title="Álbum" subtitle="Detalle del álbum" onBack={() => router.back()} /><EmptyState icon={<span className="pet-loader" />} title="Cargando álbum" description="Estamos obteniendo el álbum y sus fotos." /></>;
   }
 
-  if (!album) {
+  if (!album || album.idAlbum !== id) {
     return (
       <>
         <Header title="Álbum" subtitle="Detalle del álbum" onBack={() => router.back()} />
@@ -157,7 +177,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
 
   return (
     <>
-      <Header title={album.nombre} subtitle={pet ? `Álbum de ${pet.nombre}` : "Detalle del álbum"} onBack={() => router.back()} action={permisos.puedeGestionarMultimedia && <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Editar álbum"><Pencil /></button>} />
+      <Header title={album.nombre} subtitle={`Álbum de ${etiquetarMascotas(album.mascotas).map((mascota) => mascota.etiqueta).join(", ")}`} onBack={() => router.back()} action={permisos.puedeGestionarMultimedia && <button className="icon-btn" onClick={() => setEditing(true)} aria-label="Editar álbum"><Pencil /></button>} />
       {permisos.perfil === "propietario" && !permisos.puedeGestionarMultimedia && (
         <p className="pet-inline-status" role="note">
           Podés consultar y eliminar este álbum. Editar o agregar fotos requiere Premium vigente.
@@ -171,6 +191,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
           <p>{album.descripcion || "Sin descripción"}</p>
         </div>
         <div><span className="eyebrow">CREADO</span><strong>{formatDate(album.creadoEn)}</strong></div>
+        <div><span className="eyebrow">MASCOTAS</span><p>{etiquetarMascotas(album.mascotas).map((mascota) => `${mascota.etiqueta}${mascota.mascotaEliminada ? " · Recuerdos" : ""}`).join(", ")}</p></div>
         <div><span className="eyebrow">FOTOS</span><strong>{photos.length}</strong></div>
       </Card>
       <div className="album-section-heading">
@@ -196,7 +217,7 @@ export function AlbumDetailView({ id, controller, pets }: { id: string; controll
         {permisos.puedeEliminarMultimedia && <button className="danger-action" onClick={() => { setDeleteError(""); setConfirmDeleteAlbum(true); }}><Trash2 /> Eliminar álbum</button>}
       </div>
 
-      {permisos.puedeGestionarMultimedia && editing && <AlbumFormDialog pets={pet ? [pet] : []} album={album} onClose={() => setEditing(false)} onSave={updateAlbum} />}
+      {permisos.puedeGestionarMultimedia && editing && <AlbumFormDialog pets={[]} album={album} onClose={() => setEditing(false)} onSave={updateAlbum} />}
       {permisos.puedeGestionarMultimedia && addingPhoto && <PhotoFormDialog onClose={() => setAddingPhoto(false)} onSave={addPhoto} />}
 
       {selectedPhoto && (

@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/inicio", useRouter: () 
 vi.mock("next/link", () => ({ default: (props: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props} /> }));
 vi.mock("@/features/cuidado-compartido/api", () => ({ consultarCuidadoCompartido: vi.fn() }));
 vi.mock("@/features/pets/api", () => ({ listPets: vi.fn() }));
-vi.mock("@/features/albums/api", () => ({ listAlbumsByPet: vi.fn(async (id: string) => [{ ...album, idAlbum: "album-" + id, mascotaId: id }]) }));
+vi.mock("@/features/albums/api", () => ({ getAlbum: vi.fn(async () => album), listAlbums: vi.fn(async () => ["propia", "compartida"].map((id) => ({ ...album, idAlbum: "album-" + id, mascotaId: id, propietarioId: id === "propia" ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : "otro", mascotas: [{ mascotaId: id, nombreMascota: id, mascotaEliminada: false }] }))) }));
 vi.mock("@/features/clinical-events/api", () => ({ listClinicalEventsByPet: vi.fn(async (id: string) => [{ ...evento, idEvento: "evento-" + id, mascotaId: id }]) }));
 vi.mock("@/features/reminders/api", () => ({ listRemindersByPet: vi.fn(async (id: string) => [{ ...recordatorio, idRecordatorio: "aviso-" + id, mascotaId: id }]) }));
 const propia = mascota({ idMascota: "propia", propietarioId: USUARIO });
